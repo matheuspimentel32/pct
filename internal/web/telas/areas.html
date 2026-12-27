@@ -1,0 +1,4 @@
+{{define "conteudo"}}{{template "voltar-gestao" .}}
+<h1>{{.T "areas.titulo"}}</h1>
+<p><a class="botao" href="/areas/nova">{{.T "area.nova"}}</a></p>
+{{if .D}}<div class="tabela"><table><thead><tr><th>{{.T "geral.nome_campo"}}</th><th>{{.T "geral.ranking"}}</th></tr></thead><tbody>{{range .D}}<tr><td><a href="/areas/{{.ID}}">{{.Nome}}</a><small>{{$.N "area.ativos" .Pessoas}}</small>{{if not .Ativa}}<small>{{$.T "geral.inativo"}}</small>{{end}}</td><td>{{if .ForaRanking}}{{$.T "area.nao_participa"}}{{else}}{{$.T "area.participa"}}{{end}}</td></tr>{{end}}</tbody></table></div>{{else}}<p class="vazio">{{.T "geral.nada"}}</p>{{end}}{{end}}

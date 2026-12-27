@@ -1,0 +1,5 @@
+{{define "email"}}<!doctype html><html lang="{{.Idioma}}"><body style="font-family:Segoe UI,Arial,sans-serif;color:#14292b;line-height:1.5">
+<p>{{.T "email.ola" .Nome}}</p><p>{{.T "email.intro"}}</p>
+<ul>{{range .Itens}}<li><a href="{{$.URL}}/treinos/{{.TreinoID}}">{{.Titulo}}</a><br>{{$.T (print "email." .Tipo) ($.Data .Data)}}</li>{{end}}</ul>
+<p><a href="{{.URL}}/treinos">{{.T "email.abrir"}}</a></p>
+<p style="color:#4c6062;font-size:13px">{{.T "email.rodape"}}{{with .Marca}}<br>{{.}}{{end}}</p></body></html>{{end}}

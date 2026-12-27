@@ -1,0 +1,4 @@
+{{define "conteudo"}}<h1>{{.T "quest.titulo"}}</h1>
+<h2><a href="/treinos/{{.D.T.ID}}">{{.D.T.Titulo}}</a></h2>
+<p>{{.T "quest.minimo_restam" .D.T.QMinimo .D.Restam}}{{if .D.ValePontos}} {{.T "quest.primeira"}}{{end}}</p>
+<form method="post">{{template "csrf" .}}{{range .D.Questoes}}{{$q := .ID}}<fieldset><legend>{{.Enunciado}}</legend>{{range .Alternativas}}<label class="caixa"><input type="radio" name="q{{$q}}" value="{{$.Codigo .}}" required>{{.Texto}}</label>{{end}}</fieldset>{{end}}<button>{{.T "quest.enviar"}}</button></form>{{end}}

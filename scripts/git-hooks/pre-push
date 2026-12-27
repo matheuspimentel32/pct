@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Barra push direto na main e push que reescreve histórico. A main só muda por pull request.
+set -euo pipefail
+while read -r _ local remoto_ref remoto; do
+  [ "$remoto_ref" != refs/heads/main ] || { echo "push recusado: a main só muda por pull request" >&2; exit 1; }
+  [[ $local =~ ^0+$ ]] && { echo "push recusado: apagar branch remota" >&2; exit 1; }
+  [[ $remoto =~ ^0+$ ]] || git merge-base --is-ancestor "$remoto" "$local" || { echo "push recusado: reescreve histórico" >&2; exit 1; }
+done

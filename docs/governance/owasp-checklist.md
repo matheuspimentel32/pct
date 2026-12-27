@@ -8,16 +8,16 @@ Lista conforme conhecimento do autor do baseline. Confira nomes e descrições n
 
 | ID | Risco | Se aplica? | Controle no projeto | Conferido no G5 |
 | --- | --- | --- | --- | --- |
-| LLM01 | Injeção de prompt |  |  | [ ] |
-| LLM02 | Divulgação de informação sensível |  |  | [ ] |
-| LLM03 | Cadeia de suprimentos |  |  | [ ] |
-| LLM04 | Envenenamento de dados e de modelo |  |  | [ ] |
-| LLM05 | Tratamento inadequado da saída |  |  | [ ] |
-| LLM06 | Agência excessiva |  |  | [ ] |
-| LLM07 | Vazamento do prompt de sistema |  |  | [ ] |
-| LLM08 | Fraquezas em vetores e embeddings |  |  | [ ] |
-| LLM09 | Desinformação |  |  | [ ] |
-| LLM10 | Consumo ilimitado |  |  | [ ] |
+| LLM01 | Injeção de prompt | Sim, na construção | Conteúdo de arquivos, páginas e do artifact tratado como dado | [ ] |
+| LLM02 | Divulgação de informação sensível | Sim, na construção | Só dados sintéticos; `.env` bloqueado; `gitleaks` no commit | [ ] |
+| LLM03 | Cadeia de suprimentos | Sim | `dependency-register.md`, `go.sum`, `govulncheck` | [ ] |
+| LLM04 | Envenenamento de dados e de modelo | Não | O sistema não usa modelo de IA em execução | [ ] |
+| LLM05 | Tratamento inadequado da saída | Sim, na construção | Código gerado passa por testes, lint e revisão no pull request | [ ] |
+| LLM06 | Agência excessiva | Sim, na construção | Push só na `desenvolvimento`, sem produção nem credencial real | [ ] |
+| LLM07 | Vazamento do prompt de sistema | Não | O sistema não usa modelo de IA em execução | [ ] |
+| LLM08 | Fraquezas em vetores e embeddings | Não | O sistema não usa modelo de IA em execução | [ ] |
+| LLM09 | Desinformação | Sim, na construção | Evidência separada em visto, confirmado e não verificado | [ ] |
+| LLM10 | Consumo ilimitado | Sim, na construção | Sessão única, sem tarefas agendadas; subagente só para ler páginas públicas | [ ] |
 
 ## OWASP Top 10 para aplicações agênticas (2026)
 
@@ -25,16 +25,16 @@ Aplicar quando o assistente ou o próprio sistema executa comandos, edita arquiv
 
 | ID | Risco | Se aplica? | Controle no projeto | Conferido no G5 |
 | --- | --- | --- | --- | --- |
-| ASI01 | Agent Goal Hijack |  |  | [ ] |
-| ASI02 | Tool Misuse and Exploitation |  |  | [ ] |
-| ASI03 | Identity and Privilege Abuse |  |  | [ ] |
-| ASI04 | Agentic Supply Chain Vulnerabilities |  |  | [ ] |
-| ASI05 | Unexpected Code Execution (RCE) |  |  | [ ] |
-| ASI06 | Memory & Context Poisoning |  |  | [ ] |
-| ASI07 | Insecure Inter-Agent Communication |  |  | [ ] |
-| ASI08 | Cascading Failures |  |  | [ ] |
-| ASI09 | Human-Agent Trust Exploitation |  |  | [ ] |
-| ASI10 | Rogue Agents |  |  | [ ] |
+| ASI01 | Agent Goal Hijack | Sim | Objetivo fixado em `spec.md`; texto de terceiros não vira instrução | [ ] |
+| ASI02 | Tool Misuse and Exploitation | Sim | Permissões do projeto e hooks de git | [ ] |
+| ASI03 | Identity and Privilege Abuse | Sim | Sem credencial de produção; token do GitHub só do dono | [ ] |
+| ASI04 | Agentic Supply Chain Vulnerabilities | Sim | Dependências com 14 dias de espera e hash | [ ] |
+| ASI05 | Unexpected Code Execution (RCE) | Sim | Código roda só neste computador, com dados sintéticos | [ ] |
+| ASI06 | Memory & Context Poisoning | Sim | Estado em arquivo versionado e revisável | [ ] |
+| ASI07 | Insecure Inter-Agent Communication | Sim, pouco | Subagente só lê páginas públicas; a resposta é tratada como dado | [ ] |
+| ASI08 | Cascading Failures | Não | Um único agente | [ ] |
+| ASI09 | Human-Agent Trust Exploitation | Sim | Pull request sem merge; pendências explícitas | [ ] |
+| ASI10 | Rogue Agents | Não | Sem agente em segundo plano | [ ] |
 
 ## OWASP Top 10 web (2025)
 

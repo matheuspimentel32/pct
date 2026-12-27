@@ -2,29 +2,67 @@
 
 Fazer ao fechar cada fase e antes do G5, contra o servidor real em ambiente de teste, só com dados sintéticos. Roteiro em `testes.md`, seção 5. Confira a lista em https://owasp.org/Top10/2025/. **Teste feito pela IA não substitui a revisão de outra pessoa.**
 
-Data: <AAAA-MM-DD> · Versão testada: <commit> · Como: <resumo e caminho do script>
+Data: 2026-12-27 · Versão testada: demonstração local da funcionalidade 6 · Como: `scripts/ataque-web.py --banco-fora`, com 726 ataques em cerca de 10 segundos, mais os testes em Go citados abaixo
 
 ## Falhas encontradas
 
 | # | Risco | Falha | Correção | Teste de regressão |
 | --- | --- | --- | --- | --- |
-|  |  |  |  |  |
+| 1 | A01 | Envio de arquivo para um registro inexistente respondia 404 antes de conferir o CSRF | A conferência passou a vir primeiro | `TestTodasAsRotas` |
+| 2 | — | Link da tela do simulador saía com os parâmetros escapados duas vezes, e o login local não funcionava no navegador. Só no simulador, não no PCT | Link montado no servidor | `TestDemonstracao`, que usa o link da tela |
+| 3 | A08 | Um script com nome `.bat` ou `.ps1` passava como anexo de texto, e a administração o baixaria com esse nome | A extensão precisa combinar com o conteúdo | `TestReportes` |
+
+Os 726 ataques da primeira versão não passaram. As outras acusações durante o preparo eram erros do próprio script.
 
 ## Resultado por risco
 
 | Risco | Testado | Resultado | Falta |
 | --- | --- | --- | --- |
-| A01 Quebra de controle de acesso |  |  |  |
-| A02 Configuração insegura |  |  |  |
-| A03 Falhas na cadeia de suprimentos |  |  |  |
-| A04 Falhas criptográficas |  |  |  |
-| A05 Injeção |  |  |  |
-| A06 Desenho inseguro |  |  |  |
-| A07 Falhas de autenticação |  |  |  |
-| A08 Falhas de integridade |  |  |  |
-| A09 Falhas de registro e alerta |  |  |  |
-| A10 Tratamento inadequado de erros |  |  |  |
+| A01 Quebra de controle de acesso | Todas as rotas com quatro perfis; registros alheios por ID; retorno para outro site; caminhos de arquivo | Barrado | Revisão humana da tabela de rotas |
+| A02 Configuração insegura | Cabeçalhos, CSP, métodos, host injetado, CORS, portas na rede | Barrado | Conferir de novo atrás do balanceador, com HTTPS |
+| A03 Falhas na cadeia de suprimentos | `govulncheck` e `go.sum` a cada funcionalidade | Nenhuma falha conhecida | Rodar a cada mudança em CI |
+| A04 Falhas criptográficas | Cookies, TLS obrigatório no banco, segredo do SSO cifrado, senha com PBKDF2 | Conforme | Rotação da `PCT_CHAVE` e criptografia do disco |
+| A05 Injeção | 16 textos hostis em 21 filtros, IDs inválidos, texto guardado, fórmula em CSV | Barrado | — |
+| A06 Desenho inseguro | Corpo e cabeçalho enormes, vídeo pulado pela API, envios simultâneos | Barrado | — |
+| A07 Falhas de autenticação | Sessão após sair, token inventado, sessão fixada, 12 ataques ao retorno do SSO, força bruta | Barrado; limite por origem | Tenant real e MFA |
+| A08 Falhas de integridade | CSRF ausente e trocado, outra origem, cinco arquivos falsos, pontos imutáveis | Barrado | — |
+| A09 Falhas de registro e alerta | Acesso negado na auditoria; log sem e-mail, senha ou token | Conforme | Alertas no SIEM real |
+| A10 Tratamento inadequado de erros | Banco desligado e religado, página inexistente | Sem detalhe interno; volta sozinho | — |
+
+## Repetição em 2026-12-27, funcionalidade 7
+
+Depois de a root ganhar todas as permissões: `scripts/ataque-web.py --banco-fora`, 726 ataques, nenhum passou.
+
+## Repetição em 2026-12-27, funcionalidade 12
+
+`scripts/ataque-web.py --banco-fora`, **859 ataques, nenhum passou**. Agora só roda numa cópia: na primeira rodada, um reporte com `<script>` ficou nos dados que o dono estava usando. O texto aparecia escapado, sem executar, mas não devia estar lá.
+
+- Novos alvos: ações, ciclos, sessão, SIEM, relatório por ano e exclusão de categoria.
+- Planilhas maliciosas: zip que se expande demais, milhares de linhas e textos, partes corrompidas e fórmulas. Todas recusadas ou lidas como texto.
+- Questionário: a página e a resposta do servidor não dizem qual alternativa é a certa.
+- 26 travas desligadas uma a uma: 25 derrubam algum teste. A que impede lançar ação para si mesmo na tela não derruba, porque o banco também recusa.
+
+## Repetição em 2026-12-27, funcionalidade 13
+
+O script agora roda nos dois modos: **882 ataques com login corporativo e 894 sem ele, nenhum passou**.
+
+- Cadastro: perfil da root, e-mail com quebra de linha, vários e-mails, e-mail de outra pessoa, nome com script. Tudo recusado ou escapado.
+- Senha provisória: só abre a troca de senha, não fica em cache e não aparece no log nem na auditoria.
+- Login: a resposta e o tempo são parecidos para usuário que existe e que não existe; tentar muitos usuários da mesma origem bloqueia a origem.
+- Com login corporativo ativo, cadastro, perfis e senha são recusados, e o e-mail não entra com senha.
+- 19 travas desligadas uma a uma: 18 derrubam algum teste. A que recusa o perfil da root no cadastro é redundante com a lista fixa de perfis.
 
 ## Riscos abertos
 
+- **Conta root:** acesso total só com senha, sem MFA, por decisão do dono. Um administrador pode redefinir essa senha e usá-la para decidir sobre si mesmo; fica na auditoria.
+- **Senha inicial `root`:** quem alcançar o endereço antes do dono define a senha. Até a troca, só a tela de troca funciona. Decisão do dono.
+- **Vídeo:** o sistema confere tempo e posição, não atenção. Alguém pode deixar tocando ou simular os avisos no tempo certo. A declaração assinada compensa.
+- **Usuários locais:** só senha, sem segundo fator. Quem administra pode gerar a senha provisória de outra pessoa e entrar no lugar dela; fica na auditoria.
+- **Limite de login:** 10 erros por usuário e origem, 50 por origem. Numa empresa sem SSO, pessoas atrás do mesmo endereço dividem os 50. O login corporativo não é afetado.
+- **Resultado de phishing no ranking:** quem conhece os valores pode deduzir algo pelos pontos. Por isso o colaborador vê só as dez primeiras posições.
+
 ## Não testado
+
+- SIEM real, Entra ID e Microsoft 365 reais, HTTPS com certificado público, balanceador e AWS.
+- Negação de serviço por volume.
+- Antivírus nos anexos: o arquivo é conferido por tipo e baixado como anexo, mas não é analisado.

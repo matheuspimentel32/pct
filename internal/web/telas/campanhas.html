@@ -1,0 +1,5 @@
+{{define "conteudo"}}{{template "voltar-gestao" .}}
+<h1>{{.T "campanhas.titulo"}}</h1>
+<div class="dobras"><details><summary>{{.T "campanha.nova"}}</summary><form method="post">{{template "csrf" .}}<label>{{.T "geral.nome_campo"}}<input name="nome" maxlength="200" required></label><label>{{.T "campanha.data"}}<input type="date" name="data" value="{{.ISO .Hoje}}" required></label><button>{{.T "geral.adicionar"}}</button></form></details></div>
+{{if .D}}<div class="tabela"><table><thead><tr><th>{{.T "campanha.titulo"}}</th><th class="num">{{.T "campanha.receberam"}}</th><th class="num">{{.T "campanha.reportou"}}</th><th class="num">{{.T "campanha.clicou"}}</th><th class="num">{{.T "campanha.informou"}}</th></tr></thead><tbody>{{range .D}}<tr><td><a href="/gestao/phishing/{{.ID}}">{{.Nome}}</a><small>{{$.Data .Data}}</small></td><td class="num">{{.Total}}</td><td class="num">{{.Reportou}}</td><td class="num">{{.Clicou}}</td><td class="num">{{.Informou}}</td></tr>{{end}}</tbody></table></div>{{else}}<p class="vazio">{{.T "geral.nada"}}</p>{{end}}
+<p class="nota">{{.T "campanhas.soma"}}</p><p class="nota">{{.T "campanhas.restrito"}}</p>{{end}}

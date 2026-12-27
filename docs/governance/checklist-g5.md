@@ -2,16 +2,39 @@
 
 Lista viva. Tudo que for aceito só para o teste, ou adiado, entra aqui na hora, com o arquivo ou o plano de origem. Item só é marcado com evidência.
 
-- [ ] Login real pelo SSO, com MFA, testado num tenant de teste
-- [ ] HTTPS no servidor e criptografia em repouso no banco
-- [ ] Backup real e teste de restauração
-- [ ] Revisão por outra pessoa do código de autenticação, autorização e SQL: <arquivos>
-- [ ] Exceções registradas no `gate-log.md` revistas uma a uma: <lista>
-- [ ] Pendências "não verificado" dos G4: <lista>
-- [ ] Dados pessoais validados com Privacidade (usuários, logs, anexos e backups)
-- [ ] `owasp-web.md` sem falha aberta; limite de tentativas de login por origem
+**Revisão humana**
+- [ ] Revisão por outra pessoa do código de autenticação, autorização e SQL: `internal/web/{sso,sessao,acesso,usuarios,rotas,rotas_lista}.go`, `internal/entra`, `internal/seguranca`, `internal/banco/sql`
+- [ ] Exceção dos Gates 1 a 4 pré-aprovados (`gate-log.md`) revista no pull request
+- [ ] Suposições 1 a 57 de `spec.md` confirmadas. Já respondidas pelo dono: 1, 2, 11, 30 e 34
+- [ ] Dependências G2 confirmadas (`dependency-register.md`)
+
+**Microsoft**
+- [ ] Login real pelo SSO, com MFA, em um tenant de teste
+- [ ] Sincronização e e-mail reais; `Mail.Send` restrito à caixa remetente
+- [ ] Relatório de presença real exportado do Teams. O leitor foi feito pela documentação e por exemplos sintéticos
+- [ ] Conta root com cofre, MFA ou controle equivalente, alerta de uso e teste periódico. **Mais importante agora:** ela tem todas as permissões e só tem senha
+- [ ] Alerta quando a senha da root for redefinida em Configurações: um administrador pode usá-la para decidir sobre si mesmo. O PCT já envia o registro; falta criar o alerta no SIEM
+- [ ] Empresa sem SSO: segundo fator para os usuários locais, ou acesso só pela rede interna. Hoje é só senha
+- [ ] Empresa sem SSO: alerta no SIEM para `senha.redefinir` e `usuario.perfis`, porque quem administra pode entrar no lugar de outra pessoa
+- [ ] Antes de ativar o SSO: conferir se os e-mails do PCT são iguais aos do Entra. E-mail diferente vira cadastro novo, sem o histórico
+
+**Infraestrutura** (roteiro em `docs/aws.md`)
+- [ ] HTTPS no servidor e criptografia em repouso no banco e nos arquivos
+- [ ] Backup real e teste de restauração. Local: ensaiado com `scripts/local.sh ensaio`
+- [ ] Monitoramento da rota de saúde
+- [ ] Envio ao SIEM real (QRadar) e alerta para `login.root`. Testado só com um SIEM fictício
+- [ ] Primeiro acesso da root feito com o endereço fechado para os demais, porque a senha inicial é conhecida
+- [ ] Guarda e rotação da `PCT_CHAVE`
+- [ ] Antivírus nos anexos
+
+**Dados pessoais, com Privacidade**
+- [ ] Usuários, logs, anexos e backups validados
+- [ ] Prazo de retenção e exclusão dos dados de desligados. Hoje ficam guardados sem prazo
+- [ ] Uso do resultado de phishing e aviso aos colaboradores
+
+**Processo**
+- [ ] Testes e verificador de vulnerabilidades rodando a cada mudança, em CI. Hoje rodam só por `scripts/verificar.sh`
+- [ ] `main` protegida no GitHub. Hoje só há trava local contra push direto
+- [ ] `owasp-web.md` repetido no ambiente final
 - [ ] `owasp-checklist.md` conferido na página oficial
-- [ ] Testes e verificador de vulnerabilidades rodando a cada mudança
-- [ ] Repositório remoto com ramo principal protegido
-- [ ] Monitoramento da rota de saúde, alertas e envio ao SIEM
-- [ ] Telas conferidas num celular e numa TV reais
+- [ ] Telas conferidas num celular e numa TV reais. Medidas só no Chrome, em 7 tamanhos

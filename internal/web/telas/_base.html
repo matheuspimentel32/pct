@@ -1,0 +1,34 @@
+{{define "base"}}<!doctype html>
+<html lang="{{.Idioma}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Titulo}} | PCT</title>
+<link rel="icon" href="/estatico/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/estatico/favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="/estatico/apple-touch-icon.png">
+<link rel="stylesheet" href="/estatico/estilo.css">
+<script src="/estatico/app.js" defer></script>
+</head>
+<body{{if not .Conta}} class="fora"{{end}}>
+<a class="pular" href="#conteudo">{{.T "geral.pular"}}</a>
+<header>
+{{if .Conta}}<input type="checkbox" id="abre-menu" class="oculto"><label for="abre-menu" class="menu-botao">{{.T "geral.menu"}}</label>{{end}}
+<a class="marca" href="/">{{if .Marca.TemLogo}}<img class="empresa" src="/marca/logo?v={{.Marca.Versao}}" alt="{{.Marca.Nome}}">{{end}}{{if not .Marca.Sozinha}}<img src="/estatico/favicon.svg" alt="" width="32" height="32"><strong>PCT</strong><span>{{.T "geral.nome"}}</span>{{end}}</a>
+<form class="idiomas" method="post" action="/idioma" aria-label="{{.T "geral.idioma"}}">
+<input type="hidden" name="volta" value="{{.Volta}}">
+<button name="idioma" value="pt-BR" title="Português (Brasil)"{{if eq (print .Idioma) "pt-BR"}} aria-pressed="true"{{end}}><img src="/estatico/br.svg" alt="Português (Brasil)" width="28" height="20"></button>
+<button name="idioma" value="en-US" title="English (US)"{{if eq (print .Idioma) "en-US"}} aria-pressed="true"{{end}}><img src="/estatico/us.svg" alt="English (US)" width="28" height="20"></button>
+</form>
+{{if .Conta}}{{template "menu" .}}{{end}}
+</header>
+<main id="conteudo">
+{{with .Aviso}}<p class="aviso" role="status">{{.}}</p>{{end}}
+{{with .Falha}}<p class="falha" role="alert" data-refazer>{{.}}</p>{{end}}
+{{template "conteudo" .}}
+</main>
+<template id="mostrar-mais"><div class="mais"><span data-de="{{.T "geral.de"}}" role="status"></span><button type="button" class="sec">{{.T "geral.mostrar_mais"}}</button><label>{{.T "geral.quantidade"}}<select><option>15</option><option>30</option><option>50</option><option>100</option></select></label></div></template>
+</body>
+</html>{{end}}
+{{define "csrf"}}<input type="hidden" name="csrf" value="{{.Csrf}}">{{end}}
+{{define "voltar-gestao"}}<p class="trilha raiz"><a href="/gestao">← {{.T "gestao.titulo"}}</a></p>{{end}}

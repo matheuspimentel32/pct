@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Barra segredos antes de cada commit. Ligue com: git config core.hooksPath scripts/git-hooks
+set -euo pipefail
+if git diff --cached --name-only --diff-filter=d | awk -F/ '$NF ~ /^\.env/ && $NF != ".env.exemplo"{f=1} END{exit !f}'; then
+  echo "commit recusado: arquivo .env" >&2; exit 1
+fi
+command -v gitleaks >/dev/null || { echo "commit recusado: gitleaks não instalado" >&2; exit 1; }
+gitleaks protect --staged --no-banner --redact

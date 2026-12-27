@@ -1,0 +1,8 @@
+{{define "conteudo"}}<p class="trilha"><a href="/gestao/acoes">← {{.T "acoes.titulo"}}</a></p>
+<h1>{{.T "acoes.lancar"}}</h1>
+{{if .D.Acoes}}<p>{{.T "acoes.lancar_explica"}}</p><form method="post" class="cartao">{{template "csrf" .}}
+<label>{{.T "acoes.uma"}}<select name="acao" required><option value="">{{.T "geral.selecione"}}</option>{{range .D.Acoes}}<option value="{{.ID}}">{{$.Nome .Nome .NomeEn}} ({{$.Pontos .Pontos}})</option>{{end}}</select></label>
+<label>{{.T "geral.data"}}<input type="date" name="data" value="{{.ISO .Hoje}}" max="{{.ISO .Hoje}}" required></label>
+<label>{{.T "acoes.descricao"}}<input name="descricao" maxlength="500" required></label><p class="nota">{{.T "acoes.descricao_explica"}}</p>
+<fieldset><legend>{{.T "pessoas.titulo"}}</legend>{{template "escolha" .}}</fieldset><button>{{.T "acoes.lancar"}}</button></form>
+{{else}}<p class="vazio">{{.T "acoes.nenhuma"}}</p><p><a class="botao" href="/gestao/acoes/nova">{{.T "acoes.nova"}}</a></p>{{end}}{{end}}

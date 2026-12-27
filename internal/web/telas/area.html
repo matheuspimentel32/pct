@@ -1,0 +1,4 @@
+{{define "conteudo"}}{{template "voltar-gestao" .}}
+<h1>{{.Titulo}}</h1>
+<form method="post" action="/areas" class="cartao estreito">{{template "csrf" .}}{{if .D.ID}}<input type="hidden" name="id" value="{{.D.ID}}">{{end}}<label>{{.T "geral.nome_campo"}}<input name="nome" value="{{.D.Nome}}" maxlength="120" required></label>
+<label class="caixa"><input type="checkbox" name="ativa" value="sim"{{if .D.Ativa}} checked{{end}}>{{.T "geral.ativo"}}</label><p class="nota">{{.T "area.ativo_explica"}}</p><label class="caixa"><input type="checkbox" name="participa" value="sim"{{if not .D.ForaRanking}} checked{{end}}>{{.T "area.participa_champions"}}</label><p class="nota">{{.T "area.prevalece"}}</p><button>{{.T "geral.salvar"}}</button></form>{{end}}

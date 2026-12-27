@@ -1,0 +1,6 @@
+{{define "conteudo"}}<p class="trilha"><a href="/pessoas/{{.D.ID}}">← {{.T "pessoa.titulo"}}</a></p>
+<h1>{{.Titulo}}</h1>
+<div class="cartao estreito"><h2>{{.D.Nome}}</h2><dl><dt>{{.T "entrar.usuario"}}</dt><dd>{{.D.Email}}</dd></dl>
+<div class="copiar"><input id="provisoria" readonly value="{{.D.Senha}}" aria-label="{{.T "usuario.provisoria"}}" spellcheck="false"><button type="button" class="sec" data-copiar="provisoria" data-feito="{{.T "geral.copiado"}}" hidden>{{.T "geral.copiar"}}</button></div>
+<p class="falha">{{.T "usuario.so_agora"}}</p><p class="nota">{{.T "usuario.entregar" .D.Dias}}</p></div>
+<p><a class="botao" href="/pessoas/{{.D.ID}}">{{.T "usuario.anotei"}}</a></p>{{end}}

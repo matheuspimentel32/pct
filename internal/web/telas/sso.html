@@ -1,0 +1,21 @@
+{{define "conteudo"}}{{template "voltar-gestao" .}}
+<h1>{{.T "sso.titulo"}}</h1>
+<p>{{if .D.Ativa}}<span class="selo ativo">{{.T "geral.ativo"}}</span>{{else}}<span class="selo pendente">{{.T "sso.nao_configurado"}}</span>{{end}}{{with .D.Rascunho}} <span class="selo pendente">{{if .TestadaEm}}{{$.T "sso.falta_ativar"}}{{else}}{{$.T "sso.falta_testar"}}{{end}}</span>{{end}}</p>
+{{if not .D.Ativa}}<p>{{.T "sso.sem_ativo"}}</p>{{end}}
+{{if .D.Vencendo}}<p class="falha">{{.T "sso.vencendo" (.Data .D.Ativa.Vence)}}</p>{{end}}
+{{with .D.Rascunho}}<div class="cartao estreito"><h2>{{$.T "sso.rascunho"}}</h2><p>{{if .TestadaEm}}{{$.T "sso.testada_em" ($.Hora .TestadaEm)}}{{else}}{{$.T "sso.teste_explica"}}{{end}}</p>
+<form method="post" action="/gestao/sso/testar">{{template "csrf" $}}<button{{if .TestadaEm}} class="sec"{{end}}>{{$.T "sso.testar"}}</button></form>
+{{if .TestadaEm}}<form method="post" action="/gestao/sso/ativar">{{template "csrf" $}}<input type="hidden" name="versao" value="{{.Versao}}">{{with $.D.Locais}}<p class="falha">{{$.T "sso.desativa" .}}</p><label>{{$.T "sso.digite"}}<input name="confirmacao" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="20" required></label>{{end}}<button>{{$.T "sso.ativar"}}</button></form>{{end}}</div>{{end}}
+<h2>{{.T "sso.retorno"}}</h2><p class="nota">{{.T "sso.retorno_explica"}}</p>
+<div class="copiar"><input id="retorno" readonly value="{{.D.Retorno}}" aria-label="{{.T "sso.retorno"}}"><button type="button" class="sec" data-copiar="retorno" data-feito="{{.T "geral.copiado"}}" hidden>{{.T "geral.copiar"}}</button></div>
+<h2>{{.T "sso.permissoes"}}</h2><p class="nota">{{.T "sso.permissoes_explica"}}</p><ul>{{range .Lista "GroupMember.Read.All" "User.Read.All"}}<li><code>{{.}}</code></li>{{end}}</ul>
+<h2>{{.T "sso.dados"}}</h2>
+<form method="post" class="cartao estreito" autocomplete="off">{{template "csrf" .}}
+<input type="hidden" name="versao" value="{{.D.Versao}}">
+<label>{{.T "sso.locatario"}}<input name="locatario" value="{{.D.F.Locatario}}" required maxlength="36" spellcheck="false"></label>
+<label>{{.T "sso.cliente"}}<input name="cliente" value="{{.D.F.Cliente}}" required maxlength="36" spellcheck="false"></label>
+<label>{{.T "sso.segredo"}}<input name="segredo" type="password" autocomplete="new-password" maxlength="500"{{if .D.TemSegredo}} placeholder="{{.T "sso.segredo_mantido"}}"{{else}} required{{end}}></label>
+<label>{{.T "sso.vence"}}<input name="vence" type="date" value="{{.ISO .D.F.Vence}}" min="{{.ISO .Hoje}}" required></label>
+<h3>{{.T "sso.grupos"}}</h3><p class="nota">{{.T "sso.grupos_explica"}}</p>
+{{range .D.Grupos}}<label>{{$.T (print "perfil." .Grupo)}}{{if not .Obrigatorio}} {{$.T "geral.opcional"}}{{end}}<input name="grupo_{{.Grupo}}" value="{{.ID}}"{{if .Obrigatorio}} required{{end}} maxlength="36" spellcheck="false"></label>{{end}}
+<p class="nota">{{.T "sso.vigor"}}</p><button>{{.T "geral.salvar"}}</button></form>{{end}}

@@ -1,0 +1,9 @@
+{{define "conteudo"}}<h1>{{.T "contestacoes.titulo"}}</h1>
+<form class="barra" method="get" data-auto>{{if .Conta.PessoaID}}<a class="botao" href="/contestacoes/nova">{{.T "contestacao.nova"}}</a>{{end}}{{template "filtro-estado" (.Lista . "contestacao.estado_" .D.Estado .D.Estados)}}</form>
+{{if .D.Linhas}}<div class="dobras" data-lista>{{range .D.Linhas}}<details><summary><span>#{{.ID}} {{with .Ponto}}{{.Rotulo $.Idioma}}{{else}}{{$.T "contestacao.sem_registro"}}{{end}}{{if $.D.Gerir}}<small>{{.Autor}}</small>{{end}}<small>{{$.Hora .CriadaEm}}</small></span><span class="selo {{.Estado}}">{{$.T (print "contestacao.estado_" .Estado)}}</span></summary>
+<p>{{with .Ponto}}{{.Detalhe $.Idioma}} ({{$.Pontos .Valor}}){{else}}{{$.T "geral.ocorrencia"}}: {{$.Data .Fato}}{{end}}</p><p class="texto">{{.Motivo}}</p>
+{{if ne .Estado "aberta"}}<h3>{{$.T "geral.resposta"}}</h3><p class="texto">{{.Resposta}}</p>{{with .Ajuste}}<p>{{$.T "contestacao.ajuste"}}: {{$.Pontos .}}</p>{{end}}
+{{else if and $.D.Gerir .Propria}}<p class="nota">{{$.T "geral.outro_decide"}}</p>
+{{else if $.D.Gerir}}<form method="post" action="/contestacoes/{{.ID}}/decidir">{{template "csrf" $}}<label>{{$.T "geral.resposta"}}<textarea name="resposta" maxlength="2000" required></textarea></label><label>{{$.T "contestacao.valor"}}<input type="number" name="valor" min="-1000" max="1000"></label>
+<p class="acoes"><button name="decisao" value="aceita">{{$.T "contestacao.aceitar"}}</button><button class="sec" name="decisao" value="recusada">{{$.T "contestacao.recusar"}}</button></p></form>{{end}}</details>{{end}}</div>
+{{else}}<p class="vazio">{{.T "contestacoes.nada"}}</p>{{end}}{{end}}

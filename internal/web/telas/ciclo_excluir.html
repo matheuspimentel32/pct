@@ -1,0 +1,5 @@
+{{define "conteudo"}}<p class="trilha"><a href="/gestao/ciclos/{{.D.ID}}">← {{.T "ciclos.um"}}</a></p>
+<h1>{{.Titulo}}</h1>
+<h2>{{.D.Nome}}</h2><form method="post" class="cartao estreito">{{template "csrf" .}}<p>{{.T "ciclos.excluir_explica"}}</p>
+<label>{{.T "tema.digite"}}<input name="confirmacao" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="20" required></label>
+<p class="acoes"><button class="perigo">{{.T "ciclos.excluir"}}</button><a class="botao sec" href="/gestao/ciclos/{{.D.ID}}">{{.T "geral.cancelar"}}</a></p></form>{{end}}

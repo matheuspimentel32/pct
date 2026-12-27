@@ -1,0 +1,17 @@
+{{define "conteudo"}}{{template "voltar-gestao" .}}
+<h1>{{.T "siem.titulo"}}</h1>
+<p>{{.T "siem.explica"}}</p>{{$c := .D.C}}
+{{with .D.Motivo}}<p class="falha">{{.}}</p>{{end}}
+<dl class="ficha"><div><dt>{{.T "geral.situacao"}}</dt><dd>{{if $c.Ativo}}{{.T "siem.ligado"}}{{else}}{{.T "siem.desligado"}}{{end}}</dd></div><div><dt>{{.T "siem.fila"}}</dt><dd>{{.D.Fila}}</dd></div><div><dt>{{.T "siem.ultimo"}}</dt><dd>{{.Hora $c.EnviadoEm}}</dd></div>{{if $c.FalhouEm}}<div><dt>{{.T "siem.ultima_falha"}}</dt><dd>{{.Hora $c.FalhouEm}}</dd></div>{{end}}</dl>
+{{if .D.Pronto}}<form method="post" action="/gestao/siem/testar">{{template "csrf" .}}<button class="sec">{{.T "siem.testar"}}</button></form>{{end}}
+<form method="post" class="cartao" autocomplete="off">{{template "csrf" .}}<input type="hidden" name="versao" value="{{$c.Versao}}">
+<label class="caixa"><input type="checkbox" name="ativo" value="sim"{{if $c.Ativo}} checked{{end}}>{{.T "siem.ativo"}}</label>
+<div class="filtro"><label>{{.T "siem.formato"}}<select name="formato">{{range .Lista "leef" "cef" "splunk" "json"}}<option value="{{.}}"{{if eq . $c.Formato}} selected{{end}}>{{$.T (print "siem.formato_" .)}}</option>{{end}}</select></label>
+<label>{{.T "siem.transporte"}}<select name="transporte">{{range .Lista "syslog" "https"}}<option value="{{.}}"{{if eq . $c.Transporte}} selected{{end}}>{{$.T (print "siem.transporte_" .)}}</option>{{end}}</select></label></div>
+<fieldset data-se="transporte" data-valor="syslog"><legend>{{.T "siem.transporte_syslog"}}</legend><div class="filtro"><label>{{.T "siem.host"}}<input name="host" value="{{$c.Host}}" maxlength="253" spellcheck="false"></label><label>{{.T "siem.porta"}}<input type="number" name="porta" min="1" max="65535" value="{{$c.Porta}}" required></label></div><p class="nota">{{.T "siem.origem" .D.Origem}}</p></fieldset>
+<fieldset data-se="transporte" data-valor="https"><legend>{{.T "siem.transporte_https"}}</legend><label>{{.T "siem.url"}}<input name="url" type="url" value="{{$c.URL}}" maxlength="1000" spellcheck="false"></label>
+<p class="nota">{{.T "siem.chave_explica"}}</p>
+<div class="filtro"><label>{{.T "siem.cabecalho" 1}}<input name="cabecalho1" value="{{$c.Cabecalho1}}" maxlength="64" spellcheck="false" placeholder="Authorization"></label><label>{{.T "siem.valor" 1}}<input name="valor1" type="password" autocomplete="new-password" maxlength="2000"{{if index .D.Guardados 0}} placeholder="{{.T "siem.mantido"}}"{{end}}></label></div>
+<div class="filtro"><label>{{.T "siem.cabecalho" 2}}<input name="cabecalho2" value="{{$c.Cabecalho2}}" maxlength="64" spellcheck="false"></label><label>{{.T "siem.valor" 2}}<input name="valor2" type="password" autocomplete="new-password" maxlength="2000"{{if index .D.Guardados 1}} placeholder="{{.T "siem.mantido"}}"{{end}}></label></div></fieldset>
+<label>{{.T "siem.certificado"}}<textarea name="certificado" maxlength="20000" spellcheck="false" placeholder="-----BEGIN CERTIFICATE-----">{{$c.Certificado}}</textarea></label><p class="nota">{{.T "siem.certificado_explica"}}</p>
+<button>{{.T "geral.salvar"}}</button></form>{{end}}

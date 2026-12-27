@@ -1,0 +1,9 @@
+{{define "conteudo"}}{{template "voltar-catalogo" .}}
+<h1>{{.T "quest.titulo"}}</h1>
+{{$t := .D.T}}<h2>{{$t.Titulo}}</h2>{{template "abas" .}}
+<form method="post" class="cartao">{{template "csrf" .}}<input type="hidden" name="versao" value="{{$t.Versao}}"><p class="nota">{{.T "quest.explica"}}</p>
+{{range $i, $q := .D.Questoes}}<fieldset class="questao"><legend>{{$.T "quest.questao" ($.Soma $i 1)}}</legend><label>{{$.T "quest.enunciado"}}<textarea name="e{{$i}}" rows="2" maxlength="500">{{$q.Enunciado}}</textarea></label>
+{{range $j, $a := $q.Alternativas}}{{$n := $.Soma $j 1}}<div class="alternativa"><label class="caixa"><input type="radio" name="c{{$i}}" value="{{$j}}" aria-label="{{$.T "quest.correta" $n}}"{{if $a.Certa}} checked{{end}}></label><input name="a{{$i}}_{{$j}}" maxlength="300" aria-label="{{$.T "quest.alternativa" $n}}" placeholder="{{$.T "quest.alternativa" $n}}" value="{{$a.Texto}}"></div>{{end}}</fieldset>{{end}}
+<div class="filtro"><label>{{.T "quest.minimo"}}<input type="number" name="minimo" min="1" max="100" value="{{$t.QMinimo}}" required></label><label>{{.T "quest.tentativas"}}<input type="number" name="tentativas" min="1" max="20" value="{{$t.QTentativas}}" required></label></div>
+<label class="caixa"><input type="checkbox" name="ativo" value="sim"{{if $t.QAtivo}} checked{{end}}>{{.T "quest.exigir"}}</label><button>{{.T "geral.salvar"}}</button></form>
+<div class="dobras"><details><summary>{{.T "importar.titulo"}}</summary><form method="post" enctype="multipart/form-data" action="/gestao/treinos/{{$t.ID}}/notas">{{template "csrf" .}}<p class="nota">{{.T "importar.notas_explica"}}</p><label>{{.T "importar.arquivo"}}<input type="file" name="arquivo" accept=".csv,.tsv,.txt,.xlsx" required></label><button>{{.T "importar.previa"}}</button></form></details></div>{{end}}

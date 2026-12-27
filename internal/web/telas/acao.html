@@ -1,0 +1,8 @@
+{{define "conteudo"}}<p class="trilha"><a href="/gestao/acoes">← {{.T "acoes.titulo"}}</a></p>
+<h1>{{.Titulo}}</h1>
+<form method="post" action="/gestao/acoes" class="cartao estreito">{{template "csrf" .}}{{if .D.ID}}<input type="hidden" name="id" value="{{.D.ID}}"><p>{{.T (print "acoes.uso_" .D.Uso)}}</p>{{else}}<label>{{.T "acoes.uso"}}<select name="uso">{{range .Lista "administracao" "reporte"}}<option value="{{.}}"{{if eq . $.D.Uso}} selected{{end}}>{{$.T (print "acoes.quem_" .)}}</option>{{end}}</select></label>{{end}}
+<label>{{.T "tema.nome"}}<input name="nome" maxlength="120" value="{{.D.Nome}}" required></label><label>{{.T "tema.nome_en"}}<input name="nome_en" maxlength="120" value="{{.D.NomeEn}}"></label>
+<label>{{.T "geral.pontos"}}<input type="number" name="pontos" min="{{if and .D.ID (eq .D.Uso "reporte")}}0{{else}}-1000{{end}}" max="1000" value="{{.D.Pontos}}" required></label><p class="nota">{{.T "acoes.negativo"}}</p>
+<label>{{.T "acoes.teto"}}<input type="number" name="teto" min="0" max="10000"{{with .D.Teto}} value="{{.}}"{{end}}></label>
+{{if or (not .D.ID) (eq .D.Uso "reporte")}}<label class="caixa"{{if not .D.ID}} data-se="uso" data-valor="reporte"{{end}}><input type="checkbox" name="especificar" value="sim"{{if .D.Especificar}} checked{{end}}>{{.T "acoes.especificar"}}</label>{{end}}
+<label class="caixa"><input type="checkbox" name="ativo" value="sim"{{if .D.Ativo}} checked{{end}}>{{.T "acoes.ativa"}}</label><p class="nota">{{.T "acoes.desativada"}}</p><button>{{.T "geral.salvar"}}</button></form>{{end}}

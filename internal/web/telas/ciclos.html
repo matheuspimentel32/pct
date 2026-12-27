@@ -1,0 +1,11 @@
+{{define "conteudo"}}{{template "voltar-gestao" .}}
+<h1>{{.T "ciclos.titulo"}}</h1>
+<p>{{.T "ciclos.explica"}}</p><p><a class="botao" href="/gestao/ciclos/novo">{{.T "ciclos.novo"}}</a></p>
+{{if .D.Linhas}}<section class="cartoes" data-lista>{{range .D.Linhas}}{{$s := .Situacao $.Hoje}}<article class="cartao"><h3>{{.Nome}}</h3><p><span class="selo {{$s}}">{{$.T (print "ciclos.estado_" $s)}}</span></p>
+<p>{{$.T "ciclos.de_ate" ($.Data .Inicio) ($.Data .Fim)}}</p>{{if ne $s "futuro"}}<dl class="ficha"><div><dt>{{$.T "ciclos.registros"}}</dt><dd>{{.Registros}}</dd></div><div><dt>{{$.T "ciclos.abertas"}}</dt><dd>{{.Abertas}}</dd></div><div><dt>{{$.T "ciclos.sem_decisao"}}</dt><dd>{{.SemDecisao}}</dd></div></dl>{{end}}
+<p class="nota">{{if .EncerradoEm}}{{$.T "ciclos.definitivo_em" ($.Data .EncerradoEm)}}{{else if eq $s "preliminar"}}{{$.T "ciclos.decidir_ate" ($.Data .Prazo)}}{{else}}{{$.T "ciclos.definitivo_apos" ($.Data .Prazo)}}{{end}}</p>
+<p class="acoes">{{if ne $s "futuro"}}<a class="botao sec" href="/ranking?ciclo={{.ID}}">{{$.T "ranking.titulo"}}</a>{{end}}{{if not .EncerradoEm}}<a class="botao sec" href="/gestao/ciclos/{{.ID}}">{{$.T "geral.editar"}}</a>{{end}}</p></article>{{end}}</section>{{else}}<p class="vazio">{{.T "ciclos.nenhum"}}</p>{{end}}
+<h2>{{.T "ciclos.regras"}}</h2><form method="post" action="/gestao/ciclos/regras" class="cartao estreito">{{template "csrf" .}}
+<label>{{.T "regras.preliminar"}}<input type="number" name="preliminar" min="1" max="90" value="{{.D.R.DiasPreliminar}}" required></label><p class="nota">{{.T "regras.preliminar_explica"}}</p>
+<label>{{.T "regras.prazo"}}<input type="number" name="prazo" min="1" max="90" value="{{.D.R.PrazoContestar}}" required></label>
+<label class="caixa"><input type="checkbox" name="completo" value="sim"{{if .D.R.RankingCompleto}} checked{{end}}>{{.T "regras.completo"}}</label><p class="nota">{{.T "regras.completo_explica"}}</p><button>{{.T "geral.salvar"}}</button></form>{{end}}

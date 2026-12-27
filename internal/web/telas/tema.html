@@ -1,0 +1,6 @@
+{{define "conteudo"}}{{template "voltar-gestao" .}}
+<h1>{{.Titulo}}</h1>
+{{$t := .D.T}}<form method="post" action="/gestao/temas" class="cartao estreito">{{template "csrf" .}}{{if $t.ID}}<input type="hidden" name="id" value="{{$t.ID}}">{{end}}
+<label>{{.T "tema.nome"}}<input name="nome" maxlength="80" value="{{$t.Nome}}" required></label><label>{{.T "tema.nome_en"}}<input name="nome_en" maxlength="80" value="{{$t.NomeEn}}"></label>
+{{if .D.TemFilhos}}<p class="nota">{{.T "tema.com_assuntos"}}</p>{{else}}<label>{{.T "tema.pai"}}<select name="pai"><option value="">{{.T "tema.sem_pai"}}</option>{{range .D.Pais}}<option value="{{.ID}}"{{if eq .ID $.D.Pai}} selected{{end}}>{{$.Nome .Nome .NomeEn}}</option>{{end}}</select></label>{{end}}
+<label class="caixa"><input type="checkbox" name="ativo" value="sim"{{if $t.Ativo}} checked{{end}}>{{.T "tema.ativa"}}</label><p class="nota">{{.T "tema.desativada"}}</p><p class="acoes"><button>{{.T "geral.salvar"}}</button>{{if $t.ID}}<a class="botao perigo" href="/gestao/temas/{{$t.ID}}/excluir">{{.T "geral.excluir"}}</a>{{end}}</p></form>{{end}}
