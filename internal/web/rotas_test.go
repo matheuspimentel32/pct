@@ -83,6 +83,39 @@ func TestTodasAsRotas(t *testing.T) {
 	}
 }
 
+// Um formulário recusado sempre volta para uma tela que existe, com a mensagem.
+func TestRecusaVoltaParaUmaTela(t *testing.T) {
+	a := escola(t)
+	n := a.entrarComo(1, "administrador")
+	id := fmt.Sprint(a.treino(n, "", ""))
+	a.exec(`INSERT INTO campanhas (id, nome, data, conta_id) OVERRIDING SYSTEM VALUE VALUES (901,'Teste','2026-01-05',$1)`, n.conta)
+	a.exec(`INSERT INTO ciclos (id, nome, inicio, fim) OVERRIDING SYSTEM VALUE VALUES (901,'2026','2026-01-01','2026-12-31')`)
+	troca := map[string]string{"/treinos/{id}": id, "/pessoas/{id}": "3", "/areas/{id}": "901", "/temas/{id}": "901", "/acoes/{id}": "1", "/phishing/{id}": "901", "/ciclos/{id}": "901"}
+	recusas := 0
+	for _, r := range Rotas() {
+		if r.Metodo != "POST" || r.Perm == publica || r.Caminho == "/sair" || r.Caminho == "/idioma" {
+			continue
+		}
+		c := r.Caminho
+		for k, v := range troca {
+			if strings.Contains(c, k) {
+				c = strings.Replace(c, "{id}", v, 1)
+			}
+		}
+		x := n.enviar(c)
+		if strings.Contains(c, "{") || strings.HasSuffix(c, "/progresso") || x.status != 303 {
+			continue // o progresso é chamado pelo reprodutor de vídeo, não por um formulário
+		}
+		recusas++
+		if y := n.ver(x.cab.Get("Location")); y.status != 200 {
+			t.Errorf("%s volta para %s, que responde %d", c, x.cab.Get("Location"), y.status)
+		}
+	}
+	if recusas < 15 {
+		t.Error("poucos formulários conferidos:", recusas)
+	}
+}
+
 // Em qualquer tela, com qualquer conta, o menu marca exatamente um item: a pessoa sempre sabe onde está.
 func TestMenuMarcaATela(t *testing.T) {
 	a := escola(t)

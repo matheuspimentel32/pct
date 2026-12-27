@@ -89,13 +89,13 @@ func (p *Pedido) mudarRegras(tx pgx.Tx, campos []campoRegra, min, max int, mudou
 
 // salvarPontos vale para os próximos lançamentos.
 func (p *Pedido) salvarPontos() error {
-	return p.seguido(p.tx(func(tx pgx.Tx) error {
+	return p.seguido(voltaPara(p.tx(func(tx pgx.Tx) error {
 		r, err := um[Regras](p.ctx, tx, sqlRegras+` FOR UPDATE`)
 		if err != nil {
 			return err
 		}
 		return p.mudarRegras(tx, camposRegra(r), -1000, 1000, nil)
-	}), "/gestao/acoes", "geral.salvo")
+	}), "/gestao/acoes"), "/gestao/acoes", "geral.salvo")
 }
 
 func (p *Pedido) telaAcaoNova() error {

@@ -242,7 +242,7 @@ func (p *Pedido) excluirCiclo() error {
 
 // salvarRegrasDoRanking cuida dos prazos e de quem vê o ranking completo.
 func (p *Pedido) salvarRegrasDoRanking() error {
-	return p.seguido(p.tx(func(tx pgx.Tx) error {
+	return p.seguido(voltaPara(p.tx(func(tx pgx.Tx) error {
 		r, err := um[Regras](p.ctx, tx, sqlRegras+` FOR UPDATE`)
 		if err != nil {
 			return err
@@ -254,7 +254,7 @@ func (p *Pedido) salvarRegrasDoRanking() error {
 			return err
 		}
 		return p.mudarRegras(tx, []campoRegra{{"prazo", "prazo_contestar", r.PrazoContestar}, {"preliminar", "dias_preliminar", r.DiasPreliminar}}, 1, 90, m)
-	}), "/gestao/ciclos", "geral.salvo")
+	}), "/gestao/ciclos"), "/gestao/ciclos", "geral.salvo")
 }
 
 // confirmou confere a palavra digitada antes de uma exclusão. As duas línguas valem.
