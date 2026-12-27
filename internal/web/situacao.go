@@ -159,6 +159,7 @@ type Caso struct {
 	Ultima   *time.Time // última conclusão válida
 	UltimaID int64
 	Origem   string
+	Avisos   []string // e-mails que cabem hoje
 }
 
 // casos calcula a situação de quem está no público. Zero em treino ou pessoa significa todos.
@@ -195,14 +196,15 @@ func (s *Servidor) casos(ctx context.Context, c Consultor, treino, pessoa int64,
 	for _, x := range al {
 		fora[x.PessoaID] = append(fora[x.PessoaID], regras.Periodo{Inicio: x.Inicio, Fim: x.Fim})
 	}
-	janela, err := valor[int](ctx, c, `SELECT janela_renovacao FROM configuracao`)
+	cfg, err := um[struct{ JanelaRenovacao, AvisosPrazo int }](ctx, c, `SELECT janela_renovacao, avisos_prazo FROM configuracao`)
 	if err != nil {
 		return nil, err
 	}
 	r := make([]Caso, len(l))
 	for i, x := range l {
 		r[i] = Caso{TreinoID: x.TreinoID, PessoaID: x.PessoaID, Nome: x.Nome, AreaID: x.AreaID, Area: x.Area, Ultima: x.Dia, UltimaID: deref(x.UltimaID),
-			Situacao: regras.Situar(regras.Caso{Nivel: x.Nivel, Prazo: x.Prazo, Validade: x.Validade, Turma: x.Data, Admissao: x.Admissao, Ultima: x.Dia, Ausencias: fora[x.PessoaID], Janela: janela}, hoje)}
+			Situacao: regras.Situar(regras.Caso{Nivel: x.Nivel, Prazo: x.Prazo, Validade: x.Validade, Turma: x.Data, Admissao: x.Admissao, Ultima: x.Dia, Ausencias: fora[x.PessoaID], Janela: cfg.JanelaRenovacao}, hoje)}
+		r[i].Avisos = r[i].Situacao.Avisos(x.Nivel, x.Prazo, cfg.AvisosPrazo, hoje)
 		if x.Origem != nil {
 			r[i].Origem = *x.Origem
 		}

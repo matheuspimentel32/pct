@@ -5,9 +5,9 @@
 Reescrever ao fechar cada funcionalidade. A sessão nova lê esta seção e o plano da funcionalidade; as tabelas abaixo são histórico.
 
 - **Gate:** G0 aprovado; G1 a G4 pré-aprovados pelo dono para esta entrega
-- **Pronto:** funcionalidades 1 a 4
+- **Pronto:** funcionalidades 1 a 5
 - **Aberto com o dono:** nada que impeça o trabalho
-- **Próximo passo:** funcionalidade 5 de `plans/plano-geral.md`
+- **Próximo passo:** funcionalidade 6 de `plans/plano-geral.md`
 - **Ambiente:** ramo `desenvolvimento`, Go 1.26.12 fixado em `go.mod`; verificação completa em `scripts/verificar.sh`
 
 ## Decisões
@@ -29,3 +29,4 @@ Uma linha curta por decisão (até uns 300 caracteres; o detalhe fica no plano).
 | 2026-12-27 | 2. Login Entra, perfis, sincronização, pessoas e departamentos | Migração 002; OIDC com PKCE, state e nonce; segredo cifrado; rascunho, teste e ativação; sincronização que recusa sumiço em massa. Visto pela IA: 21 testes, com 12 ataques ao login (state, nonce, assinatura, emissor, locatário, código repetido), lint e vulnerabilidades sem achado | D2, D3, D5, D7; suposições 14 a 17 | **Não verificado:** Entra ID real; só o simulador |
 | 2026-12-27 | 3. Treinamentos | Migração 003; catálogo, categorias, vídeo e PDF reconhecidos pelo conteúdo, declaração, questionário corrigido no servidor, presença, Teams, notas, relatórios e CSV. Visto pela IA: 37 testes, fuzzing dos leitores de MP4 e CSV, 5 travas desligadas uma a uma e pegas pelos testes, lint e vulnerabilidades sem achado | Suposições 18 a 23 | **Não verificado:** vídeo real no navegador e relatório real do Teams |
 | 2026-12-27 | 4. Security Champions | Migração 004; regras, tipos, reportes com anexo, campanhas, contestações, ranking e encerramento de semestre; pontos imutáveis com estorno. Visto pela IA: 45 testes, com validações e encerramento simultâneos, 7 travas desligadas e pegas pelos testes, lint e vulnerabilidades sem achado | Suposições 24 a 31 | Telas ainda não medidas (funcionalidade 6) |
+| 2026-12-27 | 5. Avisos e identidade visual | Migração 005; e-mail pelo Graph em horário comercial, com fila e nova tentativa; sincronização diária; limpeza; logo regravado em PNG. Visto pela IA: 49 testes, envio por quatro instâncias ao mesmo tempo sem repetir, 10 travas desligadas (8 pegas; 2 eram redundantes com outra trava), lint e vulnerabilidades sem achado | Suposições 32 a 36 | **Não verificado:** envio por uma caixa real do Microsoft 365 |

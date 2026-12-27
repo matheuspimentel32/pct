@@ -3,6 +3,7 @@ package regras
 import (
 	"bytes"
 	"encoding/binary"
+	"strings"
 	"testing"
 	"time"
 	"unicode/utf16"
@@ -183,5 +184,25 @@ func TestResultadosPhishing(t *testing.T) {
 	}
 	if _, _, err := ResultadosPhishing([]byte("Email,Result\na@x.test,talvez\n")); err != ErrVazio {
 		t.Error(err)
+	}
+}
+
+func TestAvisos(t *testing.T) {
+	d := func(s string) time.Time { x, _ := time.Parse("2006-01-02", s); return x }
+	ult := d("2026-01-10")
+	c := Caso{Nivel: "obrigatorio", Prazo: 30, Validade: 365, Turma: d("2025-01-01"), Ultima: &ult, Janela: 30}
+	for dia, quer := range map[string]string{"2026-12-10": "", "2026-12-11": "validade", "2027-01-10": "validade", "2027-01-11": "venceu", "2027-02-01": "venceu", "2027-02-02": "venceu prazo", "2027-02-09": "venceu prazo", "2027-02-10": "venceu"} {
+		if r := strings.Join(Situar(c, d(dia)).Avisos(c.Nivel, c.Prazo, 7, d(dia)), " "); r != quer {
+			t.Errorf("%s: esperava %q, veio %q", dia, quer, r)
+		}
+	}
+	if Situar(c, d("2027-02-05")).Avisos("opcional", 30, 7, d("2027-02-05")) != nil {
+		t.Error("opcional não avisa")
+	}
+	for h, quer := range map[string]bool{"2026-12-28 07:59": false, "2026-12-28 08:00": true, "2026-12-25 17:59": true, "2026-12-25 18:00": false, "2026-12-26 10:00": false, "2026-12-27 10:00": false} {
+		x, _ := time.Parse("2006-01-02 15:04", h)
+		if HoraDeAvisar(x) != quer {
+			t.Error(h)
+		}
 	}
 }

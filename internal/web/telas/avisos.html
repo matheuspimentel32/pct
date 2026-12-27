@@ -1,0 +1,12 @@
+{{define "conteudo"}}{{template "voltar-gestao" .}}
+<h1>{{.T "avisos.titulo"}}</h1>
+<p>{{.T "avisos.explica"}}</p>
+{{if not .D.SSO}}<p class="falha">{{.T "avisos.sem_sso"}}</p>{{end}}
+{{$c := .D.C}}<dl class="ficha"><div><dt>{{.T "geral.situacao"}}</dt><dd>{{if and $c.AvisosAtivos .D.SSO}}{{.T "avisos.ligado"}}{{else}}{{.T "avisos.desligado"}}{{end}}</dd></div><div><dt>{{.T "avisos.a_avisar"}}</dt><dd>{{.D.Avisar}}</dd></div>
+<div><dt>{{.T "avisos.enviados"}}</dt><dd>{{.D.N.Enviados}}{{with .D.N.Ultimo}}<small>{{$.T "avisos.ultimo" ($.Hora .)}}</small>{{end}}</dd></div>{{if .D.N.Falhas}}<div><dt>{{.T "avisos.falhas"}}</dt><dd>{{.D.N.Falhas}}</dd></div>{{end}}</dl>
+<form method="post" class="cartao estreito">{{template "csrf" .}}<label>{{.T "avisos.remetente"}}<input type="email" name="remetente" value="{{$c.AvisosRemetente}}" maxlength="254" spellcheck="false"></label><p class="nota">{{.T "avisos.remetente_explica"}}</p>
+<div class="filtro"><label>{{.T "avisos.validade"}}<input type="number" name="dias_validade" min="0" max="180" value="{{$c.JanelaRenovacao}}" required></label>
+<label>{{.T "avisos.prazo"}}<input type="number" name="dias_prazo" min="0" max="29" value="{{$c.AvisosPrazo}}" required></label></div><p class="nota">{{.T "avisos.dias_explica"}}</p>
+<label>{{.T "avisos.idioma"}}<select name="idioma"><option value="pt-BR"{{if eq $c.AvisosIdioma "pt-BR"}} selected{{end}}>{{.T "avisos.pt"}}</option><option value="en-US"{{if eq $c.AvisosIdioma "en-US"}} selected{{end}}>{{.T "avisos.en"}}</option></select></label>
+<label class="caixa"><input type="checkbox" name="ativo" value="sim"{{if $c.AvisosAtivos}} checked{{end}}>{{.T "avisos.enviar"}}</label><p class="nota">{{.T "avisos.horario"}}</p><button>{{.T "geral.salvar"}}</button></form>
+<h2>{{.T "avisos.permissoes"}}</h2><p class="nota">{{.T "avisos.permissoes_explica"}}</p><ul>{{range .Lista "Mail.Send"}}<li><code>{{.}}</code></li>{{end}}</ul>{{end}}

@@ -1,0 +1,9 @@
+{{define "conteudo"}}{{template "voltar-gestao" .}}
+<h1>{{.T "aparencia.titulo"}}</h1>
+{{if .Marca.TemLogo}}<p class="amostra"><img src="/marca/logo?v={{.Marca.Versao}}" alt="{{.Marca.Nome}}"></p>{{end}}
+<form method="post" enctype="multipart/form-data" class="cartao estreito">{{template "csrf" .}}
+<label>{{.T "aparencia.arquivo"}}<input type="file" name="logo" accept="image/png,image/jpeg"{{if not .Marca.TemLogo}} required{{end}}></label><p class="nota">{{.T "aparencia.explica"}}</p>
+<label>{{.T "aparencia.nome"}}<input name="nome" maxlength="80" value="{{.Marca.Nome}}" required></label>
+<label>{{.T "aparencia.modo"}}<select name="modo"><option value="junto">{{.T "aparencia.junto"}}</option><option value="sozinho"{{if .Marca.Sozinha}} selected{{end}}>{{.T "aparencia.sozinho"}}</option></select></label>
+<button>{{.T "geral.salvar"}}</button></form>
+{{if .Marca.TemLogo}}<form method="post" action="/gestao/aparencia/remover">{{template "csrf" .}}<button class="perigo">{{.T "aparencia.remover"}}</button></form>{{end}}{{end}}

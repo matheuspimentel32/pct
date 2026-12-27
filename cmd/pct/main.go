@@ -166,6 +166,8 @@ func servir(ctx context.Context) error {
 			ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: 60 * time.Second, IdleTimeout: 2 * time.Minute,
 			MaxHeaderBytes: 32 << 10, ErrorLog: slog.NewLogLogger(o.Log.Handler(), slog.LevelWarn),
 		}
+		tarefas := make(chan struct{})
+		go func() { defer close(tarefas); s.Tarefas(ctx) }()
 		falhou := make(chan error, 1)
 		go func() { falhou <- h.ListenAndServe() }()
 		o.Log.Info("no ar", "endereco", h.Addr, "url", o.URL)
@@ -175,7 +177,12 @@ func servir(ctx context.Context) error {
 		case <-ctx.Done():
 			c, fim := context.WithTimeout(context.Background(), 15*time.Second)
 			defer fim()
-			return h.Shutdown(c)
+			err := h.Shutdown(c)
+			select { // espera o e-mail ou a sincronização em curso
+			case <-tarefas:
+			case <-c.Done():
+			}
+			return err
 		}
 	})
 }

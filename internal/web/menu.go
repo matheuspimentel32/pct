@@ -61,6 +61,8 @@ var gruposGestao = []GrupoMenu{
 		{"/gestao/emergencia", "emergencia", "acesso.gerir"},
 	}},
 	{"sistema", []ItemMenu{
+		{"/gestao/avisos", "avisos", "sistema.gerir"},
+		{"/gestao/aparencia", "aparencia", "sistema.gerir"},
 		{"/auditoria", "auditoria", "auditoria.ver"},
 	}},
 }
@@ -101,11 +103,15 @@ func (t *Tela) Volta() string {
 }
 
 func (p *Pedido) prepararTela(t *Tela) error {
+	var err error
+	if t.Marca, err = p.s.marca(p.ctx); err != nil {
+		return err
+	}
 	if p.conta == nil {
 		return nil
 	}
 	var b []byte
-	err := p.s.Banco.QueryRow(p.ctx, `WITH a AS (SELECT id, aviso FROM sessoes WHERE id=$1 AND aviso IS NOT NULL)
+	err = p.s.Banco.QueryRow(p.ctx, `WITH a AS (SELECT id, aviso FROM sessoes WHERE id=$1 AND aviso IS NOT NULL)
 		UPDATE sessoes s SET aviso=NULL FROM a WHERE s.id=a.id RETURNING a.aviso`, p.conta.sessao).Scan(&b)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return err

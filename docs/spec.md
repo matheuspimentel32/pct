@@ -93,3 +93,8 @@ Quatro perfis, cada um somando ao anterior o que lhe cabe:
 29. **Anexo** só abre por download, e a leitura por administrador fica na auditoria.
 30. **Reporte registrado por um administrador em nome de alguém** pode ser decidido por ele mesmo; o próprio reporte, não.
 31. **Reportes sem decisão** não impedem encerrar o semestre, só as contestações. Se forem validados depois, os pontos vão para o mês vigente.
+32. **Avisos reunidos:** cada pessoa recebe um e-mail por vez, com todos os avisos do momento, e cada aviso sai uma vez por renovação.
+33. **Falha no envio:** até cinco tentativas, com espera de 1, 2, 4 e 8 horas. Quem conclui o treinamento antes do envio não é avisado.
+34. **Sincronização diária** a partir das 5h (horário de Brasília); se falhar, tenta de novo a cada hora.
+35. **Logo da empresa** é regravado em PNG (até 2000 pontos de lado), fica no banco e aparece também na tela de entrada, sem login.
+36. **Zero dias de antecedência** desliga o lembrete de validade e a renovação antecipada.

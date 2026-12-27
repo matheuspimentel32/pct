@@ -102,6 +102,12 @@ func Rotas() []Rota {
 		{Metodo: "GET", Caminho: "/gestao/semestres", Perm: "champions.gerir", fn: (*Pedido).telaSemestres},
 		{Metodo: "POST", Caminho: "/gestao/semestres", Perm: "champions.gerir", fn: (*Pedido).encerrarSemestre},
 		// Sistema
+		{Metodo: "GET", Caminho: "/gestao/avisos", Perm: "sistema.gerir", fn: (*Pedido).telaAvisos},
+		{Metodo: "POST", Caminho: "/gestao/avisos", Perm: "sistema.gerir", fn: (*Pedido).salvarAvisos},
+		{Metodo: "GET", Caminho: "/gestao/aparencia", Perm: "sistema.gerir", fn: (*Pedido).telaAparencia},
+		{Metodo: "POST", Caminho: "/gestao/aparencia", Perm: "sistema.gerir", fn: (*Pedido).salvarAparencia, envio: true},
+		{Metodo: "POST", Caminho: "/gestao/aparencia/remover", Perm: "sistema.gerir", fn: (*Pedido).removerLogo},
+		{Metodo: "GET", Caminho: "/marca/logo", Perm: publica, fn: (*Pedido).verLogo},
 		{Metodo: "GET", Caminho: "/auditoria", Perm: "auditoria.ver", fn: (*Pedido).telaAuditoria},
 	}
 }
