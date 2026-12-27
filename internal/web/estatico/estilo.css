@@ -119,3 +119,4 @@ label>small{font-weight:400}
 
 :root[data-theme=light]{--tinta:#14292b;--fraca:#4c6062;--papel:#f4f7f5;--cartao:#fff;--linha:#cddad6;--marca:#0f5c5a;--marca2:#0a4644;--ouro:#ffc145;--ok:#17653a;--okf:#dff2e6;--al:#7a4b00;--alf:#fff0cc;--ma:#9b1c1c;--maf:#fde5e3;color-scheme:light}
 :root[data-theme=dark]{--tinta:#e8f0ee;--fraca:#a9bcb9;--papel:#0e1a1b;--cartao:#172728;--linha:#31474a;--marca:#6fd0c8;--marca2:#94e0d9;--ok:#8fe0ac;--okf:#143524;--al:#ffd98a;--alf:#3a2c0a;--ma:#ffb0a8;--maf:#431b1a;color-scheme:dark}
+.leitor{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}

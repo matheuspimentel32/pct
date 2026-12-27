@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"reflect"
 	"strconv"
 	"strings"
 	"time"
@@ -52,9 +53,17 @@ func (l Idioma) T(chave string, args ...any) string {
 		return "[" + chave + "]"
 	}
 	for i, a := range args {
-		s = strings.ReplaceAll(s, "{"+strconv.Itoa(i)+"}", fmt.Sprint(a))
+		s = strings.ReplaceAll(s, "{"+strconv.Itoa(i)+"}", fmt.Sprint(semPonteiro(a)))
 	}
 	return s
+}
+
+// semPonteiro evita que uma coluna opcional apareça na tela como endereço de memória.
+func semPonteiro(a any) any {
+	if v := reflect.ValueOf(a); v.Kind() == reflect.Pointer && !v.IsNil() {
+		return v.Elem().Interface()
+	}
+	return a
 }
 
 // N escolhe entre singular (chave.um) e plural (chave.n).

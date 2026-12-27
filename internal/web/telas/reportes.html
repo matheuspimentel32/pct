@@ -1,0 +1,5 @@
+{{define "conteudo"}}<h1>{{.T "reportes.titulo"}}</h1>
+<form class="barra" method="get" data-auto><a class="botao" href="/reportes/novo">{{.T "reporte.novo"}}</a>{{template "filtro-estado" (.Lista . "reporte.estado_" .D.Estado .D.Estados)}}</form>
+{{if .D.Linhas}}<div class="tabela"><table><thead><tr><th>{{.T "reporte.titulo"}}</th><th>{{.T "geral.situacao"}}</th></tr></thead><tbody>
+{{range .D.Linhas}}<tr><td><a href="/reportes/{{.ID}}">#{{.ID}} {{$.Nome .Tipo .TipoEn}}</a><small>{{.Autor}} · {{$.Hora .CriadoEm}}</small></td><td><span class="selo {{.Estado}}">{{$.T (print "reporte.estado_" .Estado)}}</span></td></tr>{{end}}
+</tbody></table></div>{{else}}<p class="vazio">{{.T "reportes.nada"}}</p>{{end}}{{end}}

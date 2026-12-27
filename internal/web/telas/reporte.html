@@ -1,0 +1,12 @@
+{{define "conteudo"}}<p class="trilha"><a href="/reportes">← {{.T "reportes.titulo"}}</a></p>
+<h1>{{.T "reporte.titulo"}}</h1>
+{{$r := .D.R}}<h2>#{{$r.ID}} {{.Nome $r.Tipo $r.TipoEn}}</h2>
+<dl class="ficha"><div><dt>{{.T "geral.situacao"}}</dt><dd><span class="selo {{$r.Estado}}">{{.T (print "reporte.estado_" $r.Estado)}}</span></dd></div><div><dt>{{.T "reporte.autor"}}</dt><dd>{{$r.Autor}}{{if $r.PorAdmin}}<small>{{.T "reporte.por_admin"}}</small>{{end}}</dd></div>
+{{with $r.Outro}}<div><dt>{{$.T "reporte.especificado"}}</dt><dd>{{.}}</dd></div>{{end}}<div><dt>{{.T "geral.ocorrencia"}}</dt><dd>{{.Data $r.Ocorrido}}</dd></div><div><dt>{{.T "reporte.enviado_em"}}</dt><dd>{{.Hora $r.CriadoEm}}</dd></div>
+{{if $r.AnexoID}}<div><dt>{{.T "reporte.anexo"}}</dt><dd><a href="/reportes/{{$r.ID}}/anexo" download>{{$r.Anexo}}</a></dd></div>{{end}}</dl>
+<p class="texto">{{$r.Descricao}}</p>
+{{with $r.Resposta}}<h2>{{$.T "geral.resposta"}}</h2><p class="texto">{{.}}</p>{{end}}
+{{if and .D.Gerir .D.Propria}}<p class="nota">{{.T "geral.outro_decide"}}</p>{{else if .D.Gerir}}<form method="post" action="/reportes/{{$r.ID}}/decidir" class="cartao">{{template "csrf" .}}<h3>{{.T "reporte.decisao"}}</h3><input type="hidden" name="versao" value="{{$r.Versao}}">
+<label>{{.T "geral.situacao"}}<select name="estado" required>{{range .D.Estados}}<option value="{{.}}"{{if eq . $r.Estado}} selected{{end}}>{{$.T (print "reporte.estado_" .)}}</option>{{end}}</select></label>
+<label>{{.T "tipo.titulo"}}<select name="categoria">{{range .D.Tipos}}<option value="{{.ID}}"{{if eq .ID $r.TipoID}} selected{{end}}>{{$.Nome .Nome .NomeEn}} ({{.Pontos}})</option>{{end}}</select></label>
+<label>{{.T "geral.resposta"}}<textarea name="resposta" maxlength="2000">{{$r.Resposta}}</textarea></label><p class="nota">{{.T "reporte.decisao_explica"}}</p><button>{{.T "geral.salvar"}}</button></form>{{end}}{{end}}

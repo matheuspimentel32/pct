@@ -1,0 +1,11 @@
+{{define "conteudo"}}{{$adm := .D.Pessoa}}{{if $adm}}{{template "voltar-gestao" .}}{{end}}
+<h1>{{.Titulo}}</h1>
+{{with $adm}}<h2><a href="/pessoas/{{.ID}}">{{.Nome}}</a></h2>{{end}}
+<dl class="placar"><div><dt>{{.T "pontos.total"}}</dt><dd>{{.D.Total}}</dd></div></dl>{{template "periodo" .}}
+{{if not $adm}}<p><a class="botao" href="/contestacoes/nova">{{.T "contestacao.nova"}}</a></p>{{end}}
+{{if .D.Linhas}}<div class="tabela"><table><thead><tr><th>{{.T "pontos.origem"}}</th><th class="num">{{.T "geral.pontos"}}</th>{{if not $adm}}<th><span class="leitor">{{.T "contestacao.contestar"}}</span></th>{{end}}</tr></thead><tbody>
+{{range .D.Linhas}}<tr><td>{{.Rotulo $.Idioma}}<small>{{.Detalhe $.Idioma}}</small><small>{{$.MesAno .Competencia}}{{if $adm}} · {{$.T "pontos.registrado" ($.Hora .CriadoEm)}}{{with .ContaID}} · {{$.T "geral.conta" .}}{{end}}{{end}}</small></td><td class="num">{{$.Pontos .Valor}}</td>{{if not $adm}}<td class="num">{{if .Contestavel}}<a href="/contestacoes/nova?lancamento={{.ID}}">{{$.T "contestacao.contestar"}}</a>{{end}}</td>{{end}}</tr>{{end}}
+</tbody></table></div>{{else}}<p class="vazio">{{.T "pontos.nada"}}</p>{{end}}
+{{if not $adm}}<p class="nota">{{.T "pontos.privado"}}</p>{{else if .D.Propria}}<p class="nota">{{.T "geral.outro_decide"}}</p>{{else}}<div class="dobras"><details><summary>{{.T "pontos.origem_ajuste"}}</summary><form method="post">{{template "csrf" .}}<p class="nota">{{.T "pontos.ajuste_explica"}}</p>
+<label>{{.T "geral.pontos"}}<input type="number" name="valor" min="-1000" max="1000" required></label><label>{{.T "geral.ocorrencia"}}<input type="date" name="data" value="{{.ISO .Hoje}}" max="{{.ISO .Hoje}}" required></label>
+<label>{{.T "contestacao.motivo"}}<textarea name="motivo" maxlength="500" required></textarea></label><button>{{.T "pontos.ajustar"}}</button></form></details></div>{{end}}{{end}}

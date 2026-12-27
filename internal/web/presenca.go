@@ -1,10 +1,12 @@
 package web
 
 import (
+	"cmp"
 	"encoding/csv"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"time"
 
@@ -85,6 +87,7 @@ func (p *Pedido) registrarPresenca() error {
 	if len(ids) == 0 {
 		return recusar("presenca.ninguem")
 	}
+	slices.Sort(ids) // sempre na mesma ordem: dois registros juntos não travam um ao outro
 	dia, err := p.dataPassada("quando")
 	if err != nil {
 		return err
@@ -147,12 +150,21 @@ func (p *Pedido) excluirPresenca() error {
 		if _, err := tx.Exec(p.ctx, `UPDATE conclusoes SET excluida_em=$2, excluida_por=$3 WHERE id=$1`, con, p.Agora, p.conta.ID); err != nil {
 			return err
 		}
+		if err := p.estornarSe(tx, pessoa, "conclusao_id", con); err != nil {
+			return err
+		}
 		return p.auditar(tx, "presenca.excluir", fmt.Sprintf("conclusao:%d treino:%d", con, id), "ok")
 	})
 	return p.seguido(voltaPara(err, volta), volta, "geral.excluido")
 }
 
 const prazoImportacao = time.Hour
+
+// limparPrevias apaga os e-mails guardados em prévias que não servem mais.
+func (p *Pedido) limparPrevias(tx pgx.Tx) error {
+	_, err := tx.Exec(p.ctx, `UPDATE importacoes SET linhas=NULL WHERE linhas IS NOT NULL AND (conta_id=$1 OR criada_em < $2)`, p.conta.ID, p.Agora.Add(-prazoImportacao))
+	return err
+}
 
 // linhaImportada é o resultado da prévia para uma pessoa. O que não achou cadastro fica só com o e-mail.
 type linhaImportada struct {
@@ -246,8 +258,7 @@ func (p *Pedido) importar(tipo, aba string) error {
 	}
 	var id int64
 	err = p.tx(func(tx pgx.Tx) error {
-		// prévia velha não serve mais: apaga os e-mails que ficaram guardados
-		if _, err := tx.Exec(p.ctx, `UPDATE importacoes SET linhas=NULL WHERE linhas IS NOT NULL AND (conta_id=$1 OR criada_em < $2)`, p.conta.ID, p.Agora.Add(-prazoImportacao)); err != nil {
+		if err := p.limparPrevias(tx); err != nil {
 			return err
 		}
 		var err error
@@ -329,6 +340,7 @@ func (p *Pedido) confirmarImportacao() error {
 		if err != nil {
 			return err
 		}
+		slices.SortFunc(l, func(a, b linhaImportada) int { return cmp.Compare(a.PessoaID, b.PessoaID) })
 		for _, i := range l {
 			// quem importou não registra o próprio resultado
 			if i.PessoaID == 0 || i.PessoaID == p.conta.PessoaID {

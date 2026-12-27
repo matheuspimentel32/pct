@@ -3,6 +3,7 @@ package web
 import (
 	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
@@ -34,6 +35,7 @@ type Menu struct {
 	Obrigatorios  int
 	Atrasados     int
 	Recomendados  int
+	Champions     []ItemMenu
 	ChampionsOpen bool
 }
 
@@ -47,6 +49,12 @@ var gruposGestao = []GrupoMenu{
 		{"/pessoas", "pessoas", "pessoas.gerir"},
 		{"/areas", "areas", "pessoas.gerir"},
 	}},
+	{"champions", []ItemMenu{
+		{"/gestao/regras", "regras", "champions.gerir"},
+		{"/gestao/categorias", "tipos", "champions.gerir"},
+		{"/gestao/phishing", "campanhas", "champions.gerir"},
+		{"/gestao/semestres", "semestres", "champions.gerir"},
+	}},
 	{"acesso", []ItemMenu{
 		{"/gestao/sso", "sso", "acesso.gerir"},
 		{"/gestao/perfis", "perfis", "acesso.gerir"},
@@ -56,6 +64,8 @@ var gruposGestao = []GrupoMenu{
 		{"/auditoria", "auditoria", "auditoria.ver"},
 	}},
 }
+
+var menuChampions = []ItemMenu{{"/reportes", "reportes", "participar"}, {"/ranking", "ranking", "participar"}, {"/pontos", "pontos", "participar"}, {"/contestacoes", "contestacoes", "participar"}}
 
 func (p *Pedido) gruposDaGestao() []GrupoMenu {
 	var l []GrupoMenu
@@ -114,6 +124,8 @@ func (p *Pedido) prepararTela(t *Tela) error {
 	t.Menu.Grupos = p.gruposDaGestao()
 	t.Menu.Gestao = len(t.Menu.Grupos) > 0 && (strings.HasPrefix(c, "/gestao") || strings.HasPrefix(c, "/pessoas") || strings.HasPrefix(c, "/areas") || c == "/auditoria" || c == "/senha")
 	if p.Pode("participar") && !t.Menu.Gestao {
+		t.Menu.Champions = menuChampions
+		t.Menu.ChampionsOpen = slices.ContainsFunc(menuChampions, func(i ItemMenu) bool { return t.Ativo(i.Endereco) })
 		cs, err := p.s.casos(p.ctx, p.s.Banco, 0, p.conta.PessoaID, p.Hoje, false)
 		if err != nil {
 			return err

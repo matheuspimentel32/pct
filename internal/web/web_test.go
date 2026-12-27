@@ -158,6 +158,9 @@ func (a *ambiente) entrarComo(pessoa int64, grupos ...string) *navegador {
 	return &navegador{a: a, cookies: map[string]string{"pct": tk}, csrf: csrf, conta: id}
 }
 
+// vazou reconhece chave sem tradução, ponteiro e valor nulo que chegaram à tela.
+var vazou = regexp.MustCompile(`\[[a-z_]+(\.[a-z0-9_]+)+\]|0xc0[0-9a-f]{6}|&lt;nil&gt;|%!\w`)
+
 func (n *navegador) pedir(metodo, caminho, tipo string, corpo io.Reader, cab ...string) resposta {
 	n.a.t.Helper()
 	r, err := http.NewRequest(metodo, n.a.h.URL+caminho, corpo)
@@ -185,6 +188,11 @@ func (n *navegador) pedir(metodo, caminho, tipo string, corpo io.Reader, cab ...
 			delete(n.cookies, ck.Name)
 		} else {
 			n.cookies[ck.Name] = ck.Value
+		}
+	}
+	if strings.HasPrefix(x.Header.Get("Content-Type"), "text/html") {
+		if m := vazou.FindString(string(b)); m != "" {
+			n.a.t.Errorf("%s %s mostra %q na tela", metodo, caminho, m)
 		}
 	}
 	return resposta{x.StatusCode, string(b), x.Header}

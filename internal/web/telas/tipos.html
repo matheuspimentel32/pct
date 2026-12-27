@@ -1,0 +1,4 @@
+{{define "conteudo"}}{{template "voltar-gestao" .}}
+<h1>{{.T "tipos.titulo"}}</h1>
+<p><a class="botao" href="/gestao/categorias/nova">{{.T "tipo.novo"}}</a></p>
+<div class="tabela"><table><thead><tr><th>{{.T "geral.nome_campo"}}</th><th class="num">{{.T "geral.pontos"}}</th></tr></thead><tbody>{{range .D}}<tr><td><a href="/gestao/categorias/{{.ID}}">{{$.Nome .Nome .NomeEn}}</a>{{if not .Ativo}} <span class="selo">{{$.T "geral.inativo"}}</span>{{end}}{{with .Teto}}<small>{{$.T "tipo.teto_de" .}}</small>{{end}}</td><td class="num">{{.Pontos}}</td></tr>{{end}}</tbody></table></div>{{end}}

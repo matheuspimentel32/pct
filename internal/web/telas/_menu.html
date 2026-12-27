@@ -8,6 +8,7 @@
 {{if .Pode "participar"}}<a href="/treinos"{{if .Ativo "/treinos"}} aria-current="page"{{end}}>{{.T "treinos.titulo"}}</a>
 {{with .Menu.Obrigatorios}}<a class="sub" href="/treinos?nivel=obrigatorio&amp;situacao=pendente">{{$.T "menu.obrigatorios"}}<b class="conta forte{{if $.Menu.Atrasados}} atrasada{{end}}">{{.}}</b></a>{{end}}
 {{with .Menu.Recomendados}}<a class="sub" href="/treinos?nivel=recomendado&amp;situacao=pendente">{{$.T "menu.recomendados"}}<b class="conta">{{.}}</b></a>{{end}}{{end}}
+{{if .Menu.Champions}}<details{{if .Menu.ChampionsOpen}} open{{end}}><summary>{{.T "grupo.champions"}}</summary>{{range .Menu.Champions}}<a href="{{.Endereco}}"{{if $.Ativo .Endereco}} aria-current="page"{{end}}>{{$.T (print .Chave ".titulo")}}</a>{{end}}</details>{{end}}
 {{if .Pode "relatorios.ver"}}<a href="/relatorios"{{if .Ativo "/relatorios"}} aria-current="page"{{end}}>{{.T "relatorios.titulo"}}</a>{{end}}
 {{if .Menu.Grupos}}<a href="/gestao"{{if .Ativo "/gestao"}} aria-current="page"{{end}}>{{.T "gestao.titulo"}}</a>{{end}}
 {{end}}

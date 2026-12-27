@@ -113,6 +113,15 @@ func TestDicionariosETelas(t *testing.T) {
 	livre := map[string]bool{"PCT": true}
 	telas, _ := filepath.Glob("telas/*.html")
 	usadas := map[string]bool{}
+	comeca := func(p string) bool { // parte fixa de uma chave montada na hora
+		for k := range textos[ptBR] {
+			if strings.HasPrefix(k, p) {
+				return true
+			}
+		}
+		return false
+	}
+	montada := regexp.MustCompile(`print "([a-z_]+\.[^"]*)"`)
 	for _, f := range telas {
 		b, err := os.ReadFile(f)
 		if err != nil {
@@ -123,6 +132,11 @@ func TestDicionariosETelas(t *testing.T) {
 			usadas[m[1]] = true
 			if _, ok := textos[ptBR][m[1]]; !ok {
 				t.Errorf("%s usa a chave inexistente %s", f, m[1])
+			}
+		}
+		for _, m := range montada.FindAllStringSubmatch(s, -1) {
+			if !comeca(m[1]) {
+				t.Errorf("%s usa o começo de chave inexistente %s", f, m[1])
 			}
 		}
 		for _, m := range plural.FindAllStringSubmatch(s, -1) {
@@ -148,6 +162,7 @@ func TestDicionariosETelas(t *testing.T) {
 		for _, m := range noCodigo.FindAllStringSubmatch(string(b), -1) {
 			_, a := textos[ptBR][m[1]]
 			_, b := textos[ptBR][m[1]+".um"]
+			a = a || (strings.HasSuffix(m[1], "_") && comeca(m[1]))
 			if !a && !b {
 				t.Errorf("%s usa a chave inexistente %s", f, m[1])
 			}

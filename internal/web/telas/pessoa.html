@@ -7,6 +7,7 @@
 <div><dt>{{$.T "geral.situacao"}}</dt><dd>{{$.T (print "situacao." .Situacao)}}</dd></div>
 <div><dt>{{$.T "geral.ranking"}}</dt><dd>{{if .Participa}}{{$.T "area.participa"}}{{else}}{{$.T "area.nao_participa"}}{{end}}</dd></div>
 </dl>
+{{if $.Pode "champions.gerir"}}<p><a class="botao sec" href="/gestao/pessoas/{{.ID}}/pontos">{{$.T "pessoa.ver_pontos"}}</a></p>{{end}}
 {{if $.D.Propria}}<p class="nota">{{$.T "pessoa.propria"}}</p>{{end}}
 <div class="dobras">
 {{if not $.D.Propria}}<details><summary>{{$.T "pessoa.dados"}}</summary><form method="post">{{template "csrf" $}}<input type="hidden" name="versao" value="{{.Versao}}">

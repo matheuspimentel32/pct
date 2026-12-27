@@ -85,3 +85,11 @@ Quatro perfis, cada um somando ao anterior o que lhe cabe:
 21. **Importação:** a data da participação é escolhida na prévia (padrão: data da turma). A prévia vale uma hora e só para quem enviou. Nota abaixo do mínimo não vira registro.
 22. **Presença excluída** fica marcada como excluída, com autor e data. Não some do banco.
 23. **Relatórios** listam só treinamentos disponíveis.
+24. **Pontos por treinamento** saem uma vez por validade: presenças em dois dias do mesmo período não somam. Excluir a presença estorna.
+25. **Ranking parcial:** quem empata até a 10ª posição aparece, mesmo que a lista passe de dez linhas.
+26. **Resultado de phishing repetido** no mesmo arquivo: vale o mais grave.
+27. **Contestação:** a resposta é final; o ajuste que ela gera não pode ser contestado. Até cinco pedidos abertos sem registro de pontos por pessoa.
+28. **Limite de 20 reportes por pessoa em 24 horas**, para a fila e o disco não serem enchidos.
+29. **Anexo** só abre por download, e a leitura por administrador fica na auditoria.
+30. **Reporte registrado por um administrador em nome de alguém** pode ser decidido por ele mesmo; o próprio reporte, não.
+31. **Reportes sem decisão** não impedem encerrar o semestre, só as contestações. Se forem validados depois, os pontos vão para o mês vigente.

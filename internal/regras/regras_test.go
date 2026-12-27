@@ -114,7 +114,11 @@ func FuzzDuracaoMP4(f *testing.F) {
 func FuzzCSV(f *testing.F) {
 	f.Add([]byte("email,duration\na@b,1h"))
 	f.Add([]byte{0xff, 0xfe, 'a'})
-	f.Fuzz(func(t *testing.T, b []byte) { _, _ = PresencasTeams(b); _, _ = Notas(b) })
+	f.Fuzz(func(t *testing.T, b []byte) {
+		_, _ = PresencasTeams(b)
+		_, _ = Notas(b)
+		_, _, _ = ResultadosPhishing(b)
+	})
 }
 
 func TestTeams(t *testing.T) {
@@ -169,5 +173,15 @@ func TestCelulaSegura(t *testing.T) {
 		if g := CelulaSegura(v); g != certo {
 			t.Errorf("%q → %q", v, g)
 		}
+	}
+}
+
+func TestResultadosPhishing(t *testing.T) {
+	l, ruins, err := ResultadosPhishing([]byte("Email,Result\na@x.test,Reported\nA@x.test,clicked\nb@x.test,submitted data\nc@x.test,talvez\nsem-email,clicked\n"))
+	if err != nil || ruins != 2 || len(l) != 2 || l[0] != (Phishing{"a@x.test", "clicou"}) || l[1].Resultado != "informou" {
+		t.Error(l, ruins, err)
+	}
+	if _, _, err := ResultadosPhishing([]byte("Email,Result\na@x.test,talvez\n")); err != ErrVazio {
+		t.Error(err)
 	}
 }

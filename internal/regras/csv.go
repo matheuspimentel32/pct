@@ -252,3 +252,45 @@ func CelulaSegura(s string) string {
 	}
 	return s
 }
+
+// Phishing é o resultado de uma pessoa em uma campanha simulada.
+type Phishing struct {
+	Email     string `json:"e"`
+	Resultado string `json:"r"`
+}
+
+// gravidade ordena os resultados: se a mesma pessoa aparece mais de uma vez, vale o mais grave.
+var gravidade = map[string]int{"ignorou": 1, "reportou": 2, "clicou": 3, "informou": 4}
+
+var nomesResultado = map[string]string{
+	"reportou": "reportou", "reported": "reportou", "ignorou": "ignorou", "ignored": "ignorou", "clicou": "clicou", "clicked": "clicou",
+	"informou": "informou", "informou dados": "informou", "submitted data": "informou",
+}
+
+// ResultadosPhishing lê as colunas e-mail e resultado. Devolve também quantas linhas não foram entendidas.
+func ResultadosPhishing(b []byte) (r []Phishing, ruins int, err error) {
+	l, err := tabela(b, [][]string{{"email", "endereco de email", "email address"}, {"resultado", "result"}})
+	if err != nil {
+		return nil, 0, err
+	}
+	pos := map[string]int{}
+	for _, x := range l {
+		e, v := strings.ToLower(x[0]), nomesResultado[titulo(x[1])]
+		if !emailOK.MatchString(e) || v == "" {
+			ruins++
+			continue
+		}
+		if i, tem := pos[e]; tem {
+			if gravidade[v] > gravidade[r[i].Resultado] {
+				r[i].Resultado = v
+			}
+			continue
+		}
+		pos[e] = len(r)
+		r = append(r, Phishing{e, v})
+	}
+	if len(r) == 0 {
+		return nil, ruins, ErrVazio
+	}
+	return r, ruins, nil
+}

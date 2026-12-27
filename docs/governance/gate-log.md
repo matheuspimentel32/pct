@@ -5,9 +5,9 @@
 Reescrever ao fechar cada funcionalidade. A sessão nova lê esta seção e o plano da funcionalidade; as tabelas abaixo são histórico.
 
 - **Gate:** G0 aprovado; G1 a G4 pré-aprovados pelo dono para esta entrega
-- **Pronto:** funcionalidades 1 a 3
+- **Pronto:** funcionalidades 1 a 4
 - **Aberto com o dono:** nada que impeça o trabalho
-- **Próximo passo:** funcionalidade 4 de `plans/plano-geral.md`
+- **Próximo passo:** funcionalidade 5 de `plans/plano-geral.md`
 - **Ambiente:** ramo `desenvolvimento`, Go 1.26.12 fixado em `go.mod`; verificação completa em `scripts/verificar.sh`
 
 ## Decisões
@@ -28,3 +28,4 @@ Uma linha curta por decisão (até uns 300 caracteres; o detalhe fica no plano).
 | 2026-12-27 | 1. Base | Banco com TLS e migração 001 (ida, volta e ida de novo conferidas pelo schema), idiomas, layout, conta root, sessão, CSRF, auditoria, `/saude`. Visto pela IA: 16 testes, staticcheck, govulncheck e gitleaks sem achado; com CSRF ou permissão desligados, os testes falham | D1 a D7, D9 | Telas ainda não medidas (funcionalidade 6) |
 | 2026-12-27 | 2. Login Entra, perfis, sincronização, pessoas e departamentos | Migração 002; OIDC com PKCE, state e nonce; segredo cifrado; rascunho, teste e ativação; sincronização que recusa sumiço em massa. Visto pela IA: 21 testes, com 12 ataques ao login (state, nonce, assinatura, emissor, locatário, código repetido), lint e vulnerabilidades sem achado | D2, D3, D5, D7; suposições 14 a 17 | **Não verificado:** Entra ID real; só o simulador |
 | 2026-12-27 | 3. Treinamentos | Migração 003; catálogo, categorias, vídeo e PDF reconhecidos pelo conteúdo, declaração, questionário corrigido no servidor, presença, Teams, notas, relatórios e CSV. Visto pela IA: 37 testes, fuzzing dos leitores de MP4 e CSV, 5 travas desligadas uma a uma e pegas pelos testes, lint e vulnerabilidades sem achado | Suposições 18 a 23 | **Não verificado:** vídeo real no navegador e relatório real do Teams |
+| 2026-12-27 | 4. Security Champions | Migração 004; regras, tipos, reportes com anexo, campanhas, contestações, ranking e encerramento de semestre; pontos imutáveis com estorno. Visto pela IA: 45 testes, com validações e encerramento simultâneos, 7 travas desligadas e pegas pelos testes, lint e vulnerabilidades sem achado | Suposições 24 a 31 | Telas ainda não medidas (funcionalidade 6) |

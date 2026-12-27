@@ -420,7 +420,10 @@ func (p *Pedido) concluir(tx pgx.Tx, c conclusao) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	return true, p.auditar(tx, "treino.concluir", fmt.Sprintf("conclusao:%d treino:%d pessoa:%d", id, c.treino.ID, c.pessoa), "ok")
+	if err := p.auditar(tx, "treino.concluir", fmt.Sprintf("conclusao:%d treino:%d pessoa:%d", id, c.treino.ID, c.pessoa), "ok"); err != nil {
+		return false, err
+	}
+	return true, p.pontuarTreino(tx, id, c)
 }
 
 // Questao é uma pergunta com as alternativas.
@@ -535,6 +538,15 @@ func (p *Pedido) responder() error {
 		}
 		for q, a := range escolhas {
 			if _, err := tx.Exec(p.ctx, `INSERT INTO respostas VALUES ($1,$2,$3)`, tid, q, a); err != nil {
+				return err
+			}
+		}
+		if x.T.Champions && n.Ciclo == 0 && acertos == total {
+			r, err := p.regras(tx)
+			if err != nil {
+				return err
+			}
+			if err := p.lancar(tx, lancamento{pessoa: p.conta.PessoaID, valor: r.PontosQuestionario, fato: p.Hoje, origem: "questionario", tentativa: &tid, online: true}); err != nil {
 				return err
 			}
 		}

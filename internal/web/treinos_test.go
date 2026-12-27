@@ -31,6 +31,11 @@ func mp4Teste(segundos uint32) string {
 // subir manda um formulário com arquivo. O campo "arquivo" vai por último, como na tela.
 func (n *navegador) subir(caminho, nome, conteudo string, pares ...string) resposta {
 	n.a.t.Helper()
+	return n.subirCampo("arquivo", caminho, nome, conteudo, pares...)
+}
+
+func (n *navegador) subirCampo(campo, caminho, nome, conteudo string, pares ...string) resposta {
+	n.a.t.Helper()
 	var b bytes.Buffer
 	w := multipart.NewWriter(&b)
 	if n.csrf != "" {
@@ -40,7 +45,7 @@ func (n *navegador) subir(caminho, nome, conteudo string, pares ...string) respo
 		_ = w.WriteField(pares[i], pares[i+1])
 	}
 	h := textproto.MIMEHeader{}
-	h.Set("Content-Disposition", `form-data; name="arquivo"; filename="`+nome+`"`)
+	h.Set("Content-Disposition", `form-data; name="`+campo+`"; filename="`+nome+`"`)
 	h.Set("Content-Type", "video/mp4") // o servidor não confia nisto
 	p, _ := w.CreatePart(h)
 	_, _ = p.Write([]byte(conteudo))

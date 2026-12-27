@@ -1,0 +1,6 @@
+{{define "conteudo"}}{{template "voltar-gestao" .}}
+<h1>{{.T "regras.titulo"}}</h1>
+<p>{{.T "regras.explica"}}</p>
+<form method="post">{{template "csrf" .}}<fieldset><legend>{{.T "regras.pontos"}}</legend><div class="filtro">{{range .D.Campos}}<label>{{$.T (print "regras." .Campo)}}<input type="number" name="{{.Campo}}" min="-1000" max="1000" value="{{.Valor}}" required></label>{{end}}</div></fieldset>
+<fieldset><legend>{{.T "ranking.titulo"}}</legend><label class="caixa"><input type="checkbox" name="completo" value="sim"{{if .D.R.RankingCompleto}} checked{{end}}>{{.T "regras.completo"}}</label><p class="nota">{{.T "regras.completo_explica"}}</p>
+<label>{{.T "regras.prazo"}}<input type="number" name="prazo" min="1" max="90" value="{{.D.R.PrazoContestar}}" required></label></fieldset><button>{{.T "geral.salvar"}}</button></form>{{end}}
