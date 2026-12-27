@@ -67,14 +67,27 @@ func TestDemonstracao(t *testing.T) {
 		cli := &http.Client{Jar: pote, Timeout: 20 * time.Second}
 		cli.CheckRedirect = func(r *http.Request, _ []*http.Request) error {
 			r.Header.Set("Accept-Language", idioma)
-			if q := r.URL.Query(); r.URL.Host == strings.TrimPrefix(hs.URL, "http://") {
-				q.Set("pessoa", oid(pessoa-1)) // no lugar do clique na tela do simulador
-				r.URL.RawQuery = q.Encode()
-			}
 			return nil
 		}
 		r, err := cli.Get(base + "/sso/entrar?volta=/")
 		if err != nil {
+			t.Error(err)
+			return cli, 0
+		}
+		tela, _ := io.ReadAll(r.Body)
+		_ = r.Body.Close()
+		// o clique na tela do simulador, com o link como o navegador o lê
+		m := regexp.MustCompile(`href="(\?[^"]*` + oid(pessoa-1) + `[^"]*)"`).FindSubmatch(tela)
+		if m == nil {
+			t.Error("a tela do simulador não tem a pessoa", pessoa)
+			return cli, 0
+		}
+		u, err := r.Request.URL.Parse(html.UnescapeString(string(m[1])))
+		if err != nil {
+			t.Error(err)
+			return cli, 0
+		}
+		if r, err = cli.Get(u.String()); err != nil {
 			t.Error(err)
 			return cli, 0
 		}

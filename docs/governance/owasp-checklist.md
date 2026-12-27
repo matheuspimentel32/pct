@@ -17,7 +17,7 @@ Lista conforme conhecimento do autor do baseline. Confira nomes e descrições n
 | LLM07 | Vazamento do prompt de sistema | Não | O sistema não usa modelo de IA em execução | [ ] |
 | LLM08 | Fraquezas em vetores e embeddings | Não | O sistema não usa modelo de IA em execução | [ ] |
 | LLM09 | Desinformação | Sim, na construção | Evidência separada em visto, confirmado e não verificado | [ ] |
-| LLM10 | Consumo ilimitado | Sim, na construção | Sessão única, sem subagentes nem tarefas agendadas | [ ] |
+| LLM10 | Consumo ilimitado | Sim, na construção | Sessão única, sem tarefas agendadas; subagente só para ler páginas públicas | [ ] |
 
 ## OWASP Top 10 para aplicações agênticas (2026)
 
@@ -31,7 +31,7 @@ Aplicar quando o assistente ou o próprio sistema executa comandos, edita arquiv
 | ASI04 | Agentic Supply Chain Vulnerabilities | Sim | Dependências com 14 dias de espera e hash | [ ] |
 | ASI05 | Unexpected Code Execution (RCE) | Sim | Código roda só neste computador, com dados sintéticos | [ ] |
 | ASI06 | Memory & Context Poisoning | Sim | Estado em arquivo versionado e revisável | [ ] |
-| ASI07 | Insecure Inter-Agent Communication | Não | Um único agente | [ ] |
+| ASI07 | Insecure Inter-Agent Communication | Sim, pouco | Subagente só lê páginas públicas; a resposta é tratada como dado | [ ] |
 | ASI08 | Cascading Failures | Não | Um único agente | [ ] |
 | ASI09 | Human-Agent Trust Exploitation | Sim | Pull request sem merge; pendências explícitas | [ ] |
 | ASI10 | Rogue Agents | Não | Sem agente em segundo plano | [ ] |

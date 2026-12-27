@@ -2,29 +2,40 @@
 
 Fazer ao fechar cada fase e antes do G5, contra o servidor real em ambiente de teste, só com dados sintéticos. Roteiro em `testes.md`, seção 5. Confira a lista em https://owasp.org/Top10/2025/. **Teste feito pela IA não substitui a revisão de outra pessoa.**
 
-Data: <AAAA-MM-DD> · Versão testada: <commit> · Como: <resumo e caminho do script>
+Data: 2026-12-27 · Versão testada: demonstração local da funcionalidade 6 · Como: `scripts/ataque-web.py --banco-fora`, com 726 ataques em cerca de 10 segundos, mais os testes em Go citados abaixo
 
 ## Falhas encontradas
 
 | # | Risco | Falha | Correção | Teste de regressão |
 | --- | --- | --- | --- | --- |
-|  |  |  |  |  |
+| 1 | A01 | Envio de arquivo para um registro inexistente respondia 404 antes de conferir o CSRF | A conferência passou a vir primeiro | `TestTodasAsRotas` |
+| 2 | — | Link da tela do simulador saía com os parâmetros escapados duas vezes, e o login local não funcionava no navegador. Só no simulador, não no PCT | Link montado no servidor | `TestDemonstracao`, que usa o link da tela |
+
+Os 726 ataques da versão final não passaram. As outras acusações durante o preparo eram erros do próprio script.
 
 ## Resultado por risco
 
 | Risco | Testado | Resultado | Falta |
 | --- | --- | --- | --- |
-| A01 Quebra de controle de acesso |  |  |  |
-| A02 Configuração insegura |  |  |  |
-| A03 Falhas na cadeia de suprimentos |  |  |  |
-| A04 Falhas criptográficas |  |  |  |
-| A05 Injeção |  |  |  |
-| A06 Desenho inseguro |  |  |  |
-| A07 Falhas de autenticação |  |  |  |
-| A08 Falhas de integridade |  |  |  |
-| A09 Falhas de registro e alerta |  |  |  |
-| A10 Tratamento inadequado de erros |  |  |  |
+| A01 Quebra de controle de acesso | Todas as rotas com quatro perfis; registros alheios por ID; retorno para outro site; caminhos de arquivo | Barrado | Revisão humana da tabela de rotas |
+| A02 Configuração insegura | Cabeçalhos, CSP, métodos, host injetado, CORS, portas na rede | Barrado | Conferir de novo atrás do balanceador, com HTTPS |
+| A03 Falhas na cadeia de suprimentos | `govulncheck` e `go.sum` a cada funcionalidade | Nenhuma falha conhecida | Rodar a cada mudança em CI |
+| A04 Falhas criptográficas | Cookies, TLS obrigatório no banco, segredo do SSO cifrado, senha com PBKDF2 | Conforme | Rotação da `PCT_CHAVE` e criptografia do disco |
+| A05 Injeção | 16 textos hostis em 21 filtros, IDs inválidos, texto guardado, fórmula em CSV | Barrado | — |
+| A06 Desenho inseguro | Corpo e cabeçalho enormes, vídeo pulado pela API, envios simultâneos | Barrado | — |
+| A07 Falhas de autenticação | Sessão após sair, token inventado, sessão fixada, 12 ataques ao retorno do SSO, força bruta | Barrado; limite por origem | Tenant real e MFA |
+| A08 Falhas de integridade | CSRF ausente e trocado, outra origem, cinco arquivos falsos, pontos imutáveis | Barrado | — |
+| A09 Falhas de registro e alerta | Acesso negado na auditoria; log sem e-mail, senha ou token | Conforme | Alertas e SIEM |
+| A10 Tratamento inadequado de erros | Banco desligado e religado, página inexistente | Sem detalhe interno; volta sozinho | — |
 
 ## Riscos abertos
 
+- **Vídeo:** o sistema confere tempo e posição, não atenção. Alguém pode deixar tocando ou simular os avisos no tempo certo. A declaração assinada compensa.
+- **Limite de login por origem:** pessoas atrás do mesmo endereço dividem o limite da conta root. O login corporativo não é afetado.
+- **Resultado de phishing no ranking:** quem conhece os valores pode deduzir algo pelos pontos. Por isso o colaborador vê só as dez primeiras posições.
+
 ## Não testado
+
+- Entra ID e Microsoft 365 reais, HTTPS com certificado público, balanceador e AWS.
+- Negação de serviço por volume.
+- Antivírus nos anexos: o arquivo é conferido por tipo e baixado como anexo, mas não é analisado.

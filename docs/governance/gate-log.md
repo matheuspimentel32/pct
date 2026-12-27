@@ -5,9 +5,9 @@
 Reescrever ao fechar cada funcionalidade. A sessão nova lê esta seção e o plano da funcionalidade; as tabelas abaixo são histórico.
 
 - **Gate:** G0 aprovado; G1 a G4 pré-aprovados pelo dono para esta entrega
-- **Pronto:** funcionalidades 1 a 5
-- **Aberto com o dono:** nada que impeça o trabalho
-- **Próximo passo:** funcionalidade 6 de `plans/plano-geral.md`
+- **Pronto:** funcionalidades 1 a 6. Pull request para a `main` a revisar pelo dono
+- **Aberto com o dono:** revisão do pull request e das suposições de `spec.md`
+- **Próximo passo:** revisar o pull request e `checklist-g5.md`. Depois do merge, a pré-aprovação dos Gates 1 a 4 termina
 - **Ambiente:** ramo `desenvolvimento`, Go 1.26.12 fixado em `go.mod`; verificação completa em `scripts/verificar.sh`
 
 ## Decisões
@@ -30,3 +30,4 @@ Uma linha curta por decisão (até uns 300 caracteres; o detalhe fica no plano).
 | 2026-12-27 | 3. Treinamentos | Migração 003; catálogo, categorias, vídeo e PDF reconhecidos pelo conteúdo, declaração, questionário corrigido no servidor, presença, Teams, notas, relatórios e CSV. Visto pela IA: 37 testes, fuzzing dos leitores de MP4 e CSV, 5 travas desligadas uma a uma e pegas pelos testes, lint e vulnerabilidades sem achado | Suposições 18 a 23 | **Não verificado:** vídeo real no navegador e relatório real do Teams |
 | 2026-12-27 | 4. Security Champions | Migração 004; regras, tipos, reportes com anexo, campanhas, contestações, ranking e encerramento de semestre; pontos imutáveis com estorno. Visto pela IA: 45 testes, com validações e encerramento simultâneos, 7 travas desligadas e pegas pelos testes, lint e vulnerabilidades sem achado | Suposições 24 a 31 | Telas ainda não medidas (funcionalidade 6) |
 | 2026-12-27 | 5. Avisos e identidade visual | Migração 005; e-mail pelo Graph em horário comercial, com fila e nova tentativa; sincronização diária; limpeza; logo regravado em PNG. Visto pela IA: 49 testes, envio por quatro instâncias ao mesmo tempo sem repetir, 10 travas desligadas (8 pegas; 2 eram redundantes com outra trava), lint e vulnerabilidades sem achado | Suposições 32 a 36 | **Não verificado:** envio por uma caixa real do Microsoft 365 |
+| 2026-12-27 | 6. Demonstração, ataque web, telas e documentos | `scripts/local.sh` com PostgreSQL próprio, simulador e dados fictícios; backup restaurado e comparado. Visto pela IA: 51 testes; todas as telas abertas em 4 perfis e 2 idiomas; 7 tamanhos sem rolagem nem alvo pequeno; 726 ataques barrados; login, vídeo e PDF conferidos no Chrome | Suposições 37 e 38 | **Não verificado:** celular e TV reais, Microsoft real, AWS. **Confirmado pelo dono:** nada ainda |

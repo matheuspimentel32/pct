@@ -2,4 +2,53 @@
 
 PCT, Programa de Conscientização e Treinamento em segurança. Projeto de teste, somente com dados sintéticos.
 
-As regras do projeto estão em `CLAUDE.md` e em `docs/governance/`. O estado atual está em `docs/governance/gate-log.md`.
+## Ver funcionando
+
+Precisa de Linux ou WSL com Go 1.26.12, PostgreSQL 18 instalado (não precisa estar ligado), `openssl` e `curl`.
+
+```
+cd ~/projetos/pct
+scripts/local.sh
+```
+
+Abra http://localhost:8090, clique em **Entrar com a conta Microsoft** e escolha uma pessoa fictícia:
+
+| Pessoa | Perfil |
+| --- | --- |
+| Ana Exemplo | Administrador |
+| Fábio Simulado | Administrador de Conteúdo |
+| Carla Modelo | Visualizador |
+| Elisa Fictícia | Colaborador |
+| Tadeu Sem Acesso | Fora do programa: vê a recusa |
+
+- Conta de emergência: login `root`, senha em `scripts/local.sh root`.
+- E-mails que o sistema "enviou": http://localhost:8091. Eles só saem de segunda a sexta, das 8h às 18h, depois de ativados em Configurações.
+- Desligar: `scripts/local.sh parar`. Apagar tudo e recomeçar: `scripts/local.sh apagar`.
+
+Tudo fica em `.dados/`, fora do Git. O PostgreSQL do projeto usa a porta 55490 e não mexe em outro que já exista.
+
+## Desenvolver
+
+| Comando | Para quê |
+| --- | --- |
+| `git config core.hooksPath scripts/git-hooks` | Uma vez por cópia: barra segredo e push na `main` |
+| `scripts/verificar.sh` | Tudo antes do commit: build, lint, testes com banco real, vulnerabilidades e segredos |
+| `scripts/ataque-web.py --banco-fora` | Ataque à demonstração local, na ordem do OWASP Top 10 |
+| `scripts/local.sh ensaio` | Backup, restauração e comparação |
+
+| Pasta | Conteúdo |
+| --- | --- |
+| `cmd/pct` | O programa |
+| `cmd/simulador`, `internal/simulador`, `internal/demo` | Entra ID de mentira e dados fictícios. Só para teste |
+| `internal/web` | Rotas, telas, textos e SQL |
+| `internal/regras` | Prazos, validade e leitura de CSV e MP4 |
+| `internal/banco` | Conexão e migrações |
+| `internal/entra` | Login e diretório da Microsoft |
+
+## Documentos
+
+- `docs/spec.md`: pedido, respostas e suposições
+- `docs/governance/gate-log.md`: estado atual e decisões
+- `docs/governance/checklist-g5.md`: o que falta para uso real
+- `docs/governance/owasp-web.md`: ataque web e resultado
+- `docs/aws.md`: roteiro para a AWS

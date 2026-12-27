@@ -2,16 +2,33 @@
 
 Lista viva. Tudo que for aceito só para o teste, ou adiado, entra aqui na hora, com o arquivo ou o plano de origem. Item só é marcado com evidência.
 
-- [ ] Login real pelo SSO, com MFA, testado num tenant de teste
-- [ ] HTTPS no servidor e criptografia em repouso no banco
-- [ ] Backup real e teste de restauração
-- [ ] Revisão por outra pessoa do código de autenticação, autorização e SQL: <arquivos>
-- [ ] Exceções registradas no `gate-log.md` revistas uma a uma: <lista>
-- [ ] Pendências "não verificado" dos G4: <lista>
-- [ ] Dados pessoais validados com Privacidade (usuários, logs, anexos e backups)
-- [ ] `owasp-web.md` sem falha aberta; limite de tentativas de login por origem
-- [ ] `owasp-checklist.md` conferido na página oficial
-- [ ] Testes e verificador de vulnerabilidades rodando a cada mudança
-- [ ] Repositório remoto com ramo principal protegido
+**Revisão humana**
+- [ ] Revisão por outra pessoa do código de autenticação, autorização e SQL: `internal/web/{sso,sessao,acesso,rotas,rotas_lista}.go`, `internal/entra`, `internal/seguranca`, `internal/banco/sql`
+- [ ] Exceção dos Gates 1 a 4 pré-aprovados (`gate-log.md`) revista no pull request
+- [ ] Suposições 1 a 38 de `spec.md` confirmadas, em especial: 1 (desligado perde o acesso), 2 (alcance da root) e 30 (administrador decide o reporte que registrou por outra pessoa)
+- [ ] Dependências G2 confirmadas (`dependency-register.md`)
+
+**Microsoft**
+- [ ] Login real pelo SSO, com MFA, em um tenant de teste
+- [ ] Sincronização e e-mail reais; `Mail.Send` restrito à caixa remetente
+- [ ] Relatório de presença real exportado do Teams. O leitor foi feito pela documentação e por exemplos sintéticos
+- [ ] Conta root com cofre, MFA ou controle equivalente, alerta de uso e teste periódico. Ela só tem senha
+
+**Infraestrutura** (roteiro em `docs/aws.md`)
+- [ ] HTTPS no servidor e criptografia em repouso no banco e nos arquivos
+- [ ] Backup real e teste de restauração. Local: ensaiado com `scripts/local.sh ensaio`
 - [ ] Monitoramento da rota de saúde, alertas e envio ao SIEM
-- [ ] Telas conferidas num celular e numa TV reais
+- [ ] Guarda e rotação da `PCT_CHAVE`
+- [ ] Antivírus nos anexos
+
+**Dados pessoais, com Privacidade**
+- [ ] Usuários, logs, anexos e backups validados
+- [ ] Prazo de retenção e exclusão dos dados de desligados. Hoje ficam guardados sem prazo
+- [ ] Uso do resultado de phishing e aviso aos colaboradores
+
+**Processo**
+- [ ] Testes e verificador de vulnerabilidades rodando a cada mudança, em CI. Hoje rodam só por `scripts/verificar.sh`
+- [ ] `main` protegida no GitHub. Hoje só há trava local contra push direto
+- [ ] `owasp-web.md` repetido no ambiente final
+- [ ] `owasp-checklist.md` conferido na página oficial
+- [ ] Telas conferidas num celular e numa TV reais. Medidas só no Chrome, em 7 tamanhos

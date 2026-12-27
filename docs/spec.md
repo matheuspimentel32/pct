@@ -98,3 +98,5 @@ Quatro perfis, cada um somando ao anterior o que lhe cabe:
 34. **Sincronização diária** a partir das 5h (horário de Brasília); se falhar, tenta de novo a cada hora.
 35. **Logo da empresa** é regravado em PNG (até 2000 pontos de lado), fica no banco e aparece também na tela de entrada, sem login.
 36. **Zero dias de antecedência** desliga o lembrete de validade e a renovação antecipada.
+37. **Demonstração local:** pessoas, treinamentos e registros seguem o artifact, com datas contadas a partir do dia em que é criada. O login escolhe a pessoa numa tela que imita a da Microsoft e só atende neste computador.
+38. **Vídeo aberto e não assistido:** o sistema confere o tempo decorrido e a posição, não a atenção da pessoa. Por isso a declaração continua obrigatória.
