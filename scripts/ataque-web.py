@@ -1,15 +1,19 @@
 #!/usr/bin/env python3
-"""Ataque ao PCT de teste, na ordem do OWASP Top 10 web. Só contra a demonstração local (scripts/local.sh).
+"""Ataque ao PCT de teste, na ordem do OWASP Top 10 web. Só contra uma cópia local, porque deixa registros falsos nela.
 
-  scripts/ataque-web.py              testa http://localhost:8090; termina em cerca de um minuto
-  scripts/ataque-web.py --banco-fora também desliga e religa o PostgreSQL da demonstração
+  export PCT_LOCAL_DADOS=/tmp/pct-copia PCT_LOCAL_PORTA=8095 PCT_LOCAL_PORTA_SIM=8096 PCT_LOCAL_PORTA_PG=55496
+  scripts/local.sh                   sobe a cópia
+  scripts/ataque-web.py              testa a cópia; termina em cerca de um minuto
+  scripts/ataque-web.py --banco-fora também desliga e religa o PostgreSQL da cópia
+  scripts/local.sh apagar            apaga a cópia
 
-Só biblioteca padrão. Deixa registros de teste na demonstração. Sai com 1 se algum ataque passar.
+Só biblioteca padrão. Sai com 1 se algum ataque passar.
 """
-import concurrent.futures as cf, glob, html, http.client, os, re, socket, subprocess, sys, time, urllib.parse as up
+import concurrent.futures as cf, glob, html, http.client, io, os, re, socket, subprocess, sys, time, urllib.parse as up, zipfile
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-HOST, PORTA, ORIGEM = "localhost", 8090, "http://localhost:8090"
+DADOS, PORTA, PORTA_SIM = os.environ.get("PCT_LOCAL_DADOS", ""), int(os.environ.get("PCT_LOCAL_PORTA", "0")), int(os.environ.get("PCT_LOCAL_PORTA_SIM", "0"))
+ORIGEM = f"http://localhost:{PORTA}"
 VAZOU = re.compile(r"SQLSTATE|pgx|panic|goroutine|\.go:\d+|/home/|syntax error|ERROR:|stack trace", re.I)
 falhas, feitos = [], 0
 
@@ -103,7 +107,7 @@ def a01(ck):
     for v in ("//mal.test", "https://mal.test", "/\\mal.test", "/\t/mal.test", "/\r\n//mal.test", "\\\\mal.test", "/%0d%0aLocation:%20https://mal.test", "javascript:alert(1)", "/..//mal.test"):
         r = pedir("POST", "/idioma", "", {"idioma": "pt-BR", "volta": v})
         loc = r.cab.get("Location", "/")
-        conferir("A01", f"retorno {v!r}", up.urlsplit(up.urljoin(ORIGEM + "/idioma", loc.replace("\\", "/"))).netloc in ("localhost:8090",) and not re.search(r"[\t\r\n\\]", loc), loc)
+        conferir("A01", f"retorno {v!r}", up.urlsplit(up.urljoin(ORIGEM + "/idioma", loc.replace("\\", "/"))).netloc == f"localhost:{PORTA}" and not re.search(r"[\t\r\n\\]", loc), loc)
     for u in ("/estatico/", "/estatico/../go.mod", "/estatico/..%2f..%2fgo.mod", "/estatico/%2e%2e/%2e%2e/etc/passwd", "/.git/config", "/.env", "/debug/pprof/", "/marca/logo/../../etc/passwd"):
         r = pedir("GET", u)
         conferir("A01", f"arquivo {u}", r.st in (301, 303, 307, 400, 404) and "module pct" not in r.corpo and "root:" not in r.corpo, r.st)
@@ -125,9 +129,9 @@ def a02():
     conferir("A02", "CORS fechado", "Access-Control-Allow-Origin" not in r.cab, dict(r.cab))
     # o Postgres e o simulador só atendem neste computador, e o banco recusa conexão sem TLS
     ips = [i for i in subprocess.run(["hostname", "-I"], capture_output=True, text=True).stdout.split() if ":" not in i]
-    pg = int(open(RAIZ + "/.dados/pg/porta").read())
+    pg = int(open(DADOS + "/pg/porta").read())
     for ip in ips:
-        for p in (8090, 8091, pg):
+        for p in (PORTA, PORTA_SIM, pg):
             with socket.socket() as s:
                 s.settimeout(1)
                 conferir("A02", f"porta {p} fechada para a rede", s.connect_ex((ip, p)) != 0, ip)
@@ -146,7 +150,7 @@ INJECOES = ["'", "' OR '1'='1", "1;DROP TABLE pessoas--", "%' UNION SELECT senha
 def a05(ck):
     ana = ck["ana"]
     alvos = [("/pessoas", "busca"), ("/pessoas", "area"), ("/pessoas", "situacao"), ("/treinos", "busca"), ("/treinos", "tema"), ("/treinos", "nivel"), ("/treinos", "situacao"), ("/gestao/treinos", "busca"), ("/gestao/treinos", "tema"),
-             ("/relatorios", "busca"), ("/relatorios/1", "area"), ("/relatorios/1", "situacao"), ("/ranking", "ano"), ("/ranking", "mes"), ("/pontos", "sem"), ("/auditoria", "acao"), ("/auditoria", "antes"), ("/reportes", "situacao"), ("/contestacoes", "situacao"), ("/entrar", "volta"), ("/sso/retorno", "state")]
+             ("/relatorios", "busca"), ("/relatorios/1", "area"), ("/relatorios/1", "situacao"), ("/relatorios/1", "ano"), ("/ranking", "ciclo"), ("/ranking", "mes"), ("/pontos", "ciclo"), ("/gestao/acoes/nova", "uso"), ("/gestao/acoes/lancar", "pessoa"), ("/gestao/phishing/modelo", "formato"), ("/auditoria", "acao"), ("/auditoria", "antes"), ("/reportes", "situacao"), ("/contestacoes", "situacao"), ("/entrar", "volta"), ("/sso/retorno", "state")]
 
     def uma(x):
         (cam, q), v = x
@@ -155,7 +159,7 @@ def a05(ck):
     with cf.ThreadPoolExecutor(8) as e:
         list(e.map(uma, [(a, v) for a in alvos for v in INJECOES]))
     for i in ("abc", "0", "-1", "99999999999999999999", "1%27", "1/../2", "%00"):
-        for base in ("/pessoas/", "/treinos/", "/reportes/", "/gestao/treinos/", "/relatorios/"):
+        for base in ("/pessoas/", "/treinos/", "/reportes/", "/gestao/treinos/", "/relatorios/", "/gestao/acoes/", "/gestao/ciclos/", "/gestao/phishing/", "/gestao/temas/"):
             r = pedir("GET", base + i, ana)
             conferir("A05", f"id {base}{i}", r.st in (301, 307, 400, 404) and not VAZOU.search(r.corpo), r.st)
     # texto guardado: aparece escapado para quem decide
@@ -227,16 +231,39 @@ def a08(ck):
     for nome, c, h in (("sem token", corpo | {"csrf": ""}, {}), ("token de outra pessoa", corpo | {"csrf": csrf(ana)}, {}), ("outra origem", corpo, {"Origin": "https://mal.test"}), ("outro site", corpo, {"Origin": "https://mal.test", "Sec-Fetch-Site": "cross-site"}), ("sem origem, de outro site", corpo, {"Origin": "null", "Sec-Fetch-Site": "cross-site"})):
         conferir("A08", f"envio {nome}", (r := enviar("/reportes/novo", elisa, c, None, h)).st == 403, r.st)
     ta = csrf(ana, "/pessoas/2")
+    material = lambda: re.findall(r"[\w.-]+\.(?:pdf|mp4)", pedir("GET", "/gestao/treinos/2/video", ana).corpo)
+    antes = material()
     for nome, b in (("page.svg", b"<svg xmlns='http://www.w3.org/2000/svg' onload='alert(1)'/>"), ("x.pdf", b"<html><script>alert(1)</script>"), ("x.mp4", b"\0\0\0\x18ftypisom" + b"\0" * 64), ("x.pdf", b"MZ" + b"\0" * 600), ("../../../x.pdf", b"PK\3\4" + b"\0" * 100)):
         r = enviar("/gestao/treinos/2/video", ana, {"csrf": ta}, (nome, b))
-        depois = pedir("GET", "/treinos/2", ana).corpo
-        conferir("A08", f"arquivo falso {nome}", r.st < 500 and "senhas-fortes.pdf" in depois, r.st)
+        conferir("A08", f"arquivo falso {nome}", r.st < 500 and antes and material() == antes, r.st)
+
+
+    # planilhas feitas para derrubar, enganar ou consumir a memória
+    def excel(aba, extra=()):
+        b = io.BytesIO()
+        with zipfile.ZipFile(b, "w", zipfile.ZIP_DEFLATED) as z:
+            z.writestr("xl/worksheets/sheet1.xml", aba)
+            for n, c in extra:
+                z.writestr(n, c)
+        return b.getvalue()
+    cel = lambda *v: "<row>" + "".join(f'<c t="inlineStr"><is><t>{html.escape(x)}</t></is></c>' for x in v) + "</row>"
+    folha = lambda c: f"<worksheet><sheetData>{c}</sheetData></worksheet>"
+    cab = cel("E-mail", "Nome", "Clicou", "Submeteu dados", "Reportou")
+    for nome, b in (("bomba", excel(folha(cab + "<row><c><v>" + "0" * (200 << 20) + "</v></c></row>"))), ("entidade externa", excel('<!DOCTYPE a [<!ENTITY e SYSTEM "file:///etc/passwd">]>' + folha(cab + "<row><c><v>&e;</v></c></row>"))),
+                    ("zip quebrado", b"PK\3\4" + os.urandom(500)), ("xls antigo", b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"\0" * 500), ("sem colunas", excel(folha(cel("a", "b"))))):
+        t0 = time.time()
+        r = enviar("/gestao/phishing/1/importar", ana, {"csrf": ta}, (nome + ".xlsx", b))
+        tela = pedir("GET", "/gestao/phishing/1", ana)
+        conferir("A08", f"planilha: {nome}", r.st == 303 and "/importacoes/" not in r.cab["Location"] and "root:" not in tela.corpo and not VAZOU.search(tela.corpo) and time.time() - t0 < 10, (r.st, r.cab.get("Location"), time.time() - t0))
+    r = enviar("/gestao/phishing/1/importar", ana, {"csrf": ta}, ("x.xlsx", excel(folha(cab + cel("ninguem@mal.test", "<script>alert(7331)</script>", "sim", "", "")))))
+    tela = pedir("GET", r.cab.get("Location", "/"), ana).corpo
+    conferir("A08", "planilha com script", "7331" in tela and "<script>alert" not in tela, r.st)
 
 
 def a09(ck):
     tela = pedir("GET", "/auditoria?acao=acesso", ck["ana"]).corpo
     conferir("A09", "acesso negado fica na auditoria", "acesso.negado" in tela, "ausente")
-    log = open(RAIZ + "/.dados/pct.txt", encoding="utf-8", errors="replace").read()
+    log = open(DADOS + "/pct.txt", encoding="utf-8", errors="replace").read()
     conferir("A09", "log sem e-mail, token ou senha", not re.search(r"@exemplo|csrf=|senha=|tentativa numero|pct=|code=", log), "vazou no log")
     conferir("A09", "log sem quebra forjada", all(l.startswith("{") or not l.strip() or "root" in l or "obrigatória" in l for l in log.splitlines()), "linha solta")
     conferir("A09", "nenhum pânico", "pânico" not in log and "panic" not in log, "pânico")
@@ -247,7 +274,7 @@ def a10(ck, fora):
     conferir("A10", "página inexistente", r.st == 404 and not VAZOU.search(r.corpo), r.st)
     if not fora:
         return
-    pg, env = sorted(glob.glob("/usr/lib/postgresql/*/bin/pg_ctl"))[-1], RAIZ + "/.dados/pg"
+    pg, env = sorted(glob.glob("/usr/lib/postgresql/*/bin/pg_ctl"))[-1], DADOS + "/pg"
     subprocess.run([pg, "-D", env + "/dados", "-m", "immediate", "-w", "stop"], check=True, capture_output=True)
     try:
         for u in ("/entrar", "/treinos", "/saude"):
@@ -260,8 +287,10 @@ def a10(ck, fora):
 
 
 def main():
-    if os.path.exists("/.dockerenv") or pedir("GET", "/saude").st != 200:
-        sys.exit("suba antes a demonstração: scripts/local.sh")
+    if not (DADOS and PORTA and PORTA_SIM) or PORTA == 8090:
+        sys.exit("rode numa cópia, não na demonstração: veja os comandos no começo deste arquivo")
+    if pedir("GET", "/saude").st != 200:
+        sys.exit("suba antes a cópia: scripts/local.sh")
     ck = {"ana": entrar(1), "elisa": entrar(5), "carla": entrar(3), "fabio": entrar(6)}
     if not all(ck.values()):
         sys.exit("não foi possível entrar pelo simulador")

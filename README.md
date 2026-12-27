@@ -33,7 +33,7 @@ Tudo fica em `.dados/`, fora do Git. O PostgreSQL do projeto usa a porta 55490 e
 | --- | --- |
 | `git config core.hooksPath scripts/git-hooks` | Uma vez por cópia: barra segredo e push na `main` |
 | `scripts/verificar.sh` | Tudo antes do commit: build, lint, testes com banco real, vulnerabilidades e segredos |
-| `scripts/ataque-web.py --banco-fora` | Ataque à demonstração local, na ordem do OWASP Top 10 |
+| `scripts/ataque-web.py --banco-fora` | Ataque na ordem do OWASP Top 10. Só roda numa cópia (`PCT_LOCAL_DADOS` e portas próprias), porque deixa registros hostis nos dados |
 | `scripts/local.sh ensaio` | Backup, restauração e comparação |
 
 | Pasta | Conteúdo |

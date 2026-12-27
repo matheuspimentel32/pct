@@ -58,30 +58,34 @@ Quatro perfis, cada um somando ao anterior o que lhe cabe:
 - **Colaborador:** início, treinamentos, questionário, reportes, ranking, pontuação e contestações próprias.
 - **Visualizador:** mais relatórios de conclusão e ranking completo, só leitura.
 - **Administrador de Conteúdo:** mais catálogo, categorias, declaração e relatórios.
-- **Administrador:** tudo, inclusive colaboradores, departamentos, regras, campanhas, semestres, SSO, avisos, identidade visual e auditoria.
+- **Administrador:** tudo, inclusive colaboradores, departamentos, ações e pontos, campanhas, ciclos, SSO, avisos, identidade visual, sessão, SIEM e auditoria.
 
 ## Regras lidas na demonstração
 
 **Treinamentos**
-- Nível obrigatório, recomendado ou opcional. Obrigatório e recomendado ficam pendentes até a conclusão e voltam a ficar pendentes quando a validade termina. Opcional nunca fica pendente.
-- O prazo (até 30 dias) vale para os obrigatórios. Conta a partir da data da turma, da admissão se for posterior, ou do fim da validade na renovação. Dias de férias e licenças não contam.
+- Obrigatoriedade: obrigatório, recomendado ou opcional. Obrigatório e recomendado ficam pendentes até a conclusão e voltam a ficar pendentes quando a validade termina. Opcional nunca fica pendente.
+- O prazo (até 30 dias) vale para os obrigatórios. Conta a partir da data da turma, da admissão se for posterior, ou do fim da validade na renovação.
 - A validade conta por colaborador, a partir de cada conclusão. A renovação abre alguns dias antes (30, configurável). Em validade curta, abre na metade do período.
 - Público: todos, departamentos ou pessoas específicas.
-- Conclusão online: material, declaração e questionário, quando exigido. Também conclui por presença manual, relatório do Teams ou notas importadas. "Somente por presença" deixa o material só para consulta.
+- Conclusão online: material, declaração e questionário, quando exigido. Também conclui por presença manual, relatório do Teams ou notas importadas. Com "conclusão somente por presença", o material fica disponível, mas a conclusão vem da presença.
 - Novo arquivo substitui o anterior, e quem não concluiu recomeça.
 - Só o Administrador define se o treinamento vale para o Security Champions.
+- O relatório de cada treinamento pode ser visto e exportado por ano.
+- Categoria pode ser excluída, digitando "confirmar". Os treinamentos dela passam para outra, escolhida na hora.
 
 **Security Champions**
 - Lançamentos nunca são apagados: correção é estorno e novo lançamento. Mudar o valor de uma regra não altera pontos já registrados.
-- Reporte: novo, em análise, validado, recusado ou duplicado. Recusado e duplicado exigem resposta. Sair de validado estorna. Cada tipo tem pontos e limite mensal.
+- Todos os valores ficam em "Ações e pontos": treinamento, questionário, seis situações de phishing, tipos de reporte e ações criadas pela administração, que ela mesma lança para cada pessoa.
+- Reporte: entra em análise e termina validado, recusado ou duplicado. Recusado e duplicado exigem resposta. Sair de validado estorna. Cada tipo tem pontos e limite mensal.
 - Só a primeira tentativa do questionário, com 100% de acertos, dá pontos.
 - Ranking: dez primeiras posições e a própria. Empate divide a posição. Participação por departamento, com exceção por pessoa.
 - Contestação em até 15 dias do registro (configurável), uma por lançamento.
-- Semestre encerra depois do prazo de contestação e sem contestações abertas. O ranking fica fixo, e pontos posteriores vão para o mês vigente.
+- Ciclos têm nome e datas livres e não se sobrepõem. Na data final o ciclo para de contar e o ranking fica preliminar; depois de 15 dias (configurável) fecha sozinho e fica fixo. Pontos decididos depois disso entram na data da decisão.
+- Campanha de phishing: planilha Excel ou CSV com nome, e-mail, departamento, localização, gestor, recebeu, clicou, submeteu dados e reportou. O sistema fornece o modelo.
 
 **Acesso e sistema**
 - Perfis vêm dos grupos do Entra. Configuração de SSO só vale depois de testada e ativada.
-- Conta `root` local para emergência. O login corporativo fica bloqueado até a troca da senha inicial.
+- Conta `root` local, com senha inicial `root` e troca obrigatória no primeiro acesso. O login corporativo fica bloqueado até essa troca.
 - Avisos por e-mail de segunda a sexta, das 8h às 18h, uma vez por renovação.
 
 ## Suposições (a confirmar)
@@ -102,7 +106,7 @@ Quatro perfis, cada um somando ao anterior o que lhe cabe:
 14. **Perfil no login:** lido sempre pelo Graph, e não pelo token. Por isso a permissão pedida é `GroupMember.Read.All`, e não `GroupMember.ReadBasic.All` como na demonstração: a consulta de grupos de uma pessoa exige a primeira.
 15. **Conta desativada no Entra** conta como "não encontrado no diretório" e perde o acesso.
 16. **E-mail reaproveitado:** quem identifica a pessoa é o ID do Entra. Se o e-mail passar para outra pessoa, ela recebe cadastro novo e não herda o histórico.
-17. **Própria ficha:** administrador não altera a própria admissão, situação, participação no ranking nem ausências.
+17. **Própria ficha:** administrador não altera a própria admissão, situação nem participação no ranking.
 18. **Sem data de admissão:** o prazo conta a partir da entrada no PCT.
 19. **Declaração sem material:** questionário sem vídeo nem PDF não pede declaração, exceto depois de esgotar as tentativas.
 20. **Velocidade do vídeo:** aceita até 1,5x. Pular adiante não conta como assistido.
@@ -111,12 +115,12 @@ Quatro perfis, cada um somando ao anterior o que lhe cabe:
 23. **Relatórios** listam só treinamentos disponíveis.
 24. **Pontos por treinamento** saem uma vez por validade: presenças em dois dias do mesmo período não somam. Excluir a presença estorna.
 25. **Ranking parcial:** quem empata até a 10ª posição aparece, mesmo que a lista passe de dez linhas.
-26. **Resultado de phishing repetido** no mesmo arquivo: vale o mais grave.
+26. **Pessoa repetida na planilha de phishing:** as linhas se somam. Se uma diz que clicou e outra que reportou, vale "clicou e reportou".
 27. **Contestação:** a resposta é final; o ajuste que ela gera não pode ser contestado. Até cinco pedidos abertos sem registro de pontos por pessoa.
 28. **Limite de 20 reportes por pessoa em 24 horas**, para a fila e o disco não serem enchidos.
 29. **Anexo** só abre por download, e a leitura por administrador fica na auditoria.
 30. **Reporte registrado por um administrador em nome de alguém** pode ser decidido por ele mesmo; o próprio reporte, não. (Respondida: sim.)
-31. **Reportes sem decisão** não impedem encerrar o semestre, só as contestações. Se forem validados depois, os pontos vão para o mês vigente.
+31. **Reportes e contestações sem decisão** não impedem o ciclo de fechar na data. Se forem decididos depois, os pontos entram na data da decisão.
 32. **Avisos reunidos:** cada pessoa recebe um e-mail por vez, com todos os avisos do momento, e cada aviso sai uma vez por renovação.
 33. **Falha no envio:** até cinco tentativas, com espera de 1, 2, 4 e 8 horas. Quem conclui o treinamento antes do envio não é avisado.
 34. **Sincronização a cada hora** (respondida), todos os dias. Se falhar, tenta de novo na hora seguinte. O administrador também pode sincronizar na hora, em Colaboradores.
@@ -128,3 +132,11 @@ Quatro perfis, cada um somando ao anterior o que lhe cabe:
 40. **Sessão:** o tempo parado vai de 5 a 120 minutos e vale para todos, inclusive a root. Mesmo em uso, a sessão termina em 8 horas.
 41. **Auditoria:** guarda nome da conta, IP, navegador, rota, identificador do pedido e o antes e depois das alterações. Senha, chave, token e texto digitado no login nunca são gravados. Textos livres (justificativa, motivo, descrição) aparecem só como "alterado".
 42. **SIEM recebe o e-mail de quem fez a ação**, porque sem isso o alerta não identifica a pessoa. Os registros anteriores à ativação não são enviados.
+43. **Relatório por ano:** mostra quem concluiu naquele ano, inclusive quem já saiu, e não cobra quem foi admitido depois. O ano é o da conclusão.
+44. **Férias e licenças:** removidas a pedido. A migração 008 apaga os períodos já cadastrados, e a volta não os recupera.
+45. **Situações novas de phishing:** "clicou e reportou" e "informou dados e reportou" começam em 5 pontos. Todas as seis são configuráveis.
+46. **Ação repetida:** quem já tem a mesma ação, na mesma data e com a mesma descrição, não pontua de novo. Assim um clique duplo não soma duas vezes. Ninguém lança ação a favor de si mesmo.
+47. **Registros antigos** só tinham o mês. Na migração 010 eles ficam no dia 1.
+48. **Reduzir os dias de ranking preliminar** pode fechar na hora um ciclo que já passou do novo prazo.
+49. **Ciclo:** até cerca de três anos. Não pode ser criado já vencido, e ciclo definitivo não muda.
+50. **Voltar as migrações 009 e 010** é recusado quando há dados que a versão anterior não saberia guardar.

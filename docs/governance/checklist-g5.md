@@ -5,7 +5,7 @@ Lista viva. Tudo que for aceito só para o teste, ou adiado, entra aqui na hora,
 **Revisão humana**
 - [ ] Revisão por outra pessoa do código de autenticação, autorização e SQL: `internal/web/{sso,sessao,acesso,rotas,rotas_lista}.go`, `internal/entra`, `internal/seguranca`, `internal/banco/sql`
 - [ ] Exceção dos Gates 1 a 4 pré-aprovados (`gate-log.md`) revista no pull request
-- [ ] Suposições 1 a 39 de `spec.md` confirmadas. Já respondidas pelo dono: 1, 2, 30 e 34
+- [ ] Suposições 1 a 50 de `spec.md` confirmadas. Já respondidas pelo dono: 1, 2, 11, 30 e 34
 - [ ] Dependências G2 confirmadas (`dependency-register.md`)
 
 **Microsoft**
@@ -13,12 +13,14 @@ Lista viva. Tudo que for aceito só para o teste, ou adiado, entra aqui na hora,
 - [ ] Sincronização e e-mail reais; `Mail.Send` restrito à caixa remetente
 - [ ] Relatório de presença real exportado do Teams. O leitor foi feito pela documentação e por exemplos sintéticos
 - [ ] Conta root com cofre, MFA ou controle equivalente, alerta de uso e teste periódico. **Mais importante agora:** ela tem todas as permissões e só tem senha
-- [ ] Alerta quando a senha da root for redefinida em Configurações: um administrador pode usá-la para decidir sobre si mesmo. Hoje isso só aparece na auditoria
+- [ ] Alerta quando a senha da root for redefinida em Configurações: um administrador pode usá-la para decidir sobre si mesmo. O PCT já envia o registro; falta criar o alerta no SIEM
 
 **Infraestrutura** (roteiro em `docs/aws.md`)
 - [ ] HTTPS no servidor e criptografia em repouso no banco e nos arquivos
 - [ ] Backup real e teste de restauração. Local: ensaiado com `scripts/local.sh ensaio`
-- [ ] Monitoramento da rota de saúde, alertas e envio ao SIEM
+- [ ] Monitoramento da rota de saúde
+- [ ] Envio ao SIEM real (QRadar) e alerta para `login.root`. Testado só com um SIEM fictício
+- [ ] Primeiro acesso da root feito com o endereço fechado para os demais, porque a senha inicial é conhecida
 - [ ] Guarda e rotação da `PCT_CHAVE`
 - [ ] Antivírus nos anexos
 

@@ -5,9 +5,9 @@
 Reescrever ao fechar cada funcionalidade. A sessão nova lê esta seção e o plano da funcionalidade; as tabelas abaixo são histórico.
 
 - **Gate:** G0 aprovado; G1 a G4 pré-aprovados pelo dono para esta entrega
-- **Pronto:** funcionalidades 1 a 7. Pull request para a `main` a revisar pelo dono
-- **Aberto com o dono:** revisão do pull request e das suposições de `spec.md` (1, 2, 30 e 34 já respondidas)
-- **Próximo passo:** revisar o pull request e `checklist-g5.md`. Depois do merge, a pré-aprovação dos Gates 1 a 4 termina
+- **Pronto:** funcionalidades 1 a 12. A segunda rodada (8 a 12) aplica o feedback do dono. Pull request 1 a revisar pelo dono
+- **Aberto com o dono:** revisão do pull request e das suposições de `spec.md` (1, 2, 11, 30 e 34 já respondidas; 40 a 50 são da segunda rodada)
+- **Próximo passo:** o dono testa de novo, revisa o pull request e `checklist-g5.md`. Depois do merge, a pré-aprovação dos Gates 1 a 4 termina
 - **Ambiente:** ramo `desenvolvimento`, Go 1.26.12 fixado em `go.mod`; verificação completa em `scripts/verificar.sh`
 
 ## Decisões
@@ -37,3 +37,7 @@ Uma linha curta por decisão (até uns 300 caracteres; o detalhe fica no plano).
 | 2026-12-27 | 6. Demonstração, ataque web, telas e documentos | `scripts/local.sh` com PostgreSQL próprio, simulador e dados fictícios; backup restaurado e comparado. Visto pela IA: 51 testes; todas as telas abertas em 4 perfis e 2 idiomas; 7 tamanhos sem rolagem nem alvo pequeno; 726 ataques barrados; login, vídeo e PDF conferidos no Chrome | Suposições 37 e 38 | **Não verificado:** celular e TV reais, Microsoft real, AWS. **Confirmado pelo dono:** nada ainda |
 | 2026-12-27 | 7. Respostas às suposições | Migração 006 (só dados, com volta); sincronização de hora em hora; root com todas as permissões; quem sai do Entra perde o acesso e o ranking, e os pontos ficam. Visto pela IA: 54 testes, 10 travas desligadas e pegas pelos testes, 726 ataques barrados, 11 telas da root medidas em 7 tamanhos e 2 idiomas | Suposições 1, 2, 30, 34 e 39 | **Não verificado:** Entra ID real. **Confirmado pelo dono:** as regras, não o funcionamento |
 | 2026-12-27 | 8. Acesso, auditoria e SIEM | Migração 007; login com usuário e senha e botão da Microsoft; regra de senha; sessão configurável; auditoria com quem, IP, antes e depois; envio em LEEF, CEF e JSON, por syslog com TLS ou HTTPS. Visto pela IA: testes com SIEM fictício fora do ar, quatro instâncias juntas, troca de destino e segredos fora do registro | Suposições 11 e 40 a 42 | **Não verificado:** QRadar, Sentinel, Splunk e Google reais |
+| 2026-12-27 | 9. Telas e textos | Migração 008; início com listas que abrem, menu sempre marcado, largura dos textos, favicon na raiz, categoria excluída com "confirmar", férias e licenças removidas | Suposição 44 | — |
+| 2026-12-27 | 10. Treinamentos | Sugestões na busca, coluna Obrigatoriedade, relatório por ano, material em toda a demonstração, alternativas com código cifrado e em ordem variável | Suposição 43 | **Não verificado:** relatório real do Teams |
+| 2026-12-27 | 11. Security Champions | Migrações 009 e 010, ensaiadas com dados; ações e pontos numa tela, planilha de phishing em Excel e CSV, ciclos livres com encerramento automático. Visto pela IA: modelo aberto e salvo no Excel e importado de volta | Suposições 45 a 50 | **Não verificado:** planilha exportada por uma ferramenta real de phishing |
+| 2026-12-27 | 12. Fechamento da segunda rodada | Visto pela IA: 67 testes; 859 ataques numa cópia, nenhum passou; 26 travas desligadas, 25 pegas pelos testes e 1 redundante com o banco; mais de 60 telas em 7 tamanhos e 2 idiomas sem rolagem nem alvo pequeno; lint, vulnerabilidades e segredos sem achado | — | **Não verificado:** SIEM, Entra e Teams reais; celular e TV. **Confirmado pelo dono:** nada ainda desta rodada |

@@ -9,7 +9,7 @@ As suposições estão numeradas em `docs/spec.md`.
 - **Fora do escopo:** uso com dados reais, hospedagem na AWS, tenant real do Entra ID e aplicativo de celular.
 
 ## 2. Dados
-- **Tipos:** nome, e-mail, departamento, admissão, períodos de ausência (sem motivo), conclusões, respostas de questionário, resultado de phishing, reportes com texto livre e anexo, pontos, auditoria.
+- **Tipos:** nome, e-mail, departamento, admissão, localização e gestor (só na campanha de phishing), conclusões, respostas de questionário, resultado de phishing, reportes com texto livre e anexo, pontos, auditoria com IP e navegador.
 - **Só dados sintéticos?** Sim. 19 pessoas fictícias, com e-mail `@exemplo.test`.
 - **Mais sensíveis em uso real:** resultado de phishing e texto dos reportes, porque podem expor ou constranger pessoas.
 
@@ -23,7 +23,7 @@ As suposições estão numeradas em `docs/spec.md`.
 - **Como o dono vai testar:** navegador deste computador, `http://localhost:8090`.
 
 ## 4. Quem é afetado
-- **Papéis:** Colaborador, Visualizador, Administrador de Conteúdo, Administrador e root (emergência).
+- **Papéis:** Colaborador, Visualizador, Administrador de Conteúdo, Administrador e root (conta local).
 - **Quem pode ser prejudicado:** quem clicou em phishing simulado, quem reportou algo delicado, quem perde pontos por erro.
 - **Quem decide:** um administrador, nunca sobre si mesmo. Com um administrador só, quem decide sobre ele é a root.
 
@@ -34,7 +34,9 @@ As suposições estão numeradas em `docs/spec.md`.
 | Resultado de phishing vaza pelo ranking | Privacidade | Média | Alto | Só dez posições e a própria; aviso na opção de ranking completo |
 | Administrador se favorece | Fraude | Média | Médio | Bloqueio no servidor e no banco |
 | Administrador redefine a senha da root e decide sobre si mesmo por ela | Fraude | Baixa | Médio | Aceito pelo dono; redefinição, entrada e decisões na auditoria; alerta no G5 |
-| Senha da root vaza e dá acesso total | OWASP A07 | Baixa | Alto | Limite de tentativas, sessão de 1 h, auditoria; cofre e MFA no G5 |
+| Senha da root vaza e dá acesso total | OWASP A07 | Baixa | Alto | Limite de tentativas, sessão que expira (30 min parada, configurável), auditoria; cofre e MFA no G5 |
+| Alguém chega antes do dono e define a senha da root | Senha inicial conhecida | Baixa | Alto | Aceito pelo dono; primeiro acesso com o endereço fechado; sem dados antes disso |
+| SIEM recebe dado pessoal | Privacidade | Média | Médio | Só o necessário (e-mail, IP, ação); sem segredos nem texto livre; TLS conferido |
 | Login mal configurado deixa todos de fora | Operação | Média | Alto | Rascunho, teste e ativação; conta root |
 | Arquivo malicioso enviado | OWASP A05 | Média | Alto | Tipo real conferido, tamanho, download como anexo, CSP |
 | Pontos duplicados | Integridade | Média | Médio | Índices únicos e lançamentos imutáveis |
@@ -47,7 +49,7 @@ As suposições estão numeradas em `docs/spec.md`.
 | Backup e restauração | Procedimento escrito e ensaiado com dados sintéticos | Resposta 13. Backup real no G5 |
 | Gestão de vulnerabilidades | `govulncheck` a cada funcionalidade e antes do G5 | Resposta 13 |
 | Ciclo de vida dos dados | Dados do desligado ficam guardados; acesso cortado em até uma hora; pontos guardados; fora do ranking | Resposta 12 e suposição 1. Prazo de retenção a definir com Privacidade no G5 |
-| Monitoramento e incidentes | Log estruturado, tela de auditoria e rota de saúde | Resposta 13. SIEM e alertas no G5 |
+| Monitoramento e incidentes | Log estruturado, tela de auditoria, rota de saúde e envio ao SIEM | Resposta 13. Alertas no SIEM real no G5 |
 
 ## 7. Risco residual e aprovação
 - **Risco residual aceito:** código de acesso sem revisão de outra pessoa e login real não testado, até o G5.

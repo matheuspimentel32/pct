@@ -25,22 +25,32 @@ Os 726 ataques da versão final não passaram. As outras acusações durante o p
 | A06 Desenho inseguro | Corpo e cabeçalho enormes, vídeo pulado pela API, envios simultâneos | Barrado | — |
 | A07 Falhas de autenticação | Sessão após sair, token inventado, sessão fixada, 12 ataques ao retorno do SSO, força bruta | Barrado; limite por origem | Tenant real e MFA |
 | A08 Falhas de integridade | CSRF ausente e trocado, outra origem, cinco arquivos falsos, pontos imutáveis | Barrado | — |
-| A09 Falhas de registro e alerta | Acesso negado na auditoria; log sem e-mail, senha ou token | Conforme | Alertas e SIEM |
+| A09 Falhas de registro e alerta | Acesso negado na auditoria; log sem e-mail, senha ou token | Conforme | Alertas no SIEM real |
 | A10 Tratamento inadequado de erros | Banco desligado e religado, página inexistente | Sem detalhe interno; volta sozinho | — |
 
 ## Repetição em 2026-12-27, funcionalidade 7
 
 Depois de a root ganhar todas as permissões: `scripts/ataque-web.py --banco-fora`, 726 ataques, nenhum passou.
 
+## Repetição em 2026-12-27, funcionalidade 12
+
+`scripts/ataque-web.py --banco-fora`, **859 ataques, nenhum passou**. Agora só roda numa cópia: na primeira rodada, um reporte com `<script>` ficou nos dados que o dono estava usando. O texto aparecia escapado, sem executar, mas não devia estar lá.
+
+- Novos alvos: ações, ciclos, sessão, SIEM, relatório por ano e exclusão de categoria.
+- Planilhas maliciosas: zip que se expande demais, milhares de linhas e textos, partes corrompidas e fórmulas. Todas recusadas ou lidas como texto.
+- Questionário: a página e a resposta do servidor não dizem qual alternativa é a certa.
+- 26 travas desligadas uma a uma: 25 derrubam algum teste. A que impede lançar ação para si mesmo na tela não derruba, porque o banco também recusa.
+
 ## Riscos abertos
 
 - **Conta root:** acesso total só com senha, sem MFA, por decisão do dono. Um administrador pode redefinir essa senha e usá-la para decidir sobre si mesmo; fica na auditoria.
+- **Senha inicial `root`:** quem alcançar o endereço antes do dono define a senha. Até a troca, só a tela de troca funciona. Decisão do dono.
 - **Vídeo:** o sistema confere tempo e posição, não atenção. Alguém pode deixar tocando ou simular os avisos no tempo certo. A declaração assinada compensa.
 - **Limite de login por origem:** pessoas atrás do mesmo endereço dividem o limite da conta root. O login corporativo não é afetado.
 - **Resultado de phishing no ranking:** quem conhece os valores pode deduzir algo pelos pontos. Por isso o colaborador vê só as dez primeiras posições.
 
 ## Não testado
 
-- Entra ID e Microsoft 365 reais, HTTPS com certificado público, balanceador e AWS.
+- SIEM real, Entra ID e Microsoft 365 reais, HTTPS com certificado público, balanceador e AWS.
 - Negação de serviço por volume.
 - Antivírus nos anexos: o arquivo é conferido por tipo e baixado como anexo, mas não é analisado.
