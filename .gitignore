@@ -1,0 +1,13 @@
+# Segredos: nunca no repositório
+.env
+.env.*
+secrets/
+*.key
+*.pem
+# Dados e saídas locais
+.dados/
+*.log
+# Compilados
+/bin/
+/dist/
+/build/
