@@ -1,5 +1,6 @@
 {{define "conteudo"}}<h1>{{.T "relatorios.titulo"}}</h1>
 <form class="barra" method="get" action="/relatorios" data-auto>{{template "filtros" .}}
+<label>{{.T "relatorio.ano"}}<select name="ano"><option value="">{{.T "relatorio.atual"}}</option>{{range .D.Anos}}<option value="{{.}}"{{if eq . $.D.Ano}} selected{{end}}>{{.}}</option>{{end}}</select></label>
 <noscript><button>{{.T "geral.filtrar"}}</button></noscript></form>
-{{if .D.Linhas}}<div class="tabela"><table><thead><tr><th>{{.T "treino.titulo"}}</th><th>{{.T "treino.nivel"}}</th><th>{{.T "relatorio.concluiram"}}</th></tr></thead><tbody>{{range .D.Linhas}}<tr><td><a href="/relatorios/{{.ID}}">{{.Titulo}}</a><small>{{.Categoria $.Idioma}}</small><small>{{$.T "cadastro.publico"}}: {{.Quem $.Idioma}}</small></td><td>{{$.T (print "nivel." .Nivel)}}</td>
+{{if .D.Linhas}}<div class="tabela"><table><thead><tr><th>{{.T "treino.titulo"}}</th><th>{{.T "treino.nivel"}}</th><th>{{.T "relatorio.concluiram"}}</th></tr></thead><tbody>{{range .D.Linhas}}<tr><td><a href="/relatorios/{{.ID}}{{with $.D.Ano}}?ano={{.}}{{end}}">{{.Titulo}}</a><small>{{.Categoria $.Idioma}}</small><small>{{$.T "cadastro.publico"}}: {{.Quem $.Idioma}}</small></td><td>{{$.T (print "nivel." .Nivel)}}</td>
 <td>{{template "fizeram" .}}</td></tr>{{end}}</tbody></table></div>{{else}}<p class="vazio">{{.T "geral.nada"}}</p>{{end}}{{end}}

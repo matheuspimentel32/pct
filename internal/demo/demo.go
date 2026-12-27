@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -120,39 +121,38 @@ var treinos = []struct {
 	champions, so     bool
 	paraAreas         []int64
 	paraPessoas       []int64
-	pdf               string
 	feitos            []int64
 }{
-	{"Phishing: como reconhecer e reportar", "Sinais de golpe em e-mail, telefone e mensagem, com exemplos do dia a dia.", 8, obr, 20, 45, seg, true, false, nil, nil, "", []int64{8, 9, 10, 11, 14, 15}},
-	{"Senhas fortes e gerenciador de senhas", "Por que repetir senha é um risco e como usar o gerenciador.", 9, obr, 10, 30, seg, true, false, nil, nil, "senhas-fortes.pdf", []int64{8, 9, 12, 16}},
-	{"Código de conduta", "Treinamento de Compliance. A conclusão é registrada, sem gerar pontos.", 11, obr, 5, 60, seg, false, false, nil, nil, "", []int64{3, 13}},
-	{"Boas-vindas à segurança", "Orientações iniciais sobre e-mail, senhas e crachá.", 4, rec, 380, 40, seg, true, false, nil, nil, "", []int64{4, 5, 7, 8, 9, 10, 11, 13, 14, 15, 16, 18}},
-	{"Mesa limpa e bloqueio de tela", "Cuidados com documentos e com o computador ao sair da mesa.", 9, rec, 345, 20, seg, false, false, nil, nil, "mesa-limpa.pdf", []int64{4, 5, 6, 7, 11, 13}},
-	{"Resposta a incidentes: exercício de simulação", "Turma presencial do grupo de resposta a incidentes. O roteiro fica no PDF.", 8, obr, 3, 90, seg, false, true, nil, []int64{4, 5, 6, 7}, "roteiro-incidentes.pdf", []int64{4}},
-	{"Prevenção à lavagem de dinheiro", padrao, 12, obr, 25, 50, rh, false, false, []int64{fin, jur}, nil, "", []int64{4, 13}},
-	{"Conflito de interesses na prática", padrao, 2, rec, 26, 25, rh, false, false, nil, nil, "", []int64{6}},
-	{"Canal de denúncias: como usar", padrao, 2, rec, 27, 15, rh, false, false, nil, nil, "", nil},
-	{"Brindes, presentes e hospitalidade", padrao, 2, opc, 28, 20, rh, false, false, nil, nil, "", nil},
-	{"Golpes por telefone e mensagem", padrao, 8, rec, 29, 20, rh, false, false, nil, nil, "", []int64{9, 18}},
-	{"Boleto falso e troca de conta bancária", padrao, 8, obr, 30, 30, rh, false, false, []int64{fin}, nil, "", []int64{5}},
-	{"Deepfake: quando a voz não é de quem parece", padrao, 8, opc, 31, 25, rh, false, false, nil, nil, "", nil},
-	{"Autenticação em dois fatores", padrao, 9, rec, 32, 15, rh, false, false, nil, nil, "", []int64{8, 9, 10}},
-	{"Revisão de acessos para gestores", padrao, 9, opc, 33, 35, rh, false, false, nil, nil, "", nil},
-	{"Segurança no trabalho remoto", padrao, 10, rec, 34, 30, rh, false, false, nil, nil, "", nil},
-	{"Celular perdido ou roubado: o que fazer", padrao, 10, opc, 35, 15, rh, false, false, nil, nil, "", nil},
-	{"Viagem a trabalho com notebook", padrao, 10, opc, 36, 20, rh, false, false, nil, nil, "", nil},
-	{"LGPD para todos", padrao, 13, obr, 37, 45, rh, false, false, nil, nil, "lgpd-para-todos.pdf", []int64{3, 6, 7, 13, 14}},
-	{"Dados pessoais no atendimento", padrao, 3, obr, 38, 40, rh, false, false, []int64{ate}, nil, "", nil},
-	{"Classificação da informação", padrao, 14, opc, 39, 25, rh, false, false, nil, nil, "", nil},
-	{"Conheça os benefícios", padrao, 4, opc, 40, 20, rh, false, false, nil, nil, "", nil},
-	{"Como funciona a avaliação de desempenho", padrao, 4, opc, 41, 30, rh, false, false, nil, nil, "", nil},
-	{"Ergonomia no escritório e em casa", padrao, 5, opc, 42, 20, rh, false, false, nil, nil, "", nil},
-	{"Prevenção de incêndio e abandono do prédio", padrao, 5, obr, 43, 40, rh, false, false, nil, nil, "", []int64{3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16}},
-	{"Saúde mental: sinais e apoio", padrao, 5, opc, 44, 35, rh, false, false, nil, nil, "", nil},
-	{"Primeiros passos no Teams", padrao, 6, opc, 45, 20, rh, false, false, nil, nil, "", nil},
-	{"Planilhas: fórmulas do dia a dia", padrao, 6, opc, 46, 60, rh, false, false, nil, nil, "", nil},
-	{"Desenvolvimento seguro", padrao, 6, obr, 47, 90, rh, false, false, []int64{ti}, nil, "", []int64{8, 9}},
-	{"Comunicação clara por escrito", padrao, 7, opc, 48, 45, rh, false, false, nil, nil, "", nil},
+	{"Phishing: como reconhecer e reportar", "Sinais de golpe em e-mail, telefone e mensagem, com exemplos do dia a dia.", 8, obr, 20, 45, seg, true, false, nil, nil, []int64{8, 9, 10, 11, 14, 15}},
+	{"Senhas fortes e gerenciador de senhas", "Por que repetir senha é um risco e como usar o gerenciador.", 9, obr, 10, 30, seg, true, false, nil, nil, []int64{8, 9, 12, 16}},
+	{"Código de conduta", "Treinamento de Compliance. A conclusão é registrada, sem gerar pontos.", 11, obr, 5, 60, seg, false, false, nil, nil, []int64{3, 13}},
+	{"Boas-vindas à segurança", "Orientações iniciais sobre e-mail, senhas e crachá.", 4, rec, 380, 40, seg, true, false, nil, nil, []int64{4, 5, 7, 8, 9, 10, 11, 13, 14, 15, 16, 18}},
+	{"Mesa limpa e bloqueio de tela", "Cuidados com documentos e com o computador ao sair da mesa.", 9, rec, 345, 20, seg, false, false, nil, nil, []int64{4, 5, 6, 7, 11, 13}},
+	{"Resposta a incidentes: exercício de simulação", "Turma presencial do grupo de resposta a incidentes. O roteiro fica no PDF.", 8, obr, 3, 90, seg, false, true, nil, []int64{4, 5, 6, 7}, []int64{4}},
+	{"Prevenção à lavagem de dinheiro", padrao, 12, obr, 25, 50, rh, false, false, []int64{fin, jur}, nil, []int64{4, 13}},
+	{"Conflito de interesses na prática", padrao, 2, rec, 26, 25, rh, false, false, nil, nil, []int64{6}},
+	{"Canal de denúncias: como usar", padrao, 2, rec, 27, 15, rh, false, false, nil, nil, nil},
+	{"Brindes, presentes e hospitalidade", padrao, 2, opc, 28, 20, rh, false, false, nil, nil, nil},
+	{"Golpes por telefone e mensagem", padrao, 8, rec, 29, 20, rh, false, false, nil, nil, []int64{9, 18}},
+	{"Boleto falso e troca de conta bancária", padrao, 8, obr, 30, 30, rh, false, false, []int64{fin}, nil, []int64{5}},
+	{"Deepfake: quando a voz não é de quem parece", padrao, 8, opc, 31, 25, rh, false, false, nil, nil, nil},
+	{"Autenticação em dois fatores", padrao, 9, rec, 32, 15, rh, false, false, nil, nil, []int64{8, 9, 10}},
+	{"Revisão de acessos para gestores", padrao, 9, opc, 33, 35, rh, false, false, nil, nil, nil},
+	{"Segurança no trabalho remoto", padrao, 10, rec, 34, 30, rh, false, false, nil, nil, nil},
+	{"Celular perdido ou roubado: o que fazer", padrao, 10, opc, 35, 15, rh, false, false, nil, nil, nil},
+	{"Viagem a trabalho com notebook", padrao, 10, opc, 36, 20, rh, false, false, nil, nil, nil},
+	{"LGPD para todos", padrao, 13, obr, 37, 45, rh, false, false, nil, nil, []int64{3, 6, 7, 13, 14}},
+	{"Dados pessoais no atendimento", padrao, 3, obr, 38, 40, rh, false, false, []int64{ate}, nil, nil},
+	{"Classificação da informação", padrao, 14, opc, 39, 25, rh, false, false, nil, nil, nil},
+	{"Conheça os benefícios", padrao, 4, opc, 40, 20, rh, false, false, nil, nil, nil},
+	{"Como funciona a avaliação de desempenho", padrao, 4, opc, 41, 30, rh, false, false, nil, nil, nil},
+	{"Ergonomia no escritório e em casa", padrao, 5, opc, 42, 20, rh, false, false, nil, nil, nil},
+	{"Prevenção de incêndio e abandono do prédio", padrao, 5, obr, 43, 40, rh, false, false, nil, nil, []int64{3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16}},
+	{"Saúde mental: sinais e apoio", padrao, 5, opc, 44, 35, rh, false, false, nil, nil, nil},
+	{"Primeiros passos no Teams", padrao, 6, opc, 45, 20, rh, false, false, nil, nil, nil},
+	{"Planilhas: fórmulas do dia a dia", padrao, 6, opc, 46, 60, rh, false, false, nil, nil, nil},
+	{"Desenvolvimento seguro", padrao, 6, obr, 47, 90, rh, false, false, []int64{ti}, nil, []int64{8, 9}},
+	{"Comunicação clara por escrito", padrao, 7, opc, 48, 45, rh, false, false, nil, nil, nil},
 }
 
 var questoes = []struct {
@@ -294,6 +294,29 @@ func (s *semente) arquivo(nome, tipo string, b []byte) (int64, error) {
 	return s.id(`INSERT INTO arquivos (chave, nome, tipo, tamanho, sha256, segundos, conta_id) VALUES ($1,$2,$3,$4,$5,$6,1) RETURNING id`, chave, nome, tipo, len(b), h[:], seg)
 }
 
+// comVideo são os treinamentos com vídeo. Os demais têm só PDF, e o de phishing tem os dois.
+var comVideo = map[int]bool{1: true, 3: true, 11: true, 16: true, 25: true}
+
+func (s *semente) material(id int, titulo, descricao string) error {
+	if id == 1 || !comVideo[id] {
+		a, err := s.arquivo("material-"+strconv.Itoa(id)+".pdf", "application/pdf", pdf(titulo, descricao))
+		if err != nil {
+			return err
+		}
+		if err := s.exec(`UPDATE treinos SET pdf_id=$2 WHERE id=$1`, id, a); err != nil {
+			return err
+		}
+	}
+	if !comVideo[id] {
+		return nil
+	}
+	v, err := s.arquivo("video-"+strconv.Itoa(id)+".mp4", "video/mp4", video)
+	if err != nil {
+		return err
+	}
+	return s.exec(`UPDATE treinos SET video_id=$2 WHERE id=$1`, id, v)
+}
+
 func (s *semente) catalogo() error {
 	for i, t := range temas {
 		if err := s.novo(i+1, `INSERT INTO temas (pai_id, nome, nome_en) VALUES (nullif($1::bigint,0),$2,$3)`, t.pai, t.nome, t.en); err != nil {
@@ -317,22 +340,9 @@ func (s *semente) catalogo() error {
 		if err := s.exec(`INSERT INTO treino_pessoas SELECT $1, unnest($2::bigint[])`, i+1, t.paraPessoas); err != nil {
 			return err
 		}
-		if t.pdf != "" {
-			a, err := s.arquivo(t.pdf, "application/pdf", pdf(t.titulo, t.descricao))
-			if err != nil {
-				return err
-			}
-			if err := s.exec(`UPDATE treinos SET pdf_id=$2 WHERE id=$1`, i+1, a); err != nil {
-				return err
-			}
+		if err := s.material(i+1, t.titulo, t.descricao); err != nil {
+			return err
 		}
-	}
-	v, err := s.arquivo("phishing.mp4", "video/mp4", video)
-	if err != nil {
-		return err
-	}
-	if err := s.exec(`UPDATE treinos SET video_id=$1 WHERE id=1`, v); err != nil {
-		return err
 	}
 	for _, t := range []int{1, 2, 19} {
 		if err := s.exec(`UPDATE treinos SET q_ativo=true WHERE id=$1`, t); err != nil {
@@ -373,6 +383,12 @@ func (s *semente) conclusoes() error {
 					return err
 				}
 			}
+		}
+	}
+	// o código de conduta também foi ministrado antes, para o relatório por ano
+	for p := int64(3); p <= 16; p++ {
+		if err := s.exec(`INSERT INTO conclusoes (treino_id, pessoa_id, dia, origem, valida, conta_id) VALUES (3,$1,$2,'manual',true,1)`, p, s.dia(400)); err != nil {
+			return err
 		}
 	}
 	// duas pessoas fizeram o treinamento de senhas online, com questionário

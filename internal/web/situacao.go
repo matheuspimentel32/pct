@@ -4,6 +4,7 @@ import (
 	"context"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -114,11 +115,25 @@ type filtroTreinos struct {
 	Tema, Detalhe          int64
 	Temas                  []Tema // categorias principais
 	Detalhes               []Tema // assuntos da categoria escolhida
+	Sugestoes              []sugestao
+}
+
+// sugestao é um treinamento oferecido enquanto a pessoa digita na busca.
+type sugestao struct{ Endereco, Titulo, Assunto string }
+
+// sugerir lista os treinamentos que a própria tela mostra. O navegador filtra, sem novo pedido ao servidor.
+func (p *Pedido) sugerir(todos []Treino) []sugestao {
+	r := make([]sugestao, len(todos))
+	for i, t := range todos {
+		r[i] = sugestao{p.r.URL.Path + "/" + strconv.FormatInt(t.ID, 10), t.Titulo, t.Categoria(p.Idioma)}
+	}
+	ordenarPor(r, func(x sugestao) string { return x.Titulo })
+	return r
 }
 
 // lerFiltro monta as opções só com as categorias que têm algum dos treinamentos da lista.
 func (p *Pedido) lerFiltro(todos []Treino) (filtroTreinos, error) {
-	f := filtroTreinos{Busca: p.q("busca"), Nivel: p.q("nivel"), Situacao: p.q("situacao"), Tema: p.qid("tema"), Detalhe: p.qid("detalhe")}
+	f := filtroTreinos{Busca: p.q("busca"), Nivel: p.q("nivel"), Situacao: p.q("situacao"), Tema: p.qid("tema"), Detalhe: p.qid("detalhe"), Sugestoes: p.sugerir(todos)}
 	usados := map[int64]bool{}
 	for _, t := range todos {
 		usados[t.TemaID], usados[t.Principal()] = true, true
@@ -159,6 +174,7 @@ type Caso struct {
 	Ultima   *time.Time // última conclusão válida
 	UltimaID int64
 	Origem   string
+	Admissao time.Time
 	Avisos   []string // e-mails que cabem hoje
 }
 
@@ -190,7 +206,7 @@ func (s *Servidor) casos(ctx context.Context, c Consultor, treino, pessoa int64,
 	}
 	r := make([]Caso, len(l))
 	for i, x := range l {
-		r[i] = Caso{TreinoID: x.TreinoID, PessoaID: x.PessoaID, Nome: x.Nome, AreaID: x.AreaID, Area: x.Area, Ultima: x.Dia, UltimaID: deref(x.UltimaID),
+		r[i] = Caso{TreinoID: x.TreinoID, PessoaID: x.PessoaID, Nome: x.Nome, AreaID: x.AreaID, Area: x.Area, Admissao: x.Admissao, Ultima: x.Dia, UltimaID: deref(x.UltimaID),
 			Situacao: regras.Situar(regras.Caso{Nivel: x.Nivel, Prazo: x.Prazo, Validade: x.Validade, Turma: x.Data, Admissao: x.Admissao, Ultima: x.Dia, Janela: cfg.JanelaRenovacao}, hoje)}
 		r[i].Avisos = r[i].Situacao.Avisos(x.Nivel, x.Prazo, cfg.AvisosPrazo, hoje)
 		if x.Origem != nil {

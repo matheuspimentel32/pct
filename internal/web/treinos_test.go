@@ -129,7 +129,7 @@ func (a *ambiente) respostasDe(treino, acertos int) []string {
 		if i < acertos {
 			escolha[q] = certas[q]
 		}
-		l = append(l, fmt.Sprintf("q%d", q), fmt.Sprint(escolha[q]))
+		l = append(l, fmt.Sprintf("q%d", q), a.s.codigoAlternativa(q, escolha[q]))
 	}
 	return l
 }
@@ -312,7 +312,7 @@ func TestPresencaERelatorio(t *testing.T) {
 	bia, caio, edu := a.entrarComo(2, "conteudo"), a.entrarComo(3, "colaboradores"), a.entrarComo(5, "visualizador")
 	id := a.treino(bia, "x.pdf", pdfTeste, "so_presenca", "sim", "publico", "areas", "para", "901")
 	u := fmt.Sprintf("/gestao/treinos/%d/presenca", id)
-	caio.ver(fmt.Sprintf("/treinos/%d", id)).tem(t, "depende da presença")
+	caio.ver(fmt.Sprintf("/treinos/%d", id)).tem(t, "concluído pela participação em uma turma").naoTem(t, "consulta")
 	caio.seguir(fmt.Sprintf("/treinos/%d/declarar", id), declaracaoDe(a)...).tem(t, "Não há nada a concluir")
 	bia.ver(u).naoTem(t, `name="pessoa" value="2"`)
 	bia.seguir(u, "pessoa", "2", "quando", "2026-12-20", "justificativa", "x").tem(t, "ninguém decide sobre si mesmo")

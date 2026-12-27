@@ -107,7 +107,7 @@ subir() {
 
 PCT no ar: http://localhost:$PORTA
   Entrar com o login corporativo e escolher uma pessoa fictícia:
-    Ana Exemplo (administradora) · Fábio Simulado (conteúdo) · Carla Modelo (visualizadora) · Elisa Fictícia (colaboradora)
+    Ana Exemplo (administradora), Fábio Simulado (conteúdo), Carla Modelo (visualizadora), Elisa Fictícia (colaboradora)
   E-mails enviados pelo sistema: http://localhost:$PORTA_SIM
   Conta root: usuário root e senha root, com troca obrigatória no primeiro acesso
   Perdeu a senha da root: scripts/local.sh root     Desligar: scripts/local.sh parar

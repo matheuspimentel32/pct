@@ -16,6 +16,6 @@
 <fieldset data-se="publico" data-valor="pessoas"><legend>{{.T "treino.publico_pessoas"}}</legend>{{template "escolha" .}}</fieldset>
 {{if .D.Novo}}<label>{{.T "cadastro.arquivo"}}<input type="file" name="arquivo" accept="video/mp4,application/pdf"></label><p class="nota">{{.T "cadastro.arquivo_explica"}}</p>{{end}}
 {{if .Pode "champions.gerir"}}<label class="caixa"><input type="checkbox" name="champions" value="sim"{{if $t.Champions}} checked{{end}}>{{.T "cadastro.champions"}}</label>{{end}}
-<label class="caixa"><input type="checkbox" name="so_presenca" value="sim"{{if $t.SoPresenca}} checked{{end}}>{{.T "cadastro.so_presenca"}}</label><p class="nota">{{.T "cadastro.so_presenca_explica"}}</p>
+<label class="caixa"><input type="checkbox" name="so_presenca" value="sim"{{if $t.SoPresenca}} checked{{end}}>{{.T "cadastro.so_presenca"}}</label>
 <label class="caixa"><input type="checkbox" name="ativo" value="sim"{{if $t.Ativo}} checked{{end}}>{{.T "cadastro.ativo"}}</label>
 <button>{{.T "geral.salvar"}}</button></form>{{end}}

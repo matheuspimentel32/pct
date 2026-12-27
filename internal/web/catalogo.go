@@ -3,11 +3,9 @@ package web
 import (
 	"context"
 	"fmt"
-	"net/url"
 	"slices"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -486,127 +484,4 @@ func (p *Pedido) salvarQuestoes() error {
 		return p.auditar(tx, "treino.questoes", alvo("treino", id), "ok", fmt.Sprintf("questões: %d; mínimo: %d%%; tentativas: %d; ativo: %s", len(mantidas), minimo, tent, emTexto(p.marcado("ativo"))))
 	})
 	return p.seguido(err, p.r.URL.Path, "geral.salvo")
-}
-
-// linhaRelatorio é o total de um departamento ou treinamento.
-type linhaRelatorio struct {
-	Treino
-	Fizeram, Total int
-}
-
-func (p *Pedido) telaRelatorios() error {
-	l, err := p.todosTreinos(true)
-	if err != nil {
-		return err
-	}
-	f, err := p.lerFiltro(l)
-	if err != nil {
-		return err
-	}
-	cs, err := p.s.casos(p.ctx, p.s.Banco, 0, 0, p.Hoje, false)
-	if err != nil {
-		return err
-	}
-	fez, total := map[int64]int{}, map[int64]int{}
-	for _, c := range cs {
-		total[c.TreinoID]++
-		if c.Estado == "concluido" {
-			fez[c.TreinoID]++
-		}
-	}
-	var r []linhaRelatorio
-	for _, t := range l {
-		if f.cabe(p.Idioma, t) {
-			r = append(r, linhaRelatorio{t, fez[t.ID], total[t.ID]})
-		}
-	}
-	return p.mostrar("relatorios", p.T("relatorios.titulo"), map[string]any{"F": f, "Linhas": r})
-}
-
-// dadosRelatorio devolve os totais por departamento e as pessoas filtradas.
-func (p *Pedido) dadosRelatorio(t Treino) (map[string]any, []Caso, error) {
-	todos, err := p.s.casos(p.ctx, p.s.Banco, t.ID, 0, p.Hoje, true)
-	if err != nil {
-		return nil, nil, err
-	}
-	area, falta := p.qid("area"), p.q("falta") == "sim"
-	type total struct {
-		ID             int64
-		Nome           string
-		Fizeram, Total int
-	}
-	var deps []total
-	var pessoas []Caso
-	for _, c := range todos {
-		id, nome := deref(c.AreaID), p.T("relatorio.sem_area")
-		if c.Area != nil {
-			nome = *c.Area
-		}
-		i := slices.IndexFunc(deps, func(d total) bool { return d.ID == id })
-		if i < 0 {
-			i = len(deps)
-			deps = append(deps, total{ID: id, Nome: nome})
-		}
-		deps[i].Total++
-		if c.Estado == "concluido" {
-			deps[i].Fizeram++
-		}
-		if (area == 0 || id == area) && (!falta || c.Estado != "concluido") {
-			pessoas = append(pessoas, c)
-		}
-	}
-	ordenarPor(deps, func(d total) string { return d.Nome })
-	q := url.Values{"area": {strconv.FormatInt(area, 10)}, "falta": {p.q("falta")}}
-	return map[string]any{"T": t, "Departamentos": deps, "Pessoas": pessoas, "Area": area, "Falta": falta, "Filtro": q.Encode()}, pessoas, nil
-}
-
-func (p *Pedido) mostrarRelatorio(gestao bool) error {
-	t, err := p.treinoDaRota()
-	if err != nil {
-		return err
-	}
-	if !gestao && !t.Ativo {
-		return errNaoExiste
-	}
-	d, _, err := p.dadosRelatorio(t)
-	if err != nil {
-		return err
-	}
-	d["Aba"], d["Gestao"], d["Base"] = "relatorio", gestao, strings.TrimSuffix(p.r.URL.Path, "/")
-	return p.mostrar("relatorio", p.T("relatorio.titulo"), d)
-}
-
-func (p *Pedido) telaRelatorioGestao() error { return p.mostrarRelatorio(true) }
-func (p *Pedido) telaRelatorio() error       { return p.mostrarRelatorio(false) }
-
-func (p *Pedido) exportarRelatorio() error {
-	t, err := p.treinoDaRota()
-	if err != nil {
-		return err
-	}
-	if !t.Ativo && !p.Pode("conteudo.gerir") {
-		return errNaoExiste
-	}
-	_, l, err := p.dadosRelatorio(t)
-	if err != nil {
-		return err
-	}
-	if err := p.auditar(p.s.Banco, "relatorio.exportar", alvo("treino", t.ID), "ok", fmt.Sprintf("colaboradores: %d", len(l))); err != nil {
-		return err
-	}
-	linhas := [][]string{{p.T("geral.nome_campo"), p.T("geral.departamento"), p.T("geral.situacao"), p.T("relatorio.conclusao"), p.T("relatorio.validade"), p.T("relatorio.prazo")}}
-	vazio := func(d *time.Time) string {
-		if d == nil {
-			return ""
-		}
-		return p.Data(d)
-	}
-	for _, c := range l {
-		area := ""
-		if c.Area != nil {
-			area = *c.Area
-		}
-		linhas = append(linhas, []string{c.Nome, area, p.T("estado." + c.Estado), vazio(c.Ultima), vazio(c.ValidoAte), vazio(c.Vence)})
-	}
-	return p.csv("relatorio-"+strconv.FormatInt(t.ID, 10)+".csv", linhas)
 }

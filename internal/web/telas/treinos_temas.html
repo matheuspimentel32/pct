@@ -1,4 +1,4 @@
 {{define "conteudo"}}<h1>{{.T "treinos.titulo"}}</h1>
-<form class="busca" method="get" action="/treinos"><label>{{.T "treinos.buscar"}}<input type="search" name="busca"></label><button>{{.T "geral.buscar"}}</button></form>
+<form class="busca" method="get" action="/treinos">{{template "busca" .}}<button>{{.T "geral.buscar"}}</button></form>
 {{if .D.Temas}}<h2>{{.T "treinos.categorias"}}</h2><ul class="temas">{{range .D.Temas}}<li><a href="/treinos?tema={{.ID}}">{{$.Nome .Nome .NomeEn}}<small>{{$.N "temas.treinos" .Total}}</small>{{if .Falta}}<small class="falta">{{$.N "treinos.pendentes" .Falta}}</small>{{end}}</a></li>{{end}}
 <li><a href="/treinos?tema=">{{.T "treinos.ver_todos"}}<small>{{.N "temas.treinos" .D.Total}}</small></a></li></ul>{{else}}<p class="vazio">{{.T "geral.nada"}}</p>{{end}}{{end}}

@@ -43,6 +43,35 @@
 
   const simples = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
+  // Busca de treinamentos: mostra as opções enquanto a pessoa digita. Primeiro as que têm o texto no título.
+  function sugerir(bloco) {
+    if (bloco.dataset.pronta) return;
+    bloco.dataset.pronta = "sim";
+    const campo = bloco.querySelector("input"), lista = bloco.querySelector("ul");
+    const itens = [...lista.children].map(e => ({ e, titulo: simples(e.querySelector("a").firstChild.textContent), tudo: simples(e.textContent) }));
+    const fechar = () => { lista.hidden = true; };
+    function mostrar() {
+      const partes = simples(campo.value).trim().split(/\s+/).filter(Boolean);
+      const cabe = t => partes.every(p => t.includes(p));
+      const no = partes.length ? itens.filter(i => cabe(i.titulo)) : [];
+      const outros = partes.length ? itens.filter(i => !no.includes(i) && cabe(i.tudo)) : [];
+      const vistos = [...no, ...outros].slice(0, 8).map(i => i.e);
+      lista.replaceChildren(...vistos);
+      lista.hidden = !vistos.length;
+    }
+    campo.addEventListener("input", mostrar);
+    campo.addEventListener("focus", () => { if (campo.value) mostrar(); });
+    bloco.addEventListener("keydown", e => {
+      const l = [...lista.querySelectorAll("a")], n = l.indexOf(document.activeElement);
+      if (e.key === "Escape") { fechar(); campo.focus(); fechar(); }
+      if (lista.hidden || (e.key !== "ArrowDown" && e.key !== "ArrowUp")) return;
+      e.preventDefault();
+      const para = n + (e.key === "ArrowDown" ? 1 : -1);
+      (para < 0 ? campo : l[Math.min(para, l.length - 1)]).focus();
+    });
+    bloco.addEventListener("focusout", e => { if (!bloco.contains(e.relatedTarget)) fechar(); });
+  }
+
   // Escolha de pessoas: busca, filtro de departamento e 15 por vez. Quem está marcado continua à vista quando não há busca.
   function escolher(bloco) {
     if (bloco.dataset.pronta) return;
@@ -137,6 +166,7 @@
     document.querySelectorAll("form[data-video]").forEach(acompanhar);
     document.querySelectorAll("main tbody, main [data-lista]").forEach(limitar);
     document.querySelectorAll("[data-se]").forEach(depender);
+    document.querySelectorAll("[data-sugerir]").forEach(sugerir);
     document.querySelectorAll("[data-pessoas]").forEach(escolher);
     document.querySelectorAll("[data-copiar]").forEach(b => { b.hidden = false; });
     const foco = ler(sessao, "foco");

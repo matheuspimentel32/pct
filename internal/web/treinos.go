@@ -1,9 +1,11 @@
 package web
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"math"
+	"math/rand/v2"
 	"net/http"
 	"slices"
 	"strconv"
@@ -82,7 +84,7 @@ func (p *Pedido) telaTreinos() error {
 			}
 			cs = append(cs, c)
 		}
-		return p.mostrar("treinos_temas", p.T("treinos.titulo"), map[string]any{"Temas": cs, "Total": len(l)})
+		return p.mostrar("treinos_temas", p.T("treinos.titulo"), map[string]any{"F": f, "Temas": cs, "Total": len(l)})
 	}
 	var r []Meu
 	for _, m := range l {
@@ -482,11 +484,34 @@ func (p *Pedido) telaQuestionario() error {
 	if err != nil {
 		return err
 	}
+	for i := range qs { // ordem nova a cada abertura, para a posição não indicar a certa
+		a := qs[i].Alternativas
+		rand.Shuffle(len(a), func(x, y int) { a[x], a[y] = a[y], a[x] })
+	}
 	n, err := p.tentativasDe(p.s.Banco, x.A)
 	if err != nil {
 		return err
 	}
 	return p.mostrar("questionario", p.T("quest.titulo"), map[string]any{"T": x.T, "Questoes": qs, "Restam": x.T.QTentativas - n.Rodada, "ValePontos": x.T.Champions && n.Ciclo == 0})
+}
+
+// Codigo identifica a alternativa na tela. É cifrado: o número real segue a ordem do cadastro e poderia indicar a certa.
+func (p *Pedido) Codigo(a Alternativa) string { return p.s.codigoAlternativa(a.QuestaoID, a.ID) }
+
+func (s *Servidor) codigoAlternativa(questao, id int64) string {
+	return base64.RawURLEncoding.EncodeToString(s.Cofre.Fechar(fmt.Sprintf("%020d", id), fmt.Sprintf("alternativa:%d", questao)))
+}
+
+func (s *Servidor) lerAlternativa(questao int64, codigo string) (int64, error) {
+	b, err := base64.RawURLEncoding.DecodeString(codigo)
+	if err != nil {
+		return 0, err
+	}
+	t, err := s.Cofre.Abrir(b, fmt.Sprintf("alternativa:%d", questao))
+	if err != nil {
+		return 0, err
+	}
+	return strconv.ParseInt(t, 10, 64)
 }
 
 // responder corrige no servidor. A tela nunca recebe a alternativa certa.
@@ -519,7 +544,7 @@ func (p *Pedido) responder() error {
 		}
 		escolhas := map[int64]int64{}
 		for _, q := range qs {
-			a, err := strconv.ParseInt(p.form.Get("q"+strconv.FormatInt(q.ID, 10)), 10, 64)
+			a, err := p.s.lerAlternativa(q.ID, p.form.Get("q"+strconv.FormatInt(q.ID, 10)))
 			i := slices.IndexFunc(q.Alternativas, func(x Alternativa) bool { return x.ID == a })
 			if err != nil || i < 0 {
 				return recusar("quest.incompleto")
