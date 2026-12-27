@@ -12,6 +12,7 @@ import (
 	"net/url"
 	"os"
 	"path"
+	"slices"
 	"strings"
 	"time"
 	"unicode"
@@ -127,6 +128,16 @@ func tipoDe(b []byte) string {
 	return "text/plain"
 }
 
+// extensoes são as que combinam com cada tipo. Um script é texto, e com o nome original executaria em quem o baixasse.
+var extensoes = map[string][]string{
+	tipoVideo: {".mp4", ".m4v"}, tipoPDF: {".pdf"}, "image/png": {".png"}, "image/jpeg": {".jpg", ".jpeg"}, "text/plain": {".txt"},
+}
+
+func extensaoCombina(nome, tipo string) bool {
+	e := strings.ToLower(path.Ext(nome))
+	return e == "" || slices.Contains(extensoes[tipo], e)
+}
+
 func (p *Pedido) gravarArquivo(r io.Reader, nome string, limites map[string]int64) (*recebido, error) {
 	ini := make([]byte, 512)
 	n, err := io.ReadFull(r, ini)
@@ -149,10 +160,10 @@ func (p *Pedido) gravarArquivo(r io.Reader, nome string, limites map[string]int6
 	}
 	tipo := tipoDe(ini[:n])
 	lim, ok := limites[tipo]
-	if !ok {
+	if nome = nomeLimpo(nome); !ok || !extensaoCombina(nome, tipo) {
 		return nil, recusar("erro.arquivo_tipo")
 	}
-	x := &recebido{nome: nomeLimpo(nome), tipo: tipo, chave: strings.ToLower(rand.Text())}
+	x := &recebido{nome: nome, tipo: tipo, chave: strings.ToLower(rand.Text())}
 	f, err := p.s.raiz.OpenFile(x.chave, os.O_CREATE|os.O_EXCL|os.O_RDWR, 0o600)
 	if err != nil {
 		return nil, err

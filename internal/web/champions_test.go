@@ -123,7 +123,8 @@ func TestReportes(t *testing.T) {
 		t.Error("a leitura pelo administrador precisa ficar na auditoria")
 	}
 	// anexos e campos recusados
-	for nome, c := range map[string]string{"x.png": "<html>não é imagem\x00", "x.svg": "\x00\x01", "x.txt": "a\x00b", "x.mp4": mp4Teste(10)} {
+	for nome, c := range map[string]string{"x.png": "<html>não é imagem\x00", "x.svg": "\x00\x01", "x.txt": "a\x00b", "x.mp4": mp4Teste(10),
+		"falso.pdf": "texto comum", "fatura.bat": "@echo off", "nota.txt.ps1": "Write-Host", "x.BAT": "@echo off", "x.bat ": "@echo off", "x.bat.": "@echo off", "pagina.html": "<b>oi</b>", "foto.jpg": pdfTeste} {
 		if r := caio.subirCampo("anexo", "/reportes/novo", nome, c, base...); r.cab.Get("Location") != "/reportes/novo" {
 			t.Error(nome, "deveria ser recusado:", r.cab.Get("Location"))
 		}

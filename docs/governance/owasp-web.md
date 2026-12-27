@@ -11,7 +11,9 @@ Data: 2026-12-27 · Versão testada: demonstração local da funcionalidade 6 ·
 | 1 | A01 | Envio de arquivo para um registro inexistente respondia 404 antes de conferir o CSRF | A conferência passou a vir primeiro | `TestTodasAsRotas` |
 | 2 | — | Link da tela do simulador saía com os parâmetros escapados duas vezes, e o login local não funcionava no navegador. Só no simulador, não no PCT | Link montado no servidor | `TestDemonstracao`, que usa o link da tela |
 
-Os 726 ataques da versão final não passaram. As outras acusações durante o preparo eram erros do próprio script.
+| 3 | A08 | Um script com nome `.bat` ou `.ps1` passava como anexo de texto, e a administração o baixaria com esse nome | A extensão precisa combinar com o conteúdo | `TestReportes` |
+
+Os 726 ataques da primeira versão não passaram. As outras acusações durante o preparo eram erros do próprio script.
 
 ## Resultado por risco
 

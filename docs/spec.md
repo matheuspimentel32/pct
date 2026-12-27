@@ -118,7 +118,7 @@ Quatro perfis, cada um somando ao anterior o que lhe cabe:
 26. **Pessoa repetida na planilha de phishing:** as linhas se somam. Se uma diz que clicou e outra que reportou, vale "clicou e reportou".
 27. **Contestação:** a resposta é final; o ajuste que ela gera não pode ser contestado. Até cinco pedidos abertos sem registro de pontos por pessoa.
 28. **Limite de 20 reportes por pessoa em 24 horas**, para a fila e o disco não serem enchidos.
-29. **Anexo** só abre por download, e a leitura por administrador fica na auditoria.
+29. **Anexo** precisa ter extensão que combine com o conteúdo (PNG, JPG, PDF ou TXT), só abre por download, e a leitura por administrador fica na auditoria.
 30. **Reporte registrado por um administrador em nome de alguém** pode ser decidido por ele mesmo; o próprio reporte, não. (Respondida: sim.)
 31. **Reportes e contestações sem decisão** não impedem o ciclo de fechar na data. Se forem decididos depois, os pontos entram na data da decisão.
 32. **Avisos reunidos:** cada pessoa recebe um e-mail por vez, com todos os avisos do momento, e cada aviso sai uma vez por renovação.

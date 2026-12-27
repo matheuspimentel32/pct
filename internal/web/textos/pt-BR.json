@@ -480,7 +480,7 @@
  "pessoa.ultimo_acesso": "Último acesso: {0}.",
  "pessoa.ver_pontos": "Ver pontuação",
  "pessoas.buscar": "Buscar por nome ou e-mail",
- "pessoas.resumo": "Dados, ausências, grupos e pontuação dos colaboradores",
+ "pessoas.resumo": "Dados, grupos e pontuação dos colaboradores",
  "pessoas.sem_sso": "Configure e ative o login corporativo antes de sincronizar.",
  "pessoas.sinc_falhou": "Não foi possível ler o diretório. Nada foi alterado. Tente de novo em alguns minutos.",
  "pessoas.sinc_ok": "Sincronização concluída. Encontrados: {0}. Novos: {1}. Não encontrados: {2}.",
