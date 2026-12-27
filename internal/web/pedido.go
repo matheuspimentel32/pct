@@ -7,6 +7,7 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -76,6 +77,9 @@ func (p *Pedido) Pode(perm string) bool { return p.conta != nil && p.conta.permi
 
 // Lista monta argumentos para um modelo auxiliar.
 func (p *Pedido) Lista(v ...any) []any { return v }
+
+// Contem diz se o valor está na lista.
+func (p *Pedido) Contem(l []string, v string) bool { return slices.Contains(l, v) }
 
 // Soma serve para numerar itens a partir de um.
 func (p *Pedido) Soma(a, b int) int { return a + b }

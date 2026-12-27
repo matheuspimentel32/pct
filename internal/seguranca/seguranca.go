@@ -4,6 +4,7 @@ package seguranca
 import (
 	"crypto/aes"
 	"crypto/cipher"
+	"crypto/hmac"
 	"crypto/pbkdf2"
 	"crypto/rand"
 	"crypto/sha256"
@@ -99,7 +100,10 @@ func Resumo(s string) []byte { h := sha256.Sum256([]byte(s)); return h[:] }
 func Igual(a, b string) bool { return a != "" && subtle.ConstantTimeCompare([]byte(a), []byte(b)) == 1 }
 
 // Cofre cifra segredos guardados no banco (AES-256-GCM).
-type Cofre struct{ gcm cipher.AEAD }
+type Cofre struct {
+	gcm   cipher.AEAD
+	marca []byte
+}
 
 // NovoCofre recebe a chave de 32 bytes em base64.
 func NovoCofre(chave string) (*Cofre, error) {
@@ -115,8 +119,17 @@ func NovoCofre(chave string) (*Cofre, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Cofre{g}, nil
+	return &Cofre{g, resumoComChave(b, "marca")}, nil
 }
+
+func resumoComChave(chave []byte, texto string) []byte {
+	h := hmac.New(sha256.New, chave)
+	h.Write([]byte(texto))
+	return h.Sum(nil)
+}
+
+// Marca resume um texto com chave. Quem lê o banco não consegue testar palpites, ao contrário de um SHA-256 comum.
+func (c *Cofre) Marca(texto string) []byte { return resumoComChave(c.marca, texto) }
 
 // Fechar cifra o texto. O contexto amarra o valor ao lugar onde é usado.
 func (c *Cofre) Fechar(texto, contexto string) []byte {

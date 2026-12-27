@@ -172,6 +172,7 @@ type Config struct {
 	Segredo     string // segredo do aplicativo no simulador
 	Agora       time.Time
 	Localizacao *time.Location
+	SemSSO      bool // empresa sem login corporativo: todos são usuários locais, e a configuração fica pronta para testar e ativar
 }
 
 var errComDados = errors.New("o banco já tem pessoas; a demonstração só entra em banco vazio")
@@ -235,11 +236,18 @@ func (s *semente) acesso() error {
 		}
 	}
 	for i, p := range pessoas {
-		if err := s.novo(i+1, `INSERT INTO pessoas (nome, email, entra_id, area_id, admissao) VALUES ($1,$2,$3,$4,$5)`, p.nome, p.email+"@exemplo.test", oid(i), p.area, s.dia(p.casa)); err != nil {
+		entra := new(oid(i))
+		if s.SemSSO {
+			entra = nil
+		}
+		if err := s.novo(i+1, `INSERT INTO pessoas (nome, email, entra_id, area_id, admissao) VALUES ($1,$2,$3,$4,$5)`, p.nome, p.email+"@exemplo.test", entra, p.area, s.dia(p.casa)); err != nil {
 			return err
 		}
-		if p.perfil == "" {
-			continue
+		perfis := []string{"colaboradores"}
+		if p.perfil != "" {
+			perfis = append(perfis, p.perfil)
+		} else if !s.SemSSO {
+			continue // o perfil de colaboração vem do diretório, no primeiro login ou na sincronização
 		}
 		c, err := s.id(`INSERT INTO contas (pessoa_id) VALUES ($1) RETURNING id`, i+1)
 		if err != nil {
@@ -248,7 +256,7 @@ func (s *semente) acesso() error {
 		if i == 0 && c != 1 { // a conta 1, da Ana, assina os registros da demonstração
 			return errIDs
 		}
-		if err := s.exec(`INSERT INTO conta_grupos VALUES ($1,'colaboradores'), ($1,$2)`, c, p.perfil); err != nil {
+		if err := s.exec(`INSERT INTO conta_grupos SELECT $1, unnest($2::text[])`, c, perfis); err != nil {
 			return err
 		}
 	}
@@ -264,8 +272,12 @@ func (s *semente) acesso() error {
 	if err := s.exec(`INSERT INTO conta_grupos VALUES ($1,'emergencia')`, root); err != nil {
 		return err
 	}
-	cfg, err := s.id(`INSERT INTO sso_config (estado, locatario, cliente, segredo, vence, testada_em, ativada_em, conta_id) VALUES ('ativa',$1,$2,$3,$4,$5,$5,$6) RETURNING id`,
-		Locatario, Cliente, s.Cofre.Fechar(s.Segredo, "sso:"+Cliente), s.dia(-180), s.Agora, root)
+	estado, quando := "ativa", &s.Agora
+	if s.SemSSO {
+		estado, quando = "rascunho", nil
+	}
+	cfg, err := s.id(`INSERT INTO sso_config (estado, locatario, cliente, segredo, vence, testada_em, ativada_em, conta_id) VALUES ($7,$1,$2,$3,$4,$5,$5,$6) RETURNING id`,
+		Locatario, Cliente, s.Cofre.Fechar(s.Segredo, "sso:"+Cliente), s.dia(-180), quando, root, estado)
 	if err != nil {
 		return err
 	}

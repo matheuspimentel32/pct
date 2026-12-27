@@ -135,7 +135,8 @@ func (s *Servidor) sincronizar(ctx context.Context, conta *int64) (r resultadoSi
 		if err := travarDiretorio(ctx, tx); err != nil {
 			return err
 		}
-		ativos, err := valor[int](ctx, tx, `SELECT count(*) FROM pessoas WHERE situacao='ativo'`)
+		// a proteção contra sumiço em massa só conta quem já veio do diretório: um usuário local pode nunca ter existido lá
+		ativos, err := valor[int](ctx, tx, `SELECT count(*) FROM pessoas WHERE situacao='ativo' AND entra_id IS NOT NULL`)
 		if err != nil {
 			return err
 		}
@@ -153,12 +154,18 @@ func (s *Servidor) sincronizar(ctx context.Context, conta *int64) (r resultadoSi
 				return err
 			}
 		}
-		t, err := tx.Exec(ctx, `UPDATE pessoas SET situacao='nao_encontrado' WHERE situacao='ativo' AND id <> ALL($1)`, vistas)
+		sumiram, err := lista[struct{ DoDiretorio bool }](ctx, tx, `UPDATE pessoas SET situacao='nao_encontrado' WHERE situacao='ativo' AND id <> ALL($1) RETURNING entra_id IS NOT NULL AS do_diretorio`, vistas)
 		if err != nil {
 			return err
 		}
-		r.Sumidas = int(t.RowsAffected())
-		if r.Sumidas*2 > ativos {
+		r.Sumidas = len(sumiram)
+		conhecidas := 0
+		for _, x := range sumiram {
+			if x.DoDiretorio {
+				conhecidas++
+			}
+		}
+		if conhecidas*2 > ativos {
 			return errSumiria
 		}
 		if _, err := tx.Exec(ctx, `DELETE FROM conta_grupos WHERE conta_id IN (SELECT id FROM contas WHERE pessoa_id <> ALL($1))`, vistas); err != nil {

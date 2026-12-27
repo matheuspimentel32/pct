@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"sort"
 	"strings"
@@ -286,7 +287,11 @@ func (p *Pedido) telaSSO() error {
 	for _, g := range gruposDoEntra {
 		grupos = append(grupos, campo{g, f.Grupos[g], g != "visualizador"})
 	}
-	return p.mostrar("sso", p.T("sso.titulo"), map[string]any{"Ativa": ativa, "Rascunho": rascunho, "F": f, "Versao": versao, "Grupos": grupos, "Retorno": p.s.retornoSSO(),
+	locais, err := contarUsuarios(p.ctx, p.s.Banco)
+	if err != nil {
+		return err
+	}
+	return p.mostrar("sso", p.T("sso.titulo"), map[string]any{"Locais": locais, "Ativa": ativa, "Rascunho": rascunho, "F": f, "Versao": versao, "Grupos": grupos, "Retorno": p.s.retornoSSO(),
 		"TemSegredo": f.ID != 0, "Vencendo": ativa != nil && ativa.Vence.Before(p.Hoje.AddDate(0, 0, 30))})
 }
 
@@ -468,13 +473,23 @@ func (p *Pedido) ativarSSO() error {
 		if err != nil {
 			return err
 		}
+		n, err := contarUsuarios(p.ctx, tx)
+		if err != nil {
+			return err
+		}
+		if n > 0 && !p.confirmou() {
+			return recusar("sso.nao_confirmou")
+		}
 		if _, err := tx.Exec(p.ctx, `UPDATE sso_config SET estado='substituida', segredo='' WHERE estado='ativa'`); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(p.ctx, `UPDATE sso_config SET estado='ativa', ativada_em=$2, conta_id=$3 WHERE id=$1`, id, p.Agora, p.conta.ID); err != nil {
 			return err
 		}
-		return p.auditar(tx, "sso.ativar", alvo("sso", id), "ok")
+		if n, err = desativarUsuarios(p.ctx, tx); err != nil {
+			return err
+		}
+		return p.auditar(tx, "sso.ativar", alvo("sso", id), "ok", fmt.Sprintf("usuários com senha desativados: %d", n))
 	})
 	if err != nil {
 		return voltaPara(err, "/gestao/sso")
@@ -494,5 +509,9 @@ func (p *Pedido) telaPerfis() error {
 	if err != nil {
 		return err
 	}
-	return p.mostrar("perfis", p.T("perfis.titulo"), l)
+	ativo, err := p.ssoAtivo(p.s.Banco)
+	if err != nil {
+		return err
+	}
+	return p.mostrar("perfis", p.T("perfis.titulo"), map[string]any{"Perfis": l, "SSO": ativo})
 }

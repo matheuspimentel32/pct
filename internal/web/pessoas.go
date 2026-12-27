@@ -1,6 +1,7 @@
 package web
 
 import (
+	"context"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -49,7 +50,11 @@ func (p *Pedido) telaPessoas() error {
 	if len(ultima) > 0 {
 		u = ultima[0]
 	}
-	return p.mostrar("pessoas", p.T("pessoas.titulo"), map[string]any{"Linhas": l, "Areas": areas, "Busca": busca, "Area": area, "Situacao": sit, "Ultima": u})
+	ativo, err := p.ssoAtivo(p.s.Banco)
+	if err != nil {
+		return err
+	}
+	return p.mostrar("pessoas", p.T("pessoas.titulo"), map[string]any{"SSO": ativo, "Linhas": l, "Areas": areas, "Busca": busca, "Area": area, "Situacao": sit, "Ultima": u})
 }
 
 // Pessoa é a ficha de um colaborador.
@@ -58,6 +63,7 @@ type Pessoa struct {
 	Nome        string
 	Email       string
 	Area        *string
+	AreaID      *int64
 	Admissao    *time.Time
 	Situacao    string
 	Ranking     string
@@ -65,15 +71,19 @@ type Pessoa struct {
 	Participa   bool
 	Grupos      []string
 	UltimoLogin *time.Time
+	SenhaEstado string // nenhuma, provisoria ou definida
 }
 
 // sqlParticipa deixa de fora quem saiu: marcado como desligado ou não encontrado no Entra. Os pontos continuam guardados.
 const sqlParticipa = `(p.situacao = 'ativo' AND CASE p.ranking WHEN 'fora' THEN false WHEN 'dentro' THEN true ELSE NOT coalesce(a.fora_ranking, false) END)`
 
-func (p *Pedido) pessoa(id int64) (Pessoa, error) {
-	return um[Pessoa](p.ctx, p.s.Banco, `SELECT p.id, p.nome, p.email, a.nome AS area, p.admissao, p.situacao, p.ranking, p.versao, `+sqlParticipa+` AS participa,
+func (p *Pedido) pessoa(id int64) (Pessoa, error) { return lerPessoa(p.ctx, p.s.Banco, id) }
+
+func lerPessoa(ctx context.Context, c Consultor, id int64) (Pessoa, error) {
+	return um[Pessoa](ctx, c, `SELECT p.id, p.nome, p.email, a.nome AS area, p.area_id, p.admissao, p.situacao, p.ranking, p.versao, `+sqlParticipa+` AS participa,
 		array(SELECT cg.grupo FROM contas c JOIN conta_grupos cg ON cg.conta_id=c.id JOIN grupos g ON g.codigo=cg.grupo WHERE c.pessoa_id=p.id ORDER BY g.ordem) AS grupos,
-		(SELECT ultimo_acesso FROM contas c WHERE c.pessoa_id=p.id) AS ultimo_login
+		(SELECT ultimo_acesso FROM contas c WHERE c.pessoa_id=p.id) AS ultimo_login,
+		coalesce((SELECT senha_estado FROM contas c WHERE c.pessoa_id=p.id), 'nenhuma') AS senha_estado
 		FROM pessoas p LEFT JOIN areas a ON a.id=p.area_id WHERE p.id=$1`, id)
 }
 
@@ -86,7 +96,15 @@ func (p *Pedido) telaPessoa() error {
 	if err != nil {
 		return err
 	}
-	return p.mostrar("pessoa", p.T("pessoa.titulo"), map[string]any{"P": x, "Propria": id == p.conta.PessoaID})
+	ativo, err := p.ssoAtivo(p.s.Banco)
+	if err != nil {
+		return err
+	}
+	areas, err := p.areas()
+	if err != nil {
+		return err
+	}
+	return p.mostrar("pessoa", p.T("pessoa.titulo"), map[string]any{"P": x, "Propria": id == p.conta.PessoaID, "SSO": ativo, "Areas": areas, "AreaID": deref(x.AreaID), "Perfis": gruposDoEntra})
 }
 
 // outraPessoa barra a ação do administrador sobre a própria ficha.
@@ -126,13 +144,28 @@ func (p *Pedido) salvarPessoa() error {
 	if err != nil {
 		return err
 	}
+	local := p.form.Has("email") // a tela só mostra nome, e-mail e departamento quando eles são mantidos aqui
+	var d dadosUsuario
+	if local {
+		if d, err = p.lerUsuario(); err != nil {
+			return err
+		}
+	}
 	return p.seguido(p.tx(func(tx pgx.Tx) error {
+		if local {
+			if err := p.exigirLocal(tx); err != nil {
+				return err
+			}
+		}
 		antes, err := um[struct {
+			Nome     string
+			Email    string
+			AreaID   *int64
 			Admissao *time.Time
 			Situacao string
 			Ranking  string
 			Versao   int
-		}](p.ctx, tx, `SELECT admissao, situacao, ranking, versao FROM pessoas WHERE id=$1 FOR UPDATE`, id)
+		}](p.ctx, tx, `SELECT nome, email, area_id, admissao, situacao, ranking, versao FROM pessoas WHERE id=$1 FOR UPDATE`, id)
 		if err != nil {
 			return err
 		}
@@ -148,6 +181,14 @@ func (p *Pedido) salvarPessoa() error {
 			}
 		}
 		var m mudancas
+		if local {
+			if _, err := tx.Exec(p.ctx, `UPDATE pessoas SET nome=$2, email=$3, area_id=$4 WHERE id=$1`, id, d.nome, d.email, d.area); err != nil {
+				return erroUsuario(err)
+			}
+			m.campo("nome", antes.Nome, d.nome)
+			m.longo("e-mail", antes.Email != d.email)
+			m.campo("departamento", antes.AreaID, d.area)
+		}
 		m.campo("admissão", antes.Admissao, adm)
 		m.campo("situação", antes.Situacao, sit)
 		m.campo("ranking", antes.Ranking, rk)

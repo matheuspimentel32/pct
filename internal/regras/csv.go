@@ -225,7 +225,10 @@ type Presenca struct {
 	Segundos int    `json:"s"`
 }
 
-var emailOK = regexp.MustCompile(`^[^\s@<>"]+@[^\s@<>"]+$`)
+var emailOK = regexp.MustCompile(`^[^\s@<>",;]+@[^\s@<>",;]+$`)
+
+// EmailValido confere só o formato e o tamanho.
+func EmailValido(e string) bool { return len(e) <= 254 && emailOK.MatchString(e) }
 
 // PresencasTeams soma as entradas de cada pessoa.
 func PresencasTeams(b []byte) ([]Presenca, error) {

@@ -11,9 +11,14 @@
 {{if $.D.Propria}}<p class="nota">{{$.T "pessoa.propria"}}</p>{{end}}
 <div class="dobras">
 {{if not $.D.Propria}}<details><summary>{{$.T "pessoa.dados"}}</summary><form method="post">{{template "csrf" $}}<input type="hidden" name="versao" value="{{.Versao}}">
+{{if not $.D.SSO}}<label>{{$.T "geral.nome_campo"}}<input name="nome" maxlength="200" value="{{.Nome}}" required></label>
+<label>{{$.T "pessoa.email"}}<input name="email" type="email" maxlength="254" value="{{.Email}}" required spellcheck="false" autocapitalize="none"></label>
+<label>{{$.T "geral.departamento"}}<select name="area"><option value="">{{$.T "geral.selecione"}}</option>{{range $.D.Areas}}{{$sel := eq .ID $.D.AreaID}}{{if or .Ativa $sel}}<option value="{{.ID}}"{{if $sel}} selected{{end}}>{{.Nome}}</option>{{end}}{{end}}</select></label>{{end}}
 <label>{{$.T "pessoa.admissao"}}<input type="date" name="admissao" value="{{$.ISO .Admissao}}"></label>
-<label>{{$.T "geral.situacao"}}<select name="situacao">{{range $.Lista "ativo" "nao_encontrado" "desligado"}}<option value="{{.}}"{{if eq . $.D.P.Situacao}} selected{{end}}>{{$.T (print "situacao." .)}}</option>{{end}}</select></label>
+<label>{{$.T "geral.situacao"}}<select name="situacao">{{range $.Lista "ativo" "nao_encontrado" "desligado"}}{{if or $.D.SSO (ne . "nao_encontrado") (eq . $.D.P.Situacao)}}<option value="{{.}}"{{if eq . $.D.P.Situacao}} selected{{end}}>{{$.T (print "situacao." .)}}</option>{{end}}{{end}}</select></label>
 <label>{{$.T "geral.ranking"}}<select name="ranking">{{range $.Lista "area" "fora" "dentro"}}<option value="{{.}}"{{if eq . $.D.P.Ranking}} selected{{end}}>{{$.T (print "pessoa.ranking_" .)}}</option>{{end}}</select></label>
-<p class="nota">{{$.T "pessoa.prevalece"}}</p><button>{{$.T "geral.salvar"}}</button></form></details>{{end}}
-<details><summary>{{$.T "pessoa.acesso"}}</summary>{{if .Grupos}}<ul>{{range .Grupos}}<li>{{$.T (print "perfil." .)}}</li>{{end}}</ul>{{else}}<p>{{$.T "pessoa.sem_grupo"}}</p>{{end}}<p class="nota">{{$.T "pessoa.grupos_entra"}} {{$.T "pessoa.ultimo_acesso" ($.Hora .UltimoLogin)}}</p></details>
+{{if $.D.SSO}}<p class="nota">{{$.T "pessoa.prevalece"}}</p>{{else}}<p class="nota">{{$.T "usuario.desligar"}}</p>{{end}}<button>{{$.T "geral.salvar"}}</button></form></details>{{end}}
+<details><summary>{{$.T "pessoa.acesso"}}</summary>{{if .Grupos}}<ul>{{range .Grupos}}<li>{{$.T (print "perfil." .)}}</li>{{end}}</ul>{{else}}<p>{{if $.D.SSO}}{{$.T "pessoa.sem_grupo"}}{{else}}{{$.T "usuario.sem_grupo"}}{{end}}</p>{{end}}<p class="nota">{{if $.D.SSO}}{{$.T "pessoa.grupos_entra"}} {{end}}{{$.T "pessoa.ultimo_acesso" ($.Hora .UltimoLogin)}}</p>
+{{if not (or $.D.SSO $.D.Propria)}}<form method="post" action="/pessoas/{{.ID}}/perfis">{{template "csrf" $}}<fieldset><legend>{{$.T "usuario.perfis"}}</legend>{{range $.D.Perfis}}<label class="caixa"><input type="checkbox" name="perfil" value="{{.}}"{{if $.Contem $.D.P.Grupos .}} checked{{end}}>{{$.T (print "perfil." .)}}</label>{{end}}</fieldset><button>{{$.T "usuario.salvar_perfis"}}</button></form>
+{{if eq .Situacao "ativo"}}<form method="post" action="/pessoas/{{.ID}}/senha">{{template "csrf" $}}<p>{{$.T (print "usuario.senha_" .SenhaEstado)}}</p><p class="nota">{{$.T "usuario.gerar_explica"}}</p><button class="sec">{{$.T "usuario.gerar"}}</button></form>{{end}}{{end}}</details>
 </div>{{end}}{{end}}

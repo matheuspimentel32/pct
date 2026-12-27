@@ -22,6 +22,7 @@ Abra http://localhost:8090, clique em **Entrar com a Microsoft** e escolha uma p
 | Tadeu Sem Acesso | Fora do programa: vê a recusa |
 
 - Conta root: usuário `root`, senha `root`, com troca obrigatória no primeiro acesso. Se perder a nova senha: `scripts/local.sh root`.
+- Empresa sem login corporativo: crie outra cópia com `PCT_LOCAL_SEM_SSO=1` e outras portas (exemplo em `scripts/ataque-web.py`). Os usuários são cadastrados em Colaboradores.
 - E-mails que o sistema "enviou": http://localhost:8091. Eles só saem de segunda a sexta, das 8h às 18h, depois de ativados em Configurações.
 - Desligar: `scripts/local.sh parar`. Apagar tudo e recomeçar: `scripts/local.sh apagar`.
 
@@ -33,7 +34,7 @@ Tudo fica em `.dados/`, fora do Git. O PostgreSQL do projeto usa a porta 55490 e
 | --- | --- |
 | `git config core.hooksPath scripts/git-hooks` | Uma vez por cópia: barra segredo e push na `main` |
 | `scripts/verificar.sh` | Tudo antes do commit: build, lint, testes com banco real, vulnerabilidades e segredos |
-| `scripts/ataque-web.py --banco-fora` | Ataque na ordem do OWASP Top 10. Só roda numa cópia (`PCT_LOCAL_DADOS` e portas próprias), porque deixa registros hostis nos dados |
+| `scripts/ataque-web.py --banco-fora` | Ataque na ordem do OWASP Top 10. Rode com e sem login corporativo. Só roda numa cópia (`PCT_LOCAL_DADOS` e portas próprias), porque deixa registros hostis nos dados |
 | `scripts/local.sh ensaio` | Backup, restauração e comparação |
 
 | Pasta | Conteúdo |

@@ -12,9 +12,10 @@ import (
 // Conta é quem está usando o sistema neste pedido.
 type Conta struct {
 	ID          int64
-	PessoaID    int64 // zero na conta de emergência
+	PessoaID    int64 // zero na conta root
 	Nome        string
 	Rotulo      string // e-mail ou login, mostrado no menu
+	TemSenha    bool   // root e usuários locais; quem entra pela Microsoft não tem
 	TrocarSenha bool
 	Grupos      []string
 	permissoes  map[string]bool
@@ -61,13 +62,14 @@ func (p *Pedido) lerSessao() (*Conta, error) {
 		CriadaEm    time.Time
 		VistaEm     time.Time
 		Minutos     int
+		TemSenha    bool
 		TrocarSenha bool
 		Valida      bool
 		Grupos      []string
 		Permissoes  []string
 	}](ctx, s.Banco, `SELECT c.id, c.pessoa_id, coalesce(p.nome, c.login) AS nome, coalesce(p.email, c.login) AS rotulo, s.csrf,
 		s.criada_em, s.vista_em, (SELECT sessao_minutos FROM configuracao) AS minutos,
-		coalesce(c.senha_estado IN ('inicial','provisoria'), false) AS trocar_senha,
+		c.senha IS NOT NULL AS tem_senha, coalesce(c.senha_estado IN ('inicial','provisoria'), false) AS trocar_senha,
 		(c.pessoa_id IS NULL OR p.situacao = 'ativo') AS valida,
 		array(SELECT g.codigo FROM conta_grupos cg JOIN grupos g ON g.codigo = cg.grupo WHERE cg.conta_id = c.id ORDER BY g.ordem) AS grupos,
 		array(SELECT DISTINCT pp.permissao FROM conta_grupos cg JOIN grupos g ON g.codigo = cg.grupo JOIN papel_permissoes pp ON pp.papel = g.papel WHERE cg.conta_id = c.id) AS permissoes
@@ -99,7 +101,7 @@ func (p *Pedido) lerSessao() (*Conta, error) {
 			return nil, err
 		}
 	}
-	c := &Conta{ID: x.ID, Nome: x.Nome, Rotulo: x.Rotulo, TrocarSenha: x.TrocarSenha, Grupos: x.Grupos, csrf: x.Csrf, sessao: id, permissoes: map[string]bool{}}
+	c := &Conta{ID: x.ID, Nome: x.Nome, Rotulo: x.Rotulo, TemSenha: x.TemSenha, TrocarSenha: x.TrocarSenha, Grupos: x.Grupos, csrf: x.Csrf, sessao: id, permissoes: map[string]bool{}}
 	if x.PessoaID != nil {
 		c.PessoaID = *x.PessoaID
 	}

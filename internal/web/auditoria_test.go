@@ -18,7 +18,7 @@ import (
 
 // Toda ação auditada tem nome nos dicionários, e todo nome corresponde a uma ação.
 func TestAcoesTemNome(t *testing.T) {
-	acao := regexp.MustCompile(`(?:[aA]uditar(?:Como)?\([^"\n]*|eventoAvulso\(|lerReporte\()"([a-z]+(?:\.[a-z]+)?)"`)
+	acao := regexp.MustCompile(`(?:\bacao(?:, ip)? :?= |[aA]uditar(?:Como)?\([^"\n]*|eventoAvulso\(|lerReporte\()"([a-z]+(?:\.[a-z]+)?)"`)
 	usadas := map[string]bool{}
 	fontes, _ := filepath.Glob("*.go")
 	for _, f := range fontes {
@@ -27,6 +27,9 @@ func TestAcoesTemNome(t *testing.T) {
 		}
 		b, _ := os.ReadFile(f)
 		for _, m := range acao.FindAllStringSubmatch(string(b), -1) {
+			if strings.Contains(m[0], " acao, ") { // a ação está na variável, conferida onde ela recebe o valor
+				continue
+			}
 			usadas[m[1]] = true
 			if textos[ptBR]["acao."+m[1]] == "" {
 				t.Errorf("%s: a ação %s não tem nome", f, m[1])
@@ -73,7 +76,7 @@ func TestAuditoriaDizQuemOndeEOQue(t *testing.T) {
 	}
 	// tentativa de entrar: diz que falhou, sem guardar o que foi digitado
 	mandar(a.anonimo(), "/entrar", "login=minha-senha-secreta&senha=outra-secreta").deu(t, 401)
-	ana.ver("/auditoria?acao=login.root").tem(t, "Não identificado", "usuário inexistente", "203.0.113.7")
+	ana.ver("/auditoria?acao=login.local").tem(t, "Não identificado", "usuário inexistente", "203.0.113.7")
 	csrf := ana.csrf
 	for _, x := range []string{"secreta", token, csrf} {
 		if a.conta(`SELECT count(*) FROM auditoria a WHERE a::text LIKE '%'||$1||'%'`, x) != 0 {

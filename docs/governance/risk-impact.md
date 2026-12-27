@@ -36,6 +36,9 @@ As suposições estão numeradas em `docs/spec.md`.
 | Administrador redefine a senha da root e decide sobre si mesmo por ela | Fraude | Baixa | Médio | Aceito pelo dono; redefinição, entrada e decisões na auditoria; alerta no G5 |
 | Senha da root vaza e dá acesso total | OWASP A07 | Baixa | Alto | Limite de tentativas, sessão que expira (30 min parada, configurável), auditoria; cofre e MFA no G5 |
 | Alguém chega antes do dono e define a senha da root | Senha inicial conhecida | Baixa | Alto | Aceito pelo dono; primeiro acesso com o endereço fechado; sem dados antes disso |
+| Senha de usuário local vaza ou é adivinhada (empresa sem SSO) | OWASP A07 | Média | Médio | Senha de 14 caracteres, provisória de 7 dias, limite de tentativas, auditoria; segundo fator no G5 |
+| Administrador gera a senha de outra pessoa e age no lugar dela | Fraude | Baixa | Médio | Auditoria e envio ao SIEM; a senha da pessoa para de funcionar; alerta no G5 |
+| Ativar o SSO com e-mails diferentes separa a pessoa do histórico | Integridade | Média | Médio | Aviso na tela e confirmação; conferir os e-mails antes |
 | SIEM recebe dado pessoal | Privacidade | Média | Médio | Só o necessário (e-mail, IP, ação); sem segredos nem texto livre; TLS conferido |
 | Login mal configurado deixa todos de fora | Operação | Média | Alto | Rascunho, teste e ativação; conta root |
 | Arquivo malicioso enviado | OWASP A05 | Média | Alto | Tipo real conferido, tamanho, download como anexo, CSP |

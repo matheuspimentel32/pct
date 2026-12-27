@@ -42,12 +42,23 @@ Depois de a root ganhar todas as permissões: `scripts/ataque-web.py --banco-for
 - Questionário: a página e a resposta do servidor não dizem qual alternativa é a certa.
 - 26 travas desligadas uma a uma: 25 derrubam algum teste. A que impede lançar ação para si mesmo na tela não derruba, porque o banco também recusa.
 
+## Repetição em 2026-12-27, funcionalidade 13
+
+O script agora roda nos dois modos: **882 ataques com login corporativo e 894 sem ele, nenhum passou**.
+
+- Cadastro: perfil da root, e-mail com quebra de linha, vários e-mails, e-mail de outra pessoa, nome com script. Tudo recusado ou escapado.
+- Senha provisória: só abre a troca de senha, não fica em cache e não aparece no log nem na auditoria.
+- Login: a resposta e o tempo são parecidos para usuário que existe e que não existe; tentar muitos usuários da mesma origem bloqueia a origem.
+- Com login corporativo ativo, cadastro, perfis e senha são recusados, e o e-mail não entra com senha.
+- 19 travas desligadas uma a uma: 18 derrubam algum teste. A que recusa o perfil da root no cadastro é redundante com a lista fixa de perfis.
+
 ## Riscos abertos
 
 - **Conta root:** acesso total só com senha, sem MFA, por decisão do dono. Um administrador pode redefinir essa senha e usá-la para decidir sobre si mesmo; fica na auditoria.
 - **Senha inicial `root`:** quem alcançar o endereço antes do dono define a senha. Até a troca, só a tela de troca funciona. Decisão do dono.
 - **Vídeo:** o sistema confere tempo e posição, não atenção. Alguém pode deixar tocando ou simular os avisos no tempo certo. A declaração assinada compensa.
-- **Limite de login por origem:** pessoas atrás do mesmo endereço dividem o limite da conta root. O login corporativo não é afetado.
+- **Usuários locais:** só senha, sem segundo fator. Quem administra pode gerar a senha provisória de outra pessoa e entrar no lugar dela; fica na auditoria.
+- **Limite de login:** 10 erros por usuário e origem, 50 por origem. Numa empresa sem SSO, pessoas atrás do mesmo endereço dividem os 50. O login corporativo não é afetado.
 - **Resultado de phishing no ranking:** quem conhece os valores pode deduzir algo pelos pontos. Por isso o colaborador vê só as dez primeiras posições.
 
 ## Não testado

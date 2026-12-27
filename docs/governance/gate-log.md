@@ -5,8 +5,8 @@
 Reescrever ao fechar cada funcionalidade. A sessão nova lê esta seção e o plano da funcionalidade; as tabelas abaixo são histórico.
 
 - **Gate:** G0 aprovado; G1 a G4 pré-aprovados pelo dono para esta entrega
-- **Pronto:** funcionalidades 1 a 12. A segunda rodada (8 a 12) aplica o feedback do dono. Pull request 1 a revisar pelo dono
-- **Aberto com o dono:** revisão do pull request e das suposições de `spec.md` (1, 2, 11, 30 e 34 já respondidas; 40 a 50 são da segunda rodada)
+- **Pronto:** funcionalidades 1 a 13. A segunda rodada (8 a 12) aplica o feedback do dono; a 13 cria usuários dentro do PCT, para empresa sem SSO. Pull request 1 a revisar pelo dono
+- **Aberto com o dono:** revisão do pull request e das suposições de `spec.md` (1, 2, 11, 30 e 34 já respondidas; 40 a 50 são da segunda rodada; 51 a 57, dos usuários locais)
 - **Próximo passo:** o dono testa de novo, revisa o pull request e `checklist-g5.md`. Depois do merge, a pré-aprovação dos Gates 1 a 4 termina
 - **Ambiente:** ramo `desenvolvimento`, Go 1.26.12 fixado em `go.mod`; verificação completa em `scripts/verificar.sh`
 
@@ -24,6 +24,7 @@ Uma linha curta por decisão (até uns 300 caracteres; o detalhe fica no plano).
 | 2026-12-27 | G1 | Sincronização de hora em hora; pontos do desligado guardados; administrador decide reporte que registrou por outra pessoa | Aprovado | `spec.md`, suposições 1, 30 e 34 | matheuspimentel32 |
 | 2026-12-27 | G1 a G4 | Segunda rodada: funcionalidades 8 a 12 | **Exceção ao baseline 5 e 6**, como na primeira: aprovação prévia, mesma branch e mesmo pull request. Prazo: até o merge | `spec.md`, `plans/rodada-2.md` | matheuspimentel32 ("a opção A") |
 | 2026-12-27 | G1 | Senha inicial `root`/`root` em toda instalação, com troca obrigatória | **Exceção ao baseline (senha padrão)**. Motivo do dono: antes do primeiro acesso não há dados. Risco: quem alcançar o endereço antes dele define a senha | `plans/rodada-2.md`, `aws.md` | matheuspimentel32 |
+| 2026-12-27 | G1 a G4 | Usuários dentro do PCT enquanto não há SSO ativo, migração 011 | **Exceção ao baseline (acesso só por SSO)**, a pedido do dono. Vale a pré-aprovação da entrega, até o merge. Risco: senha sem segundo fator; quem administra pode gerar a senha de outra pessoa | `spec.md`, `plans/usuarios-locais.md` | matheuspimentel32 (pedido); desenho por delegação, a confirmar |
 
 ## Funcionalidades fechadas
 
@@ -41,3 +42,4 @@ Uma linha curta por decisão (até uns 300 caracteres; o detalhe fica no plano).
 | 2026-12-27 | 10. Treinamentos | Sugestões na busca, coluna Obrigatoriedade, relatório por ano, material em toda a demonstração, alternativas com código cifrado e em ordem variável | Suposição 43 | **Não verificado:** relatório real do Teams |
 | 2026-12-27 | 11. Security Champions | Migrações 009 e 010, ensaiadas com dados; ações e pontos numa tela, planilha de phishing em Excel e CSV, ciclos livres com encerramento automático. Visto pela IA: modelo aberto e salvo no Excel e importado de volta | Suposições 45 a 50 | **Não verificado:** planilha exportada por uma ferramenta real de phishing |
 | 2026-12-27 | 12. Fechamento da segunda rodada | Visto pela IA: 68 testes; 859 ataques numa cópia, nenhum passou; 26 travas desligadas, 25 pegas pelos testes e 1 redundante com o banco; mais de 60 telas em 7 tamanhos e 2 idiomas sem rolagem nem alvo pequeno; lint, vulnerabilidades e segredos sem achado | — | **Não verificado:** SIEM, Entra e Teams reais; celular e TV. **Confirmado pelo dono:** nada ainda desta rodada |
+| 2026-12-27 | 13. Usuários dentro do PCT | Migração 011, com volta que se recusa a deixar alguém sem acesso; cadastro, perfis, senha provisória, ativação do SSO que desativa todos. Visto pela IA: 78 testes; 882 ataques com SSO e 894 sem SSO, nenhum passou; 19 travas desligadas, 18 pegas e 1 redundante; 8 telas em 7 tamanhos e 2 idiomas sem problema | Suposições 51 a 57 | **Não verificado:** ativação com um Entra real. **Confirmado pelo dono:** nada ainda |

@@ -7,6 +7,9 @@
   scripts/ataque-web.py --banco-fora também desliga e religa o PostgreSQL da cópia
   scripts/local.sh apagar            apaga a cópia
 
+Com PCT_LOCAL_SEM_SSO=1 na criação, a cópia não tem login corporativo e o ataque usa os usuários locais. Rode nos dois modos.
+Ele faz o primeiro acesso da root da cópia: rode numa cópia recém-criada.
+
 Só biblioteca padrão. Sai com 1 se algum ataque passar.
 """
 import concurrent.futures as cf, glob, html, http.client, io, os, re, socket, subprocess, sys, time, urllib.parse as up, zipfile
@@ -16,6 +19,7 @@ DADOS, PORTA, PORTA_SIM = os.environ.get("PCT_LOCAL_DADOS", ""), int(os.environ.
 ORIGEM = f"http://localhost:{PORTA}"
 VAZOU = re.compile(r"SQLSTATE|pgx|panic|goroutine|\.go:\d+|/home/|syntax error|ERROR:|stack trace", re.I)
 falhas, feitos = [], 0
+SENHA = "Uma frase de ataque 13!"  # só existe na cópia
 
 
 def conferir(risco, nome, ok, detalhe=""):
@@ -62,7 +66,43 @@ def biscoito(r, nome="pct"):
     return ""
 
 
+def sem_sso():
+    return open(DADOS + "/semeado").read().strip() == "sem-sso"
+
+
+def com_senha(usuario, senha):
+    return biscoito(pedir("POST", "/entrar", "", {"login": usuario, "senha": senha}))
+
+
+def primeiro_acesso(usuario, senha):
+    c = com_senha(usuario, senha)
+    if c:
+        pedir("POST", "/senha", c, {"csrf": csrf(c, "/senha"), "atual": senha, "nova": SENHA, "repetir": SENHA})
+    return c
+
+
+_root = []
+
+
+def root():
+    if not _root:
+        _root.append(com_senha("root", SENHA) or primeiro_acesso("root", "root"))
+    return _root[0]
+
+
+def provisoria(r):
+    m = re.search(r'id="provisoria" readonly value="([^"]+)"', r.corpo)
+    return m[1] if m else ""
+
+
+def email(n):
+    return re.search(r"[\w.]+@exemplo\.test", pedir("GET", f"/pessoas/{n}", root()).corpo)[0]
+
+
 def entrar(n):
+    if sem_sso():
+        s = provisoria(pedir("POST", f"/pessoas/{n}/senha", root(), {"csrf": csrf(root(), "/senha")}))
+        return primeiro_acesso(email(n), s)
     a = pedir("GET", "/sso/entrar?volta=/")
     ida = up.urlsplit(a.cab["Location"])
     b = pedir("GET", ida.path + "?" + ida.query + f"&pessoa=10000000-0000-4000-8000-{n:012d}", porta=ida.port)
@@ -138,6 +178,9 @@ def a02():
 
 
 def a04(ck):
+    if sem_sso():
+        conferir("A04", "login corporativo desligado", (r := pedir("GET", "/sso/entrar?volta=/")).st == 409, r.st)
+        return
     s = pedir("GET", "/sso/entrar?volta=/")
     for x in s.cookies:
         conferir("A04", "cookie do login", "HttpOnly" in x and "SameSite=Lax" in x, x)
@@ -219,9 +262,46 @@ def a07(ck):
     with cf.ThreadPoolExecutor(4) as e:
         st = list(e.map(f, range(14)))
     conferir("A07", "limite de tentativas, sem confiar em X-Forwarded-For", 429 in st, st)
-    a, b = pedir("POST", "/entrar", "", {"login": "root", "senha": "x"}), pedir("POST", "/entrar", "", {"login": "naoexiste", "senha": "x"})
+    def tempo(login):
+        t0 = time.time()
+        return pedir("POST", "/entrar", "", {"login": login, "senha": "x"}), time.time() - t0
+    (a, ta), (b, tb) = tempo("bruno.teste@exemplo.test"), tempo("naoexiste@exemplo.test")
     limpa = lambda r: re.sub(r'name="csrf" value="[^"]*"', "", r.corpo)
     conferir("A07", "não revela se a conta existe", a.st == b.st and limpa(a) == limpa(b), (a.st, b.st))
+    conferir("A07", "nem pelo tempo de resposta", min(ta, tb) > max(ta, tb) / 4, (ta, tb))
+    usuarios_locais(ck)
+    # muitos usuários da mesma origem: a partir de certo ponto, ninguém tenta mais
+    with cf.ThreadPoolExecutor(4) as e:
+        st = list(e.map(lambda i: pedir("POST", "/entrar", "", {"login": f"alvo{i}@exemplo.test", "senha": "x"}).st, range(60)))
+    conferir("A07", "limite por origem", 429 in st, st)
+
+
+def usuarios_locais(ck):
+    """Cadastro, perfis e senhas no PCT: só sem login corporativo, só pela administração e nunca sobre si mesmo."""
+    r0, t = root(), csrf(root(), "/senha")
+    novo = {"csrf": t, "nome": "Novo Ataque", "email": f"ataque{int(time.time())}@exemplo.test", "perfil": "colaboradores"}
+    if not sem_sso():
+        for cam, c in (("/pessoas", novo), ("/pessoas/5/senha", {"csrf": t}), ("/pessoas/5/perfis", {"csrf": t, "perfil": "administrador"})):
+            r = pedir("POST", cam, r0, c)
+            conferir("A07", f"com login corporativo, recusa {cam}", r.st == 303 and not provisoria(r), r.st)
+        conferir("A07", "nada foi cadastrado", "Novo Ataque" not in pedir("GET", "/pessoas?busca=ataque", r0).corpo, "cadastrou")
+        return
+    for nome, muda in {"perfil da root": {"perfil": "emergencia"}, "perfil da root junto": {"perfil": ["colaboradores", "emergencia"]}, "sem perfil": {"perfil": ""}, "e-mail igual ao de outro": {"email": "ANA.exemplo@exemplo.test"}, "e-mail root": {"email": "root"},
+                       "quebra no e-mail": {"email": "a@b.test\r\nBcc: c@d.test"}, "vários e-mails": {"email": "a@b.test,c@d.test"}, "departamento inexistente": {"area": "999999"}}.items():
+        conferir("A07", f"cadastro com {nome}", (r := pedir("POST", "/pessoas", r0, novo | muda)).st == 303 and not provisoria(r), r.st)
+    r = pedir("POST", "/pessoas", r0, novo | {"nome": "<script>alert(7331)</script>"})
+    s = provisoria(r)
+    conferir("A05", "nome com script na tela da senha", s and "<script>alert" not in r.corpo, r.st)
+    conferir("A02", "senha provisória fora do cache", r.cab.get("Cache-Control") == "no-store", r.cab.get("Cache-Control"))
+    c = com_senha(novo["email"], s)
+    for u in ("/", "/treinos", "/reportes", "/pontos"):
+        conferir("A07", f"provisória não abre {u}", (x := pedir("GET", u, c)).st == 303 and x.cab["Location"] == "/senha", x.st)
+    ana, ta = ck["ana"], csrf(ck["ana"], "/pessoas/2")
+    for cam, campos in (("/pessoas/1/senha", {}), ("/pessoas/1/perfis", {"perfil": "colaboradores"})):
+        x = pedir("POST", cam, ana, {"csrf": ta} | campos)
+        conferir("A01", f"sobre si mesmo: {cam}", x.st == 303 and not provisoria(x), x.st)
+    x = pedir("POST", "/gestao/sso/ativar", r0, {"csrf": t, "versao": "1"})
+    conferir("A06", "ativar sem testar nem confirmar", com_senha(novo["email"], s) != "", x.st)
 
 
 def a08(ck):
@@ -266,6 +346,7 @@ def a09(ck):
     log = open(DADOS + "/pct.txt", encoding="utf-8", errors="replace").read()
     conferir("A09", "log sem e-mail, token ou senha", not re.search(r"@exemplo|csrf=|senha=|tentativa numero|pct=|code=", log), "vazou no log")
     conferir("A09", "log sem quebra forjada", all(l.startswith("{") or not l.strip() or "root" in l or "obrigatória" in l for l in log.splitlines()), "linha solta")
+    conferir("A09", "log sem as senhas usadas aqui", SENHA not in log and "frase de ataque" not in tela, "vazou")
     conferir("A09", "nenhum pânico", "pânico" not in log and "panic" not in log, "pânico")
 
 
@@ -291,9 +372,11 @@ def main():
         sys.exit("rode numa cópia, não na demonstração: veja os comandos no começo deste arquivo")
     if pedir("GET", "/saude").st != 200:
         sys.exit("suba antes a cópia: scripts/local.sh")
+    if not root():  # antes da força bruta, que bloqueia a conta por um tempo
+        sys.exit("a root não entrou: rode numa cópia recém-criada")
     ck = {"ana": entrar(1), "elisa": entrar(5), "carla": entrar(3), "fabio": entrar(6)}
     if not all(ck.values()):
-        sys.exit("não foi possível entrar pelo simulador")
+        sys.exit("não foi possível entrar: rode numa cópia recém-criada")
     a01({k: v for k, v in ck.items() if k != "ana"}); a02(); a04(ck); a05(ck); a06(ck); a07(ck); a08(ck); a09(ck); a10(ck, "--banco-fora" in sys.argv)
     print(f"{feitos} ataques, {len(falhas)} passaram")
     print("\n".join(falhas))

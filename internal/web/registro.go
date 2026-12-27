@@ -97,7 +97,7 @@ func gravidade(acao, resultado string) int {
 	switch {
 	case strings.HasPrefix(acao, "root."), acao == "login.root" && resultado == "ok":
 		return 9
-	case acao == "sso.ativar", acao == "siem.salvar", acao == "senha.trocar", acao == "sessao.salvar":
+	case acao == "sso.ativar", acao == "siem.salvar", strings.HasPrefix(acao, "senha."), strings.HasPrefix(acao, "usuario."), acao == "sessao.salvar":
 		return 8
 	case acao == "acesso.csrf":
 		return 7

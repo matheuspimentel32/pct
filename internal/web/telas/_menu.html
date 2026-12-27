@@ -13,6 +13,6 @@
 {{if .Menu.Grupos}}<a href="/gestao"{{if .Ativo "/gestao"}} aria-current="page"{{end}}>{{.T "gestao.titulo"}}</a>{{end}}
 {{end}}
 <p>{{.Conta.Rotulo}}</p>
-{{if not .Conta.PessoaID}}<a href="/senha"{{if .Ativo "/senha"}} aria-current="page"{{end}}>{{.T "senha.titulo"}}</a>{{end}}
+{{if .Conta.TemSenha}}<a href="/senha"{{if .Ativo "/senha"}} aria-current="page"{{end}}>{{.T "senha.titulo"}}</a>{{end}}
 <form method="post" action="/sair">{{template "csrf" .}}<button class="link">{{.T "menu.sair"}}</button></form>
 </nav>{{end}}

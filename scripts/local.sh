@@ -7,10 +7,13 @@
 #   scripts/local.sh root        gera uma senha provisória para a conta root, se você perdeu a sua
 #   scripts/local.sh ensaio      faz backup, restaura em outro banco e compara
 #   scripts/local.sh apagar      desliga e apaga os dados locais
+#
+# PCT_LOCAL_SEM_SSO=1, na primeira vez, cria a demonstração de uma empresa sem login corporativo.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 D="${PCT_LOCAL_DADOS:-$PWD/.dados}"
 PORTA="${PCT_LOCAL_PORTA:-8090}"; PORTA_SIM="${PCT_LOCAL_PORTA_SIM:-8091}"; PORTA_PG="${PCT_LOCAL_PORTA_PG:-55490}"
+NOME="${PCT_LOCAL_NOME:-localhost}" # o cookie vale por nome, não por porta: duas cópias em uso ao mesmo tempo precisam de nomes diferentes
 bin=$(ls -d /usr/lib/postgresql/*/bin 2>/dev/null | sort -V | tail -1 || true)
 [ -x "$bin/initdb" ] || { echo "PostgreSQL não encontrado (falta o initdb)" >&2; exit 1; }
 umask 077
@@ -94,20 +97,22 @@ subir() {
   else criar_banco; fi
   # shellcheck disable=SC1091
   . "$D/local.env"
-  export PCT_ENDERECO="127.0.0.1:$PORTA" PCT_URL="http://localhost:$PORTA" PCT_SIMULADOR_ENDERECO="127.0.0.1:$PORTA_SIM" PCT_ENTRA_URL="http://localhost:$PORTA_SIM" PCT_GRAPH_URL="http://localhost:$PORTA_SIM"
+  export PCT_ENDERECO="127.0.0.1:$PORTA" PCT_URL="http://$NOME:$PORTA" PCT_SIMULADOR_ENDERECO="127.0.0.1:$PORTA_SIM" PCT_ENTRA_URL="http://localhost:$PORTA_SIM" PCT_GRAPH_URL="http://localhost:$PORTA_SIM"
   "$D/bin/pct" migrar
-  [ -f "$D/semeado" ] || { "$D/bin/simulador" semear; touch "$D/semeado"; echo "dados fictícios gravados"; }
+  [ -f "$D/semeado" ] || { PCT_SIMULADOR_SEM_SSO="${PCT_LOCAL_SEM_SSO:-}" "$D/bin/simulador" semear; echo "${PCT_LOCAL_SEM_SSO:+sem-sso}" > "$D/semeado"; echo "dados fictícios gravados"; }
   # cada programa recebe só o que usa
   env -u PCT_MIGRAR_DB_URL -u PCT_DB_URL -u PCT_CHAVE setsid "$D/bin/simulador" servir >"$D/simulador.txt" 2>&1 < /dev/null & echo $! > "$D/simulador.pid"
   esperar "$PORTA_SIM/"
   env -u PCT_MIGRAR_DB_URL -u PCT_SIMULADOR_SEGREDO setsid "$D/bin/pct" servir >"$D/pct.txt" 2>&1 < /dev/null & echo $! > "$D/pct.pid"
   esperar "$PORTA/saude"
   curl -fsS -o /dev/null "http://127.0.0.1:$PORTA/saude" || { echo "não subiu:" >&2; tail -5 "$D/pct.txt" >&2; exit 1; }
+  local como="Entrar com o login corporativo e escolher uma pessoa fictícia:
+    Ana Exemplo (administradora), Fábio Simulado (conteúdo), Carla Modelo (visualizadora), Elisa Fictícia (colaboradora)"
+  [ "$(cat "$D/semeado")" != sem-sso ] || como="Sem login corporativo: entre com a root e gere a senha provisória de cada pessoa em Colaboradores"
   cat <<C
 
-PCT no ar: http://localhost:$PORTA
-  Entrar com o login corporativo e escolher uma pessoa fictícia:
-    Ana Exemplo (administradora), Fábio Simulado (conteúdo), Carla Modelo (visualizadora), Elisa Fictícia (colaboradora)
+PCT no ar: http://$NOME:$PORTA
+  $como
   E-mails enviados pelo sistema: http://localhost:$PORTA_SIM
   Conta root: usuário root e senha root, com troca obrigatória no primeiro acesso
   Perdeu a senha da root: scripts/local.sh root     Desligar: scripts/local.sh parar
@@ -148,5 +153,5 @@ apagar)
   [ -d "$D/pg" ] || { echo "nada a apagar"; exit 0; }
   read -rp "Apagar os dados locais em $D? Digite apagar: " r; [ "$r" = apagar ] || { echo "nada foi apagado"; exit 1; }
   parar; rm -rf "$D/pg" "$D/tls" "$D/bin" "$D/arquivos" "$D/local.env" "$D/pgpass" "$D/semeado" "$D/pct.txt" "$D/simulador.txt"; echo "apagado" ;;
-*) sed -n '2,10p' "$0" >&2; exit 2 ;;
+*) sed -n '2,12p' "$0" >&2; exit 2 ;;
 esac

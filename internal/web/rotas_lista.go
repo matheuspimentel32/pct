@@ -5,7 +5,7 @@ func Rotas() []Rota {
 	return []Rota{
 		// Acesso
 		{Metodo: "GET", Caminho: "/entrar", Perm: publica, fn: (*Pedido).telaEntrar},
-		{Metodo: "POST", Caminho: "/entrar", Perm: publica, fn: (*Pedido).entrarRoot},
+		{Metodo: "POST", Caminho: "/entrar", Perm: publica, fn: (*Pedido).entrarComSenha},
 		{Metodo: "POST", Caminho: "/idioma", Perm: publica, fn: (*Pedido).trocarIdioma},
 		{Metodo: "POST", Caminho: "/sair", Perm: logada, fn: (*Pedido).sair},
 		{Metodo: "GET", Caminho: "/senha", Perm: logada, fn: (*Pedido).telaSenha},
@@ -23,7 +23,11 @@ func Rotas() []Rota {
 		{Metodo: "GET", Caminho: "/gestao/perfis", Perm: "acesso.gerir", fn: (*Pedido).telaPerfis},
 		// Pessoas
 		{Metodo: "GET", Caminho: "/pessoas", Perm: "pessoas.gerir", fn: (*Pedido).telaPessoas},
+		{Metodo: "GET", Caminho: "/pessoas/nova", Perm: "acesso.gerir", fn: (*Pedido).telaUsuarioNovo},
+		{Metodo: "POST", Caminho: "/pessoas", Perm: "acesso.gerir", fn: (*Pedido).criarUsuario},
 		{Metodo: "GET", Caminho: "/pessoas/{id}", Perm: "pessoas.gerir", fn: (*Pedido).telaPessoa},
+		{Metodo: "POST", Caminho: "/pessoas/{id}/senha", Perm: "acesso.gerir", fn: (*Pedido).redefinirSenha},
+		{Metodo: "POST", Caminho: "/pessoas/{id}/perfis", Perm: "acesso.gerir", fn: (*Pedido).salvarPerfis},
 		{Metodo: "POST", Caminho: "/pessoas/{id}", Perm: "pessoas.gerir", fn: (*Pedido).salvarPessoa},
 		{Metodo: "POST", Caminho: "/sincronizar", Perm: "pessoas.gerir", fn: (*Pedido).sincronizarAgora},
 		{Metodo: "GET", Caminho: "/areas", Perm: "pessoas.gerir", fn: (*Pedido).telaAreas},

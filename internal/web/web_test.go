@@ -50,9 +50,13 @@ func (a *ambiente) em(data string) {
 	a.agora = d
 }
 
+func urlsDeTeste() (app, migrar string) {
+	return os.Getenv("PCT_TESTE_DB_URL"), os.Getenv("PCT_TESTE_MIGRAR_DB_URL")
+}
+
 func novoAmbiente(t *testing.T) *ambiente {
 	t.Helper()
-	app, mig := os.Getenv("PCT_TESTE_DB_URL"), os.Getenv("PCT_TESTE_MIGRAR_DB_URL")
+	app, mig := urlsDeTeste()
 	if app == "" || mig == "" {
 		t.Skip("sem banco de teste: rode scripts/verificar.sh")
 	}
@@ -63,10 +67,12 @@ func novoAmbiente(t *testing.T) *ambiente {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// apaga os pontos e ciclos do teste anterior, porque duas migrações se recusam a voltar com eles
+	// apaga pontos, ciclos e senhas de pessoas do teste anterior, porque três migrações se recusam a voltar com eles
 	if _, err := dono.Exec(ctx, `DO $$ BEGIN IF to_regclass('pct.lancamentos') IS NOT NULL THEN
 		ALTER TABLE lancamentos DISABLE TRIGGER USER; ALTER TABLE contestacoes DISABLE TRIGGER USER; UPDATE contestacoes SET lancamento_id=NULL; DELETE FROM lancamentos; END IF;
-		IF to_regclass('pct.ciclos') IS NOT NULL THEN ALTER TABLE ciclo_ranking DISABLE TRIGGER USER; ALTER TABLE ciclos DISABLE TRIGGER USER; DELETE FROM ciclo_ranking; DELETE FROM ciclos; END IF; END $$`); err != nil {
+		IF to_regclass('pct.ciclos') IS NOT NULL THEN ALTER TABLE ciclo_ranking DISABLE TRIGGER USER; ALTER TABLE ciclos DISABLE TRIGGER USER; DELETE FROM ciclo_ranking; DELETE FROM ciclos; END IF;
+		IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='pct' AND table_name='contas' AND column_name='provisoria_ate') THEN
+		UPDATE contas SET senha=NULL, senha_estado=NULL, provisoria_ate=NULL WHERE pessoa_id IS NOT NULL; END IF; END $$`); err != nil {
 		t.Fatal(err)
 	}
 	// volta tudo e refaz: cada teste começa com o banco vazio

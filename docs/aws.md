@@ -64,7 +64,7 @@ Um binário só, sem dependência do sistema: `CGO_ENABLED=0 go build -trimpath 
 2. `pct migrar` com `pct_migrator`.
 3. `pct servir`, com o balanceador aberto só para o seu IP. A conta inicial é `root`, senha `root`.
 4. Entrar na mesma hora e trocar a senha, que é a única coisa permitida nesse momento. Guardar a nova no cofre.
-5. Configurar o SSO, testar e ativar. Só então abrir o endereço para a rede da empresa.
+5. Configurar o SSO, testar e ativar. Só então abrir o endereço para a rede da empresa. **Empresa sem SSO:** pule esta etapa e cadastre os usuários em **Colaboradores, Novo usuário**. Nesse modo o PCT não envia e-mail, e o acesso é só com senha: prefira deixá-lo na rede interna.
 6. Ligar o envio ao SIEM em **Configurações, Envio ao SIEM**, e criar no SIEM o alerta para a ação `login.root`.
 
 ## SIEM
@@ -86,4 +86,4 @@ Ensaiada localmente com `scripts/local.sh ensaio`: restaura em outro banco e com
 
 1. Restaurar o banco no RDS e a pasta de arquivos do mesmo momento ou de um posterior.
 2. Apontar `PCT_DB_URL` para o banco restaurado.
-3. `pct encerrar-sessoes` e `pct root`, porque sessões e senha do backup não podem voltar a valer.
+3. `pct encerrar-sessoes` e `pct root`, porque sessões e senha do backup não podem voltar a valer. Se o backup for de quando ainda não havia SSO, os usuários locais voltam com as senhas daquele dia: ative o SSO de novo, ou gere novas provisórias.

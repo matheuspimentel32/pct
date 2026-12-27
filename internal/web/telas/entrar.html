@@ -1,9 +1,10 @@
 {{define "conteudo"}}<h1>{{.T "entrar.titulo"}}</h1>
 {{with .D.Falha}}<p class="falha" role="alert">{{.}}</p>{{end}}
 <form method="post" action="/entrar" class="cartao entrar">
-<label>{{.T "entrar.usuario"}}<input name="login" autocomplete="username" maxlength="60" required spellcheck="false" autocapitalize="none"></label>
+<label>{{if .D.Local}}{{.T "entrar.usuario_email"}}{{else}}{{.T "entrar.usuario"}}{{end}}<input name="login" autocomplete="username" maxlength="254" required spellcheck="false" autocapitalize="none"></label>
 <label>{{.T "entrar.senha"}}<input name="senha" type="password" autocomplete="current-password" maxlength="128" required></label>
 <button>{{.T "entrar.botao"}}</button>
 {{if .D.SSO}}<p class="ou"><span>{{.T "entrar.ou"}}</span></p>
 <a class="botao microsoft" href="/sso/entrar{{with .D.Volta}}?volta={{.}}{{end}}"><img src="/estatico/microsoft.svg" alt="" width="21" height="21">{{.T "entrar.microsoft"}}</a>{{end}}</form>
+{{if .D.Local}}<p class="nota">{{.T "entrar.esqueceu"}}</p>{{end}}
 {{if and .D.SSO .D.Simulado}}<p class="nota">{{.T "entrar.simulado"}}</p>{{end}}{{end}}

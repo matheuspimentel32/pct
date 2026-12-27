@@ -51,6 +51,12 @@ Data: 2026-12-27. Dono: matheuspimentel32.
 | Phishing | "Todas essas situações serão parametrizadas", inclusive clicou e reportou. Excel com nome, e-mail, departamento, localização, gestor, recebeu, clicou, submeteu dados e reportou |
 | Aprovação | A: gates 1 a 4 pré-aprovados também nesta rodada, na mesma branch e no mesmo pull request |
 
+## Usuários dentro do PCT (2026-12-27)
+
+Pedido do dono, sem alteração:
+
+> Eu quero um outro ajuste. Eu sei que eu falei que a aplicação seria por SSO, mas eu quero a possibilidade de cadastro de usuários dentro da própria ferramenta. E quando habilitar o SSO, esses usuários seriam desativados, né? Eles não funcionariam mais. Mas eu quero que para uma empresa que não tem SSO, que não tem essa configuração ativa, quero que seja criado usuários dentro do próprio sistema, tá? E quando ativar o SSO, esses usuários não vão mais funcionar.
+
 ## Escopo
 
 Quatro perfis, cada um somando ao anterior o que lhe cabe:
@@ -140,3 +146,10 @@ Quatro perfis, cada um somando ao anterior o que lhe cabe:
 48. **Reduzir os dias de ranking preliminar** pode fechar na hora um ciclo que já passou do novo prazo.
 49. **Ciclo:** até cerca de três anos. Não pode ser criado já vencido, e ciclo definitivo não muda.
 50. **Voltar as migrações 009 e 010** é recusado quando há dados que a versão anterior não saberia guardar.
+51. **Usuário local entra com o e-mail** e uma senha com a mesma regra da root (14 caracteres, com maiúsculas, minúsculas, números e especiais). Só a administração e a root cadastram, definem perfis e geram senha. Não há cadastro pela própria pessoa.
+52. **Senha provisória:** gerada pelo sistema, aparece uma única vez na tela de quem cadastrou, vale 7 dias e só serve para definir a senha. Não vai por e-mail, porque sem o login corporativo o PCT não envia e-mail.
+53. **Esqueceu a senha:** a administração gera outra provisória. A senha antiga deixa de valer e as sessões são encerradas.
+54. **Ativar o login corporativo** apaga as senhas, os perfis e as sessões de todos os usuários locais, depois de digitar "confirmar". Só a root continua com senha. Não há botão para voltar atrás.
+55. **Mesma pessoa, mesmo e-mail:** quem entrar pela Microsoft com o mesmo e-mail continua com o cadastro, os treinamentos e os pontos. Quem não estiver no Entra fica como "não encontrado", com o histórico guardado. E-mail diferente vira cadastro novo.
+56. **Limite de tentativas:** 10 erros por usuário e origem e 50 por origem, em 15 minutos. Assim ninguém bloqueia outra pessoa de outro endereço de propósito.
+57. **Administração e senha dos outros:** quem administra pode gerar a senha provisória de outra pessoa e entrar no lugar dela. Fica na auditoria, e a pessoa percebe, porque a senha dela para de funcionar.

@@ -1,5 +1,5 @@
 {{define "conteudo"}}{{template "voltar-gestao" .}}
 <h1>{{.T "perfis.titulo"}}</h1>
-<p>{{.T "perfis.explica"}}</p><div class="cartoes">{{range .D}}<section class="cartao"><h2>{{$.T (print "perfil." .Codigo)}}</h2><p>{{$.T (print "perfil." .Codigo "_explica")}}</p>
-<dl><dt>{{$.T "perfis.id"}}</dt><dd>{{with .EntraID}}{{.}}{{else}}{{$.T "sso.nao_configurado"}}{{end}}</dd></dl><dl><dt>{{$.T "perfis.pessoas"}}</dt><dd>{{.Pessoas}}</dd></dl></section>{{end}}</div>
-<p><a class="botao sec" href="/gestao/sso">{{.T "perfis.alterar"}}</a></p>{{end}}
+<p>{{if .D.SSO}}{{.T "perfis.explica"}}{{else}}{{.T "usuario.perfis_explica"}}{{end}}</p><div class="cartoes">{{range .D.Perfis}}<section class="cartao"><h2>{{$.T (print "perfil." .Codigo)}}</h2><p>{{$.T (print "perfil." .Codigo "_explica")}}</p>
+{{if $.D.SSO}}<dl><dt>{{$.T "perfis.id"}}</dt><dd>{{with .EntraID}}{{.}}{{else}}{{$.T "sso.nao_configurado"}}{{end}}</dd></dl>{{end}}<dl><dt>{{$.T "perfis.pessoas"}}</dt><dd>{{.Pessoas}}</dd></dl></section>{{end}}</div>
+{{if .D.SSO}}<p><a class="botao sec" href="/gestao/sso">{{.T "perfis.alterar"}}</a></p>{{end}}{{end}}

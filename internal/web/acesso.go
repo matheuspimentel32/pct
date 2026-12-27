@@ -3,6 +3,7 @@ package web
 import (
 	"context"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -13,7 +14,8 @@ import (
 
 const (
 	loginRoot      = "root"
-	limiteFalhas   = 10
+	limiteFalhas   = 10 // por usuário e origem
+	limiteOrigem   = 50 // por origem, para quem tenta vários usuários
 	janelaDeFalhas = 15 * time.Minute
 )
 
@@ -37,57 +39,106 @@ func (p *Pedido) mostrarEntrar(status int, chave string, args ...any) error {
 	if v := caminhoLocal(p.q("volta")); v != "/" {
 		volta = v
 	}
-	return p.mostrarCom(status, "entrar", p.T("entrar.titulo"), map[string]any{"Falha": msg, "SSO": sso, "Simulado": p.s.Simulado, "Volta": volta})
-}
-
-// entrarRoot é o login com usuário e senha. O limite é por origem, para ninguém travar a conta de propósito.
-func (p *Pedido) entrarRoot() error {
-	origem := seguranca.Resumo("origem:" + p.s.ipOrigem(p.r))
-	n, err := valor[int](p.ctx, p.s.Banco, `SELECT count(*) FROM falhas_login WHERE origem=$1 AND quando > $2`, origem, p.Agora.Add(-janelaDeFalhas))
+	ativo, err := p.ssoAtivo(p.s.Banco)
 	if err != nil {
 		return err
 	}
-	if n >= limiteFalhas {
-		if err := p.auditar(p.s.Banco, "login.root", "", "negado", "limite de tentativas"); err != nil {
+	return p.mostrarCom(status, "entrar", p.T("entrar.titulo"), map[string]any{"Falha": msg, "SSO": sso, "Local": !ativo, "Simulado": p.s.Simulado, "Volta": volta})
+}
+
+// quem é a conta encontrada pelo usuário digitado: a root pelo nome, as pessoas pelo e-mail.
+type quem struct {
+	ID            int64
+	PessoaID      *int64
+	Senha         string
+	SenhaEstado   string
+	ProvisoriaAte *time.Time
+}
+
+// procurarConta só acha usuário local ativo, e só enquanto não há login corporativo ativo.
+func (p *Pedido) procurarConta(login string) (quem, error) {
+	x, err := um[quem](p.ctx, p.s.Banco, `SELECT c.id, c.pessoa_id, c.senha, c.senha_estado, c.provisoria_ate FROM contas c LEFT JOIN pessoas p ON p.id=c.pessoa_id
+		WHERE c.senha IS NOT NULL AND (c.login=$1 OR (p.email=lower($1) AND p.situacao='ativo' AND NOT `+sqlSSOAtivo+`))`, login)
+	if err == errNaoExiste {
+		err = nil
+	}
+	return x, err
+}
+
+// excedeu conta as falhas recentes. O limite é por usuário e origem, para ninguém travar a conta de outra pessoa de propósito.
+func (p *Pedido) excedeu(par, origem []byte) (bool, error) {
+	return valor[bool](p.ctx, p.s.Banco, `SELECT count(*) FILTER (WHERE origem=$1) >= $4 OR count(*) FILTER (WHERE origem=$2) >= $5 FROM falhas_login WHERE origem IN ($1,$2) AND quando > $3`,
+		par, origem, p.Agora.Add(-janelaDeFalhas), limiteFalhas, limiteOrigem)
+}
+
+// entrarComSenha é o login com usuário e senha: a root sempre, e as pessoas enquanto não há login corporativo ativo.
+func (p *Pedido) entrarComSenha() error {
+	login, err := p.texto("login", 254, false)
+	if err != nil {
+		login = ""
+	}
+	acao, ip := "login.local", p.s.ipOrigem(p.r)
+	if login == loginRoot {
+		acao = "login.root"
+	}
+	par, origem := p.s.Cofre.Marca("login:"+ip+"|"+strings.ToLower(login)), p.s.Cofre.Marca("login:"+ip)
+	if muitas, err := p.excedeu(par, origem); err != nil {
+		return err
+	} else if muitas {
+		if err := p.auditar(p.s.Banco, acao, "", "negado", "limite de tentativas"); err != nil {
 			return err
 		}
 		return p.mostrarEntrar(http.StatusTooManyRequests, "entrar.muitas", int(janelaDeFalhas.Minutes()))
 	}
-	var id int64
-	var resumo, estado string
-	err = p.s.Banco.QueryRow(p.ctx, `SELECT id, senha, senha_estado FROM contas WHERE login=$1`, p.form.Get("login")).Scan(&id, &resumo, &estado)
-	if err != nil && err != pgx.ErrNoRows {
+	x, err := p.procurarConta(login)
+	if err != nil {
 		return err
 	}
-	if !seguranca.ConferirSenha(resumo, p.form.Get("senha")) {
-		err := p.tx(func(tx pgx.Tx) error {
-			if _, err := tx.Exec(p.ctx, `DELETE FROM falhas_login WHERE quando < $1`, p.Agora.Add(-24*time.Hour)); err != nil {
-				return err
-			}
-			if _, err := tx.Exec(p.ctx, `INSERT INTO falhas_login (origem, quando) VALUES ($1,$2)`, origem, p.Agora); err != nil {
-				return err
-			}
-			// o texto digitado não é gravado: muita gente digita a senha no lugar do usuário
-			if id == 0 {
-				return p.auditar(tx, "login.root", "", "falha", "usuário inexistente")
-			}
-			return p.auditar(tx, "login.root", alvo("conta", id), "falha", "senha incorreta")
-		})
-		if err != nil {
+	if !seguranca.ConferirSenha(x.Senha, p.form.Get("senha")) {
+		if err := p.registrarFalha(acao, x.ID, par, origem); err != nil {
 			return err
 		}
 		return p.mostrarEntrar(http.StatusUnauthorized, "entrar.errado")
 	}
-	err = p.tx(func(tx pgx.Tx) error {
-		if err := p.auditarComo(tx, &id, "login.root", alvo("conta", id), "ok", "senha "+estado); err != nil {
+	if x.ProvisoriaAte != nil && p.Agora.After(*x.ProvisoriaAte) {
+		if err := p.auditarComo(p.s.Banco, &x.ID, acao, alvo("conta", x.ID), "negado", "senha provisória vencida"); err != nil {
 			return err
 		}
-		return p.abrirSessao(tx, id, 0)
+		return p.mostrarEntrar(http.StatusForbidden, "entrar.provisoria_vencida")
+	}
+	err = p.tx(func(tx pgx.Tx) error {
+		// a senha pode ter sido trocada ou apagada enquanto era conferida: nesse caso, não abre sessão
+		if _, err := valor[int64](p.ctx, tx, `SELECT id FROM contas WHERE id=$1 AND senha=$2 FOR UPDATE`, x.ID, x.Senha); err != nil {
+			return err
+		}
+		if err := p.auditarComo(tx, &x.ID, acao, alvo("conta", x.ID), "ok", "senha "+x.SenhaEstado); err != nil {
+			return err
+		}
+		return p.abrirSessao(tx, x.ID, 0)
 	})
+	if err == errNaoExiste {
+		return p.mostrarEntrar(http.StatusUnauthorized, "entrar.errado")
+	}
 	if err != nil {
 		return err
 	}
 	return p.ir("/", "")
+}
+
+func (p *Pedido) registrarFalha(acao string, conta int64, par, origem []byte) error {
+	return p.tx(func(tx pgx.Tx) error {
+		if _, err := tx.Exec(p.ctx, `DELETE FROM falhas_login WHERE quando < $1`, p.Agora.Add(-24*time.Hour)); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(p.ctx, `INSERT INTO falhas_login (origem, quando) VALUES ($1,$3),($2,$3)`, par, origem, p.Agora); err != nil {
+			return err
+		}
+		// o texto digitado não é gravado: muita gente digita a senha no lugar do usuário
+		if conta == 0 {
+			return p.auditar(tx, acao, "", "falha", "usuário inexistente")
+		}
+		return p.auditar(tx, acao, alvo("conta", conta), "falha", "senha incorreta")
+	})
 }
 
 func (p *Pedido) trocarIdioma() error {
@@ -111,14 +162,14 @@ func (p *Pedido) sair() error {
 }
 
 func (p *Pedido) telaSenha() error {
-	if p.conta.PessoaID != 0 {
+	if !p.conta.TemSenha {
 		return errNaoExiste
 	}
 	return p.mostrar("senha", p.T("senha.titulo"), map[string]any{"Obrigatoria": p.conta.TrocarSenha, "Minimo": seguranca.SenhaMinima})
 }
 
 func (p *Pedido) trocarSenha() error {
-	if p.conta.PessoaID != 0 {
+	if !p.conta.TemSenha {
 		return errNaoExiste
 	}
 	nova := p.form.Get("nova")
@@ -143,8 +194,13 @@ func (p *Pedido) trocarSenha() error {
 		return err
 	}
 	err = p.tx(func(tx pgx.Tx) error {
-		if _, err := tx.Exec(p.ctx, `UPDATE contas SET senha=$2, senha_estado='definida' WHERE id=$1`, p.conta.ID, h); err != nil {
+		// só troca se a senha conferida ainda valer: a ativação do login corporativo a apaga
+		t, err := tx.Exec(p.ctx, `UPDATE contas SET senha=$2, senha_estado='definida', provisoria_ate=NULL WHERE id=$1 AND senha=$3`, p.conta.ID, h, resumo)
+		if err != nil {
 			return err
+		}
+		if t.RowsAffected() == 0 {
+			return recusar("senha.atual_errada")
 		}
 		if _, err := tx.Exec(p.ctx, `DELETE FROM sessoes WHERE conta_id=$1 AND id<>$2`, p.conta.ID, p.conta.sessao); err != nil {
 			return err
@@ -154,7 +210,11 @@ func (p *Pedido) trocarSenha() error {
 	if err != nil {
 		return err
 	}
-	return p.ir("/gestao", "senha.trocada")
+	para := "/"
+	if p.conta.PessoaID == 0 {
+		para = "/gestao"
+	}
+	return p.ir(para, "senha.trocada")
 }
 
 // senhaInicial é a senha de fábrica da conta root, por decisão do dono do projeto (docs/governance/gate-log.md).
