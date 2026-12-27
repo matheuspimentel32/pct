@@ -148,7 +148,7 @@ func (p *Pedido) gravarReporte(rec *recebido) (id int64, err error) {
 			pessoa, porConta, tipo, outro, dia, desc, anexo, p.Agora); err != nil {
 			return err
 		}
-		return p.auditar(tx, "reporte.criar", alvo("reporte", id), "ok")
+		return p.auditar(tx, "reporte.criar", fmt.Sprintf("reporte:%d pessoa:%d", id, pessoa), "ok")
 	})
 	return id, err
 }
@@ -163,7 +163,7 @@ func (p *Pedido) lerReporte(acao string) (Reporte, error) {
 	if err != nil || r.PessoaID == p.conta.PessoaID {
 		return r, err
 	}
-	return r, p.auditar(p.s.Banco, acao, alvo("reporte", id), "ok")
+	return r, p.auditar(p.s.Banco, acao, fmt.Sprintf("reporte:%d pessoa:%d", id, r.PessoaID), "ok")
 }
 
 func (p *Pedido) telaReporte() error {
@@ -239,7 +239,10 @@ func (p *Pedido) decidirReporte() error {
 			if _, err := tx.Exec(p.ctx, `UPDATE reportes SET estado=$2, tipo_id=$3, resposta=$4, decidido_por=$5, decidido_em=$6, versao=versao+1 WHERE id=$1`, id, estado, tipo, resp, p.conta.ID, p.Agora); err != nil {
 				return err
 			}
-			if err := p.auditar(tx, "reporte.decidir", fmt.Sprintf("reporte:%d %s>%s tipo:%d", id, r.Estado, estado, tipo), "ok"); err != nil {
+			var m mudancas
+			m.campo("situação", r.Estado, estado)
+			m.campo("tipo", r.TipoID, tipo)
+			if err := p.auditar(tx, "reporte.decidir", fmt.Sprintf("reporte:%d pessoa:%d tipo:%d", id, r.PessoaID, tipo), "ok", m.texto()); err != nil {
 				return err
 			}
 			if estado == "validado" && r.Estado == "validado" && tipo == r.TipoID {

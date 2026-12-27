@@ -12,8 +12,8 @@ func Rotas() []Rota {
 		{Metodo: "POST", Caminho: "/senha", Perm: logada, fn: (*Pedido).trocarSenha},
 		{Metodo: "GET", Caminho: "/{$}", Perm: logada, fn: (*Pedido).inicio},
 		{Metodo: "GET", Caminho: "/gestao", Perm: logada, fn: (*Pedido).telaGestao},
-		{Metodo: "GET", Caminho: "/gestao/emergencia", Perm: "acesso.gerir", fn: (*Pedido).telaEmergencia},
-		{Metodo: "POST", Caminho: "/gestao/emergencia/redefinir", Perm: "acesso.gerir", fn: (*Pedido).redefinirRoot},
+		{Metodo: "GET", Caminho: "/gestao/sessao", Perm: "acesso.gerir", fn: (*Pedido).telaSessao},
+		{Metodo: "POST", Caminho: "/gestao/sessao", Perm: "acesso.gerir", fn: (*Pedido).salvarSessao},
 		{Metodo: "GET", Caminho: "/sso/entrar", Perm: publica, fn: (*Pedido).ssoEntrar},
 		{Metodo: "GET", Caminho: "/sso/retorno", Perm: publica, fn: (*Pedido).ssoRetorno},
 		{Metodo: "GET", Caminho: "/gestao/sso", Perm: "acesso.gerir", fn: (*Pedido).telaSSO},
@@ -108,6 +108,9 @@ func Rotas() []Rota {
 		{Metodo: "POST", Caminho: "/gestao/aparencia", Perm: "sistema.gerir", fn: (*Pedido).salvarAparencia, envio: true},
 		{Metodo: "POST", Caminho: "/gestao/aparencia/remover", Perm: "sistema.gerir", fn: (*Pedido).removerLogo},
 		{Metodo: "GET", Caminho: "/marca/logo", Perm: publica, fn: (*Pedido).verLogo},
+		{Metodo: "GET", Caminho: "/gestao/siem", Perm: "sistema.gerir", fn: (*Pedido).telaSIEM},
+		{Metodo: "POST", Caminho: "/gestao/siem", Perm: "sistema.gerir", fn: (*Pedido).salvarSIEM},
+		{Metodo: "POST", Caminho: "/gestao/siem/testar", Perm: "sistema.gerir", fn: (*Pedido).testarSIEM},
 		{Metodo: "GET", Caminho: "/auditoria", Perm: "auditoria.ver", fn: (*Pedido).telaAuditoria},
 	}
 }

@@ -3,6 +3,7 @@ package web
 import (
 	"context"
 	"errors"
+	"fmt"
 	"sort"
 	"strings"
 	"time"
@@ -96,7 +97,7 @@ func (s *Servidor) sincronizar(ctx context.Context, conta *int64) (r resultadoSi
 			res = "recusada"
 		}
 		_, e1 := s.Banco.Exec(ctx, `INSERT INTO sincronizacoes (quando, resultado, encontradas, sumidas, conta_id) VALUES ($1,$2,$3,$4,$5)`, s.Agora(), res, r.Encontradas, r.Sumidas, conta)
-		if e2 := auditar(ctx, s.Banco, conta, "diretorio.sincronizar", "", "falha"); e1 != nil || e2 != nil {
+		if e2 := auditar(ctx, s.Banco, conta, "diretorio.sincronizar", "", "falha", res); e1 != nil || e2 != nil {
 			s.Log.Error("registro da sincronização", "erro", errors.Join(e1, e2))
 		}
 	}()
@@ -167,7 +168,7 @@ func (s *Servidor) sincronizar(ctx context.Context, conta *int64) (r resultadoSi
 			s.Agora(), r.Encontradas, r.Criadas, r.Sumidas, conta); err != nil {
 			return err
 		}
-		return auditar(ctx, tx, conta, "diretorio.sincronizar", "", "ok")
+		return auditar(ctx, tx, conta, "diretorio.sincronizar", "", "ok", fmt.Sprintf("encontrados: %d; novos: %d; não encontrados: %d", r.Encontradas, r.Criadas, r.Sumidas))
 	})
 	return r, err
 }

@@ -2,7 +2,7 @@
 //
 //	pct migrar [versão]   aplica as migrações (usa PCT_MIGRAR_DB_URL)
 //	pct servir            atende as páginas (usa PCT_DB_URL)
-//	pct root              gera uma senha provisória para a conta de emergência
+//	pct root              gera uma senha provisória para a conta root, se a senha foi perdida
 //	pct encerrar-sessoes  encerra todas as sessões, por exemplo depois de restaurar um backup
 package main
 
@@ -61,7 +61,7 @@ func rodar(ctx context.Context, args []string) error {
 		return comBanco(ctx, func(b *pgxpool.Pool) error {
 			senha, err := web.TrocarRoot(ctx, b)
 			if err == nil {
-				mostrarSenha("Senha provisória", senha)
+				mostrarSenha(senha)
 			}
 			return err
 		})
@@ -106,8 +106,8 @@ func comBanco(ctx context.Context, f func(*pgxpool.Pool) error) error {
 }
 
 // mostrarSenha escreve só no terminal, nunca no log.
-func mostrarSenha(rotulo, senha string) {
-	fmt.Printf("\n%s da conta root (aparece só agora): %s\nA troca é obrigatória no primeiro acesso.\n\n", rotulo, senha)
+func mostrarSenha(senha string) {
+	fmt.Printf("\nSenha provisória da conta root (aparece só agora): %s\nA troca é obrigatória no primeiro acesso.\n\n", senha)
 }
 
 func opcoes() (web.Opcoes, error) {
@@ -154,12 +154,12 @@ func servir(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
-		senha, err := web.CriarRoot(ctx, b)
+		criou, err := web.CriarRoot(ctx, b)
 		if err != nil {
 			return fmt.Errorf("preparar a conta root (as migrações foram aplicadas?): %w", err)
 		}
-		if senha != "" {
-			mostrarSenha("Senha inicial", senha)
+		if criou {
+			fmt.Print("\nConta root criada. Entre com usuário root e senha root: a troca é obrigatória no primeiro acesso.\n\n")
 		}
 		h := &http.Server{
 			Addr: ou("PCT_ENDERECO", "127.0.0.1:8090"), Handler: s,

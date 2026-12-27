@@ -52,19 +52,19 @@ func (p *Pedido) salvarRegras() error {
 			if _, err := tx.Exec(p.ctx, `UPDATE configuracao SET `+c.coluna+`=$1`, v); err != nil {
 				return err
 			}
-			mudou = append(mudou, fmt.Sprintf("%s:%d>%d", c.Campo, c.Valor, v))
+			mudou = append(mudou, fmt.Sprintf("%s: %d > %d", c.Campo, c.Valor, v))
 		}
 		if prazo != r.PrazoContestar {
-			mudou = append(mudou, fmt.Sprintf("prazo:%d>%d", r.PrazoContestar, prazo))
+			mudou = append(mudou, fmt.Sprintf("prazo: %d > %d", r.PrazoContestar, prazo))
 		}
 		completo := p.marcado("completo")
 		if completo != r.RankingCompleto {
-			mudou = append(mudou, fmt.Sprintf("completo:%t>%t", r.RankingCompleto, completo))
+			mudou = append(mudou, fmt.Sprintf("completo: %t > %t", r.RankingCompleto, completo))
 		}
 		if _, err := tx.Exec(p.ctx, `UPDATE configuracao SET prazo_contestar=$1, ranking_completo=$2`, prazo, completo); err != nil {
 			return err
 		}
-		return p.auditar(tx, "regras.salvar", strings.Join(mudou, " "), "ok")
+		return p.auditar(tx, "regras.salvar", "", "ok", strings.Join(mudou, "; "))
 	}), "/gestao/regras", "geral.salvo")
 }
 
@@ -155,7 +155,7 @@ func (p *Pedido) salvarTipo() error {
 			if teto != nil {
 				t = fmt.Sprint(*teto)
 			}
-			return p.auditar(tx, "tipo.salvar", fmt.Sprintf("tipo:%d pontos:%d teto:%s", id, pontos, t), "ok")
+			return p.auditar(tx, "tipo.salvar", alvo("tipo", id), "ok", fmt.Sprintf("pontos: %d; teto: %s", pontos, t))
 		})
 	}()
 	return p.seguido(voltaPara(err, volta), "/gestao/categorias", "geral.salvo")

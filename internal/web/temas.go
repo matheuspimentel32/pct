@@ -127,7 +127,10 @@ func (p *Pedido) salvarTema() error {
 				return recusar("tema.niveis")
 			}
 		}
-		var err error
+		antes, err := um[Tema](p.ctx, tx, `SELECT id, nome, nome_en, pai_id, ativo FROM temas WHERE id=$1 FOR UPDATE`, id)
+		if err != nil && err != errNaoExiste {
+			return err
+		}
 		if id == 0 {
 			err = tx.QueryRow(p.ctx, `INSERT INTO temas (nome, nome_en, pai_id, ativo) VALUES ($1,$2,$3,$4) RETURNING id`, nome, en, pai, p.marcado("ativo")).Scan(&id)
 		} else {
@@ -142,7 +145,12 @@ func (p *Pedido) salvarTema() error {
 		if err != nil {
 			return err
 		}
-		return p.auditar(tx, "tema.salvar", alvo("tema", id), "ok")
+		var m mudancas
+		m.campo("nome", antes.Nome, nome)
+		m.campo("nome em inglês", antes.NomeEn, en)
+		m.campo("categoria principal", antes.PaiID, pai)
+		m.campo("ativa", antes.Ativo, p.marcado("ativo"))
+		return p.auditar(tx, "tema.salvar", alvo("tema", id), "ok", m.texto())
 	})
 	return p.seguido(voltaPara(err, volta), "/gestao/temas", "geral.salvo")
 }
@@ -180,17 +188,14 @@ func (p *Pedido) excluirTema() error {
 				return err
 			}
 		}
-		t, err := tx.Exec(p.ctx, `DELETE FROM temas WHERE id=$1`, id)
+		nome, err := valor[string](p.ctx, tx, `DELETE FROM temas WHERE id=$1 RETURNING nome`, id)
 		if codigoSQL(err) == "23503" {
 			return recusar("tema.em_uso")
 		}
 		if err != nil {
 			return err
 		}
-		if t.RowsAffected() == 0 {
-			return errNaoExiste
-		}
-		return p.auditar(tx, "tema.excluir", alvo("tema", id), "ok")
+		return p.auditar(tx, "tema.excluir", alvo("tema", id), "ok", "nome: "+nome)
 	})
 	return p.seguido(voltaPara(err, volta), "/gestao/temas", "geral.excluido")
 }
@@ -218,6 +223,6 @@ func (p *Pedido) salvarDeclaracao() error {
 		if _, err := tx.Exec(p.ctx, `UPDATE configuracao SET declaracao=$1, declaracao_en=$2`, pt, en); err != nil {
 			return err
 		}
-		return p.auditar(tx, "declaracao.salvar", "", "ok")
+		return p.auditar(tx, "declaracao.salvar", "", "ok", "texto alterado")
 	}), "/gestao/declaracao", "geral.salvo")
 }

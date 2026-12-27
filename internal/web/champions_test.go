@@ -216,7 +216,7 @@ func TestPhishing(t *testing.T) {
 	// mudar a regra não mexe no passado
 	ana.seguir("/gestao/regras", "treino", "10", "questionario", "10", "reportou", "99", "ignorou", "5", "clicou", "-5", "informou", "-10", "prazo", "15").tem(t, "Alterações salvas")
 	a.espera(4, "15/1", "regra nova")
-	if s := a.txt(`SELECT alvo FROM auditoria WHERE acao='regras.salvar'`); s != "reportou:15>99 clicou:0>-5 informou:0>-10" {
+	if s := a.txt(`SELECT detalhe FROM auditoria WHERE acao='regras.salvar'`); s != "reportou: 15 > 99; clicou: 0 > -5; informou: 0 > -10" {
 		t.Error("auditoria das regras:", s)
 	}
 }

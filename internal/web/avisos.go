@@ -3,7 +3,6 @@ package web
 import (
 	"bytes"
 	"context"
-	"fmt"
 	"net/mail"
 	"slices"
 	"strings"
@@ -113,10 +112,20 @@ func (p *Pedido) salvarAvisos() error {
 		return recusar("avisos.falta_remetente")
 	}
 	return p.seguido(p.tx(func(tx pgx.Tx) error {
+		c, err := um[configAvisos](p.ctx, tx, sqlConfigAvisos+` FOR UPDATE`)
+		if err != nil {
+			return err
+		}
 		if _, err := tx.Exec(p.ctx, `UPDATE configuracao SET avisos_ativos=$1, avisos_remetente=$2, avisos_prazo=$3, avisos_idioma=$4, janela_renovacao=$5`, ativo, rem, prazo, idioma, val); err != nil {
 			return err
 		}
-		return p.auditar(tx, "avisos.salvar", fmt.Sprintf("ativo:%t validade:%d prazo:%d", ativo, val, prazo), "ok")
+		var m mudancas
+		m.campo("ativo", c.AvisosAtivos, ativo)
+		m.campo("remetente", c.AvisosRemetente, rem)
+		m.campo("dias antes da validade", c.JanelaRenovacao, val)
+		m.campo("dias antes do prazo", c.AvisosPrazo, prazo)
+		m.campo("idioma", c.AvisosIdioma, idioma)
+		return p.auditar(tx, "avisos.salvar", "", "ok", m.texto())
 	}), "/gestao/avisos", "geral.salvo")
 }
 

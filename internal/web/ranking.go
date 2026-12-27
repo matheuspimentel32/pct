@@ -146,6 +146,6 @@ func (p *Pedido) encerrarSemestre() error {
 				return err
 			}
 		}
-		return p.auditar(tx, "semestre.encerrar", fmt.Sprintf("semestre:%d-%d", ano, sem), "ok")
+		return p.auditar(tx, "semestre.encerrar", "", "ok", fmt.Sprintf("%d-%d", ano, sem))
 	}), "/gestao/semestres", "semestres.encerrado_ok")
 }

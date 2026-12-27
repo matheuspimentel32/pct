@@ -167,7 +167,7 @@ func (p *Pedido) decidirContestacao() error {
 			if _, err := tx.Exec(p.ctx, `UPDATE contestacoes SET estado=$2, resposta=$3, decidida_por=$4, decidida_em=$5 WHERE id=$1`, id, decisao, resp, p.conta.ID, p.Agora); err != nil {
 				return err
 			}
-			if err := p.auditar(tx, "contestacao.decidir", fmt.Sprintf("contestacao:%d %s", id, decisao), "ok"); err != nil {
+			if err := p.auditar(tx, "contestacao.decidir", fmt.Sprintf("contestacao:%d pessoa:%d", id, c.PessoaID), "ok", "decisão: "+decisao); err != nil {
 				return err
 			}
 			if decisao == "recusada" {

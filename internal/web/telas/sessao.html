@@ -1,0 +1,4 @@
+{{define "conteudo"}}{{template "voltar-gestao" .}}
+<h1>{{.T "sessao.titulo"}}</h1>
+<form method="post" class="cartao estreito">{{template "csrf" .}}<label>{{.T "sessao.minutos"}}<input type="number" name="minutos" min="5" max="120" value="{{.D.Minutos}}" required></label>
+<p class="nota">{{.T "sessao.explica" .D.Horas}}</p><button>{{.T "geral.salvar"}}</button></form>{{end}}

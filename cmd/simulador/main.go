@@ -53,10 +53,6 @@ func semear(ctx context.Context, segredo string) error {
 	if err != nil {
 		return err
 	}
-	senha := os.Getenv("PCT_SIMULADOR_ROOT")
-	if seguranca.SenhaFraca(senha) {
-		return errors.New("defina PCT_SIMULADOR_ROOT com uma senha forte")
-	}
 	fuso, err := time.LoadLocation("America/Sao_Paulo")
 	if err != nil {
 		return err
@@ -66,7 +62,7 @@ func semear(ctx context.Context, segredo string) error {
 		return err
 	}
 	defer b.Close()
-	return demo.Semear(ctx, b, demo.Config{Cofre: cofre, Arquivos: os.Getenv("PCT_ARQUIVOS"), Segredo: segredo, SenhaRoot: senha, Agora: time.Now(), Localizacao: fuso})
+	return demo.Semear(ctx, b, demo.Config{Cofre: cofre, Arquivos: os.Getenv("PCT_ARQUIVOS"), Segredo: segredo, Agora: time.Now(), Localizacao: fuso})
 }
 
 // soLocal recusa qualquer endereço que outra máquina alcance: o simulador deixa entrar como qualquer pessoa.

@@ -58,12 +58,13 @@ var gruposGestao = []GrupoMenu{
 	{"acesso", []ItemMenu{
 		{"/gestao/sso", "sso", "acesso.gerir"},
 		{"/gestao/perfis", "perfis", "acesso.gerir"},
-		{"/gestao/emergencia", "emergencia", "acesso.gerir"},
+		{"/gestao/sessao", "sessao", "acesso.gerir"},
 	}},
 	{"sistema", []ItemMenu{
 		{"/gestao/avisos", "avisos", "sistema.gerir"},
 		{"/gestao/aparencia", "aparencia", "sistema.gerir"},
 		{"/auditoria", "auditoria", "auditoria.ver"},
+		{"/gestao/siem", "siem", "sistema.gerir"},
 	}},
 }
 

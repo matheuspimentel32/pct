@@ -42,7 +42,7 @@ func TestDemonstracao(t *testing.T) {
 	defer b.Close()
 	cofre, _ := seguranca.NovoCofre(base64.StdEncoding.EncodeToString(make([]byte, 32)))
 	pasta, fuso := t.TempDir(), time.FixedZone("Brasília", -3*3600)
-	c := Config{Cofre: cofre, Arquivos: pasta, Segredo: "segredo-da-demonstracao", SenhaRoot: "uma senha de teste 42", Agora: time.Now(), Localizacao: fuso}
+	c := Config{Cofre: cofre, Arquivos: pasta, Segredo: "segredo-da-demonstracao", Agora: time.Now(), Localizacao: fuso}
 	if err := Semear(ctx, b, c); err != nil {
 		t.Fatal(err)
 	}
@@ -98,8 +98,19 @@ func TestDemonstracao(t *testing.T) {
 	entrarRoot := func() (*http.Client, int) {
 		pote, _ := cookiejar.New(nil)
 		cli := &http.Client{Jar: pote, Timeout: 20 * time.Second}
-		r, err := cli.PostForm(base+"/entrar", url.Values{"login": {"root"}, "senha": {c.SenhaRoot}})
+		r, err := cli.PostForm(base+"/entrar", url.Values{"login": {"root"}, "senha": {"root"}})
 		if err != nil {
+			t.Error(err)
+			return cli, 0
+		}
+		tela, _ := io.ReadAll(r.Body)
+		_ = r.Body.Close()
+		csrf := regexp.MustCompile(`name="csrf" value="([^"]+)"`).FindSubmatch(tela)
+		if r.Request.URL.Path != "/senha" || csrf == nil {
+			t.Error("o primeiro acesso da root deveria pedir a troca de senha, foi para", r.Request.URL.Path)
+			return cli, 0
+		}
+		if r, err = cli.PostForm(base+"/senha", url.Values{"csrf": {string(csrf[1])}, "atual": {"root"}, "nova": {"Uma senha de teste 42!"}, "repetir": {"Uma senha de teste 42!"}}); err != nil {
 			t.Error(err)
 			return cli, 0
 		}

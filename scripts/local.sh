@@ -4,7 +4,7 @@
 #
 #   scripts/local.sh             compila e sobe (ou atualiza e sobe de novo); abra http://localhost:8090
 #   scripts/local.sh parar       desliga, sem apagar nada
-#   scripts/local.sh root        mostra a senha da conta root desta demonstração
+#   scripts/local.sh root        gera uma senha provisória para a conta root, se você perdeu a sua
 #   scripts/local.sh ensaio      faz backup, restaura em outro banco e compara
 #   scripts/local.sh apagar      desliga e apaga os dados locais
 set -euo pipefail
@@ -79,7 +79,6 @@ export PCT_MIGRAR_DB_URL='postgres://pct_migrator:$mig$fim'
 export PCT_CHAVE='$(openssl rand -base64 32)'
 export PCT_ARQUIVOS='$D/arquivos'
 export PCT_SIMULADOR_SEGREDO='$(aleatoria)'
-export PCT_SIMULADOR_ROOT='$(aleatoria)'
 C
 }
 
@@ -99,9 +98,9 @@ subir() {
   "$D/bin/pct" migrar
   [ -f "$D/semeado" ] || { "$D/bin/simulador" semear; touch "$D/semeado"; echo "dados fictícios gravados"; }
   # cada programa recebe só o que usa
-  env -u PCT_MIGRAR_DB_URL -u PCT_DB_URL -u PCT_CHAVE -u PCT_SIMULADOR_ROOT setsid "$D/bin/simulador" servir >"$D/simulador.txt" 2>&1 < /dev/null & echo $! > "$D/simulador.pid"
+  env -u PCT_MIGRAR_DB_URL -u PCT_DB_URL -u PCT_CHAVE setsid "$D/bin/simulador" servir >"$D/simulador.txt" 2>&1 < /dev/null & echo $! > "$D/simulador.pid"
   esperar "$PORTA_SIM/"
-  env -u PCT_MIGRAR_DB_URL -u PCT_SIMULADOR_SEGREDO -u PCT_SIMULADOR_ROOT setsid "$D/bin/pct" servir >"$D/pct.txt" 2>&1 < /dev/null & echo $! > "$D/pct.pid"
+  env -u PCT_MIGRAR_DB_URL -u PCT_SIMULADOR_SEGREDO setsid "$D/bin/pct" servir >"$D/pct.txt" 2>&1 < /dev/null & echo $! > "$D/pct.pid"
   esperar "$PORTA/saude"
   curl -fsS -o /dev/null "http://127.0.0.1:$PORTA/saude" || { echo "não subiu:" >&2; tail -5 "$D/pct.txt" >&2; exit 1; }
   cat <<C
@@ -110,7 +109,8 @@ PCT no ar: http://localhost:$PORTA
   Entrar com o login corporativo e escolher uma pessoa fictícia:
     Ana Exemplo (administradora) · Fábio Simulado (conteúdo) · Carla Modelo (visualizadora) · Elisa Fictícia (colaboradora)
   E-mails enviados pelo sistema: http://localhost:$PORTA_SIM
-  Senha da conta root: scripts/local.sh root     Desligar: scripts/local.sh parar
+  Conta root: usuário root e senha root, com troca obrigatória no primeiro acesso
+  Perdeu a senha da root: scripts/local.sh root     Desligar: scripts/local.sh parar
 C
 }
 
@@ -140,7 +140,9 @@ ensaio() {
 case "${1:-subir}" in
 subir) subir ;;
 parar) parar; echo "desligado" ;;
-root) grep -oP "PCT_SIMULADOR_ROOT='\K[^']+" "$D/local.env" ;;
+root)
+  # shellcheck disable=SC1091
+  . "$D/local.env"; "$D/bin/pct" root ;;
 ensaio) ensaio ;;
 apagar)
   [ -d "$D/pg" ] || { echo "nada a apagar"; exit 0; }

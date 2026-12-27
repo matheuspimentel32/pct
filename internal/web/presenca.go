@@ -366,7 +366,7 @@ func (p *Pedido) confirmarImportacao() error {
 		if _, err := tx.Exec(p.ctx, `UPDATE importacoes SET confirmada_em=$2, linhas=NULL WHERE id=$1`, x.ID, p.Agora); err != nil {
 			return err
 		}
-		return p.auditar(tx, "importacao.confirmar", fmt.Sprintf("treino:%d importacao:%d", tid, x.ID), "ok")
+		return p.auditar(tx, "importacao.confirmar", fmt.Sprintf("treino:%d importacao:%d", tid, x.ID), "ok", fmt.Sprintf("tipo: %s; registros novos: %d; repetidos: %d", x.Tipo, novas, repetidas))
 	})
 	return p.seguido(voltaPara(err, volta), volta, "presenca.registradas", novas, repetidas)
 }

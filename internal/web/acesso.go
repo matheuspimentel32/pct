@@ -40,7 +40,7 @@ func (p *Pedido) mostrarEntrar(status int, chave string, args ...any) error {
 	return p.mostrarCom(status, "entrar", p.T("entrar.titulo"), map[string]any{"Falha": msg, "SSO": sso, "Simulado": p.s.Simulado, "Volta": volta})
 }
 
-// entrarRoot é o login local de emergência. O limite é por origem, para ninguém travar a conta de propósito.
+// entrarRoot é o login com usuário e senha. O limite é por origem, para ninguém travar a conta de propósito.
 func (p *Pedido) entrarRoot() error {
 	origem := seguranca.Resumo("origem:" + p.s.ipOrigem(p.r))
 	n, err := valor[int](p.ctx, p.s.Banco, `SELECT count(*) FROM falhas_login WHERE origem=$1 AND quando > $2`, origem, p.Agora.Add(-janelaDeFalhas))
@@ -48,14 +48,14 @@ func (p *Pedido) entrarRoot() error {
 		return err
 	}
 	if n >= limiteFalhas {
-		if err := p.auditar(p.s.Banco, "login.root", "", "negado"); err != nil {
+		if err := p.auditar(p.s.Banco, "login.root", "", "negado", "limite de tentativas"); err != nil {
 			return err
 		}
 		return p.mostrarEntrar(http.StatusTooManyRequests, "entrar.muitas", int(janelaDeFalhas.Minutes()))
 	}
 	var id int64
-	var resumo string
-	err = p.s.Banco.QueryRow(p.ctx, `SELECT id, senha FROM contas WHERE login=$1`, p.form.Get("login")).Scan(&id, &resumo)
+	var resumo, estado string
+	err = p.s.Banco.QueryRow(p.ctx, `SELECT id, senha, senha_estado FROM contas WHERE login=$1`, p.form.Get("login")).Scan(&id, &resumo, &estado)
 	if err != nil && err != pgx.ErrNoRows {
 		return err
 	}
@@ -67,7 +67,11 @@ func (p *Pedido) entrarRoot() error {
 			if _, err := tx.Exec(p.ctx, `INSERT INTO falhas_login (origem, quando) VALUES ($1,$2)`, origem, p.Agora); err != nil {
 				return err
 			}
-			return p.auditar(tx, "login.root", "", "falha")
+			// o texto digitado não é gravado: muita gente digita a senha no lugar do usuário
+			if id == 0 {
+				return p.auditar(tx, "login.root", "", "falha", "usuário inexistente")
+			}
+			return p.auditar(tx, "login.root", alvo("conta", id), "falha", "senha incorreta")
 		})
 		if err != nil {
 			return err
@@ -75,7 +79,7 @@ func (p *Pedido) entrarRoot() error {
 		return p.mostrarEntrar(http.StatusUnauthorized, "entrar.errado")
 	}
 	err = p.tx(func(tx pgx.Tx) error {
-		if err := auditar(p.ctx, tx, &id, "login.root", alvo("conta", id), "ok"); err != nil {
+		if err := p.auditarComo(tx, &id, "login.root", alvo("conta", id), "ok", "senha "+estado); err != nil {
 			return err
 		}
 		return p.abrirSessao(tx, id, 0)
@@ -153,84 +157,52 @@ func (p *Pedido) trocarSenha() error {
 	return p.ir("/gestao", "senha.trocada")
 }
 
-func (p *Pedido) telaEmergencia() error { return p.mostrarEmergencia("") }
+// senhaInicial é a senha de fábrica da conta root, por decisão do dono do projeto (docs/governance/gate-log.md).
+// Enquanto ela valer, a única coisa que a conta consegue fazer é trocá-la.
+const senhaInicial = "root"
 
-func (p *Pedido) mostrarEmergencia(senha string) error {
-	x, err := um[struct {
-		Login        string
-		SenhaEstado  string
-		UltimoAcesso *time.Time
-		Sessoes      int
-	}](p.ctx, p.s.Banco, `SELECT login, senha_estado, ultimo_acesso,
-		(SELECT count(*) FROM sessoes s WHERE s.conta_id=c.id AND s.criada_em > $2 AND s.vista_em > $3) AS sessoes
-		FROM contas c WHERE login=$1`, loginRoot, p.Agora.Add(-prazoRoot.total), p.Agora.Add(-prazoRoot.parada))
-	if err != nil {
-		return err
-	}
-	return p.mostrar("emergencia", p.T("emergencia.titulo"), map[string]any{"C": x, "Senha": senha})
-}
-
-// redefinirRoot mostra a senha provisória uma única vez, na resposta deste envio.
-func (p *Pedido) redefinirRoot() error {
-	var senha string
-	err := p.tx(func(tx pgx.Tx) (err error) {
-		if senha, err = DefinirRoot(p.ctx, tx, "provisoria"); err != nil {
-			return err
-		}
-		return p.auditar(tx, "root.redefinir", "conta:root", "ok")
-	})
-	if err != nil {
-		return err
-	}
-	if p.conta.PessoaID == 0 { // a própria root perdeu a sessão ao redefinir
-		p.conta = nil
-		p.s.gravarCookie(p.w, p.s.nomeCookie(), "", 0)
-	}
-	return p.mostrarEmergencia(senha)
-}
-
-// DefinirRoot cria a conta de emergência ou troca a senha dela, encerra as sessões e devolve a senha nova.
-func DefinirRoot(ctx context.Context, tx pgx.Tx, estado string) (string, error) {
-	senha := seguranca.SenhaAleatoria()
+// definirRoot cria a conta root ou troca a senha dela e encerra as sessões.
+func definirRoot(ctx context.Context, tx pgx.Tx, senha, estado string) error {
 	h, err := seguranca.CifrarSenha(senha)
 	if err != nil {
-		return "", err
+		return err
 	}
 	var id int64
 	err = tx.QueryRow(ctx, `INSERT INTO contas (login, senha, senha_estado) VALUES ($1,$2,$3)
 		ON CONFLICT (login) DO UPDATE SET senha=excluded.senha, senha_estado=excluded.senha_estado RETURNING id`, loginRoot, h, estado).Scan(&id)
 	if err != nil {
-		return "", err
+		return err
 	}
 	if _, err := tx.Exec(ctx, `DELETE FROM sessoes WHERE conta_id=$1`, id); err != nil {
-		return "", err
+		return err
 	}
 	_, err = tx.Exec(ctx, `INSERT INTO conta_grupos (conta_id, grupo) VALUES ($1,'emergencia') ON CONFLICT DO NOTHING`, id)
-	return senha, err
+	return err
 }
 
-// CriarRoot cria a conta root se ela ainda não existir. Devolve vazio quando já existe.
-func CriarRoot(ctx context.Context, b *pgxpool.Pool) (senha string, err error) {
+// CriarRoot cria a conta root, com a senha de fábrica, se ela ainda não existir.
+func CriarRoot(ctx context.Context, b *pgxpool.Pool) (criou bool, err error) {
 	err = pgx.BeginFunc(ctx, b, func(tx pgx.Tx) error {
 		existe, err := valor[bool](ctx, tx, `SELECT EXISTS (SELECT 1 FROM contas WHERE login=$1)`, loginRoot)
 		if err != nil || existe {
 			return err
 		}
-		if senha, err = DefinirRoot(ctx, tx, "inicial"); err != nil {
+		criou = true
+		if err := definirRoot(ctx, tx, senhaInicial, "inicial"); err != nil {
 			return err
 		}
-		return auditar(ctx, tx, nil, "root.criar", "conta:root", "ok")
+		return auditar(ctx, tx, nil, "root.criar", "", "ok")
 	})
-	return senha, err
+	return criou, err
 }
 
-// TrocarRoot redefine a senha pela linha de comando, para quando ninguém mais consegue entrar.
+// TrocarRoot redefine a senha pela linha de comando, para quem perdeu a senha. Aqui já pode haver dados: a provisória é aleatória.
 func TrocarRoot(ctx context.Context, b *pgxpool.Pool) (senha string, err error) {
-	err = pgx.BeginFunc(ctx, b, func(tx pgx.Tx) error {
-		if senha, err = DefinirRoot(ctx, tx, "provisoria"); err != nil {
+	senha = seguranca.SenhaAleatoria()
+	return senha, pgx.BeginFunc(ctx, b, func(tx pgx.Tx) error {
+		if err := definirRoot(ctx, tx, senha, "provisoria"); err != nil {
 			return err
 		}
-		return auditar(ctx, tx, nil, "root.redefinir", "linha de comando", "ok")
+		return auditar(ctx, tx, nil, "root.redefinir", "", "ok", "linha de comando")
 	})
-	return senha, err
 }

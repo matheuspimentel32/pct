@@ -1,8 +1,14 @@
 {{define "conteudo"}}{{template "voltar-gestao" .}}
 <h1>{{.T "auditoria.titulo"}}</h1>
-<form class="barra" method="get"><label class="cresce">{{.T "auditoria.acao"}}<input type="search" name="acao" value="{{.D.Acao}}" placeholder="login" maxlength="60"></label><button class="sec">{{.T "geral.filtrar"}}</button></form>
-{{if .D.Linhas}}<div class="tabela"><table><thead><tr><th>{{.T "auditoria.quando"}}</th><th>{{.T "auditoria.acao"}}</th><th>{{.T "auditoria.resultado"}}</th></tr></thead><tbody>
-{{range .D.Linhas}}<tr><td>{{$.Hora .Quando}}<small>{{if .ContaID}}{{$.T "geral.conta" .ContaID}}{{else}}–{{end}}</small></td><td><code>{{.Acao}}</code><small>{{.Alvo}}</small></td><td><span class="selo {{if eq .Resultado "falha"}}erro{{else}}{{.Resultado}}{{end}}">{{$.T (print "resultado." .Resultado)}}</span></td></tr>{{end}}
+<form class="barra" method="get" data-auto><label class="cresce">{{.T "auditoria.quem_busca"}}<input type="search" name="quem" value="{{.D.F.quem}}" maxlength="120"></label>
+<label>{{.T "auditoria.acao"}}<select name="acao"><option value="">{{.T "geral.todas"}}</option>{{range .D.Acoes}}<option value="{{index . 0}}"{{if eq (index . 0) $.D.F.acao}} selected{{end}}>{{index . 1}}</option>{{end}}</select></label>
+<label>{{.T "auditoria.resultado"}}<select name="resultado"><option value="">{{.T "geral.todos"}}</option>{{range .Lista "ok" "negado" "falha"}}<option value="{{.}}"{{if eq . $.D.F.resultado}} selected{{end}}>{{$.T (print "resultado." .)}}</option>{{end}}</select></label>
+<label>{{.T "auditoria.de"}}<input type="date" name="de" value="{{.D.F.de}}"></label><label>{{.T "auditoria.ate"}}<input type="date" name="ate" value="{{.D.F.ate}}"></label><button class="sec">{{.T "geral.filtrar"}}</button></form>
+{{if .D.Linhas}}<div class="tabela registro"><table><thead><tr><th>{{.T "auditoria.quando"}}</th><th>{{.T "auditoria.quem"}}</th><th>{{.T "auditoria.acao"}}</th><th>{{.T "auditoria.resultado"}}</th></tr></thead><tbody>
+{{range .D.Linhas}}<tr><td>{{$.Segundo .Quando}}</td><td>{{if .Nome}}{{.Nome}}{{if ne .Nome .Usuario}}<small>{{.Usuario}}</small>{{end}}{{else if .IP}}{{$.T "auditoria.sem_conta"}}{{else}}{{$.T "auditoria.sistema"}}{{end}}{{with .IP}}<small>{{$.T "auditoria.ip"}}: {{.}}</small>{{end}}</td>
+<td>{{$.Acao .Acao}}{{with index $.D.Alvos .ID}}<small>{{.}}</small>{{end}}{{with .Detalhe}}<small>{{.}}</small>{{end}}
+<details><summary>{{$.T "auditoria.mais"}}</summary><dl><div><dt>{{$.T "auditoria.codigo"}}</dt><dd><code>{{.Acao}}</code></dd></div><div><dt>{{$.T "auditoria.gravidade"}}</dt><dd>{{$.T "auditoria.de_dez" .Gravidade}}</dd></div>{{with .Rota}}<div><dt>{{$.T "auditoria.rota"}}</dt><dd>{{.}}</dd></div>{{end}}{{with .Navegador}}<div><dt>{{$.T "auditoria.navegador"}}</dt><dd>{{.}}</dd></div>{{end}}{{with .Pedido}}<div><dt>{{$.T "auditoria.pedido"}}</dt><dd><code>{{.}}</code></dd></div>{{end}}<div><dt>{{$.T "auditoria.numero"}}</dt><dd>{{.ID}}</dd></div></dl></details></td>
+<td><span class="selo {{if eq .Resultado "falha"}}erro{{else}}{{.Resultado}}{{end}}">{{$.T (print "resultado." .Resultado)}}</span></td></tr>{{end}}
 </tbody></table></div>
-{{with .D.Mais}}<p><a class="botao sec" href="/auditoria?acao={{$.D.Acao}}&amp;antes={{.}}">{{$.T "auditoria.antigos"}}</a></p>{{end}}
+{{with .D.Mais}}<p><a class="botao sec" href="{{.}}">{{$.T "auditoria.antigos"}}</a></p>{{end}}
 {{else}}<p class="vazio">{{.T "geral.nada"}}</p>{{end}}{{end}}

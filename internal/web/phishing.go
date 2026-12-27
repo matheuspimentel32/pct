@@ -309,7 +309,7 @@ func (p *Pedido) confirmarPhishing() error {
 		if _, err := tx.Exec(p.ctx, `UPDATE importacoes SET confirmada_em=$2, linhas=NULL WHERE id=$1`, id, p.Agora); err != nil {
 			return err
 		}
-		return p.auditar(tx, "importacao.confirmar", fmt.Sprintf("campanha:%d importacao:%d", c.ID, id), "ok")
+		return p.auditar(tx, "importacao.confirmar", fmt.Sprintf("campanha:%d importacao:%d", c.ID, id), "ok", "resultados de phishing")
 	})
 	return p.seguido(voltaPara(err, base), base, "presenca.registradas", novas, iguais)
 }

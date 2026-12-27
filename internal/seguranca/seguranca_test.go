@@ -17,7 +17,8 @@ func TestSenha(t *testing.T) {
 	if h2, _ := CifrarSenha("uma frase bem longa"); h == h2 {
 		t.Fatal("o sal deveria variar")
 	}
-	for s, fraca := range map[string]bool{"curta": true, "aaaaaaaaaaaaaaaaaaaa": true, "uma frase bem longa": false, strings.Repeat("abcdefgh", 20): true, SenhaAleatoria(): false} {
+	for s, fraca := range map[string]bool{"curta": true, "aaaaaaaaaaaaaaaaaaaa": true, "uma frase bem longa": true, "Uma frase bem longa": true, "Uma frase bem longa 1": true, "Uma frase longa 1!": false,
+		"UMA FRASE LONGA 1!": true, "uma frase longa 1!": true, "Curta 1!": true, "Aa1!Aa1!Aa1!Aa1!": true, strings.Repeat("aB1!cdef", 20): true} {
 		if SenhaFraca(s) != fraca {
 			t.Errorf("SenhaFraca(%q) deveria ser %v", s, fraca)
 		}

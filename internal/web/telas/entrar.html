@@ -1,11 +1,9 @@
 {{define "conteudo"}}<h1>{{.T "entrar.titulo"}}</h1>
 {{with .D.Falha}}<p class="falha" role="alert">{{.}}</p>{{end}}
-{{if .D.SSO}}<p>{{.T "entrar.explica"}}</p>
-<p><a class="botao" href="/sso/entrar{{with .D.Volta}}?volta={{.}}{{end}}">{{.T "entrar.microsoft"}}</a></p>
-{{if .D.Simulado}}<p class="nota">{{.T "entrar.simulado"}}</p>{{end}}
-{{else}}<p class="nota">{{.T "entrar.sem_sso"}}</p>{{end}}
-<details class="emergencia"{{if or .D.Falha (not .D.SSO)}} open{{end}}><summary>{{.T "emergencia.titulo"}}</summary>
-<form method="post" action="/entrar" class="cartao">
-<label>{{.T "emergencia.login"}}<input name="login" autocomplete="username" maxlength="60" required spellcheck="false" autocapitalize="none"></label>
-<label>{{.T "emergencia.senha"}}<input name="senha" type="password" autocomplete="current-password" maxlength="128" required></label>
-<button>{{.T "entrar.botao"}}</button></form></details>{{end}}
+<form method="post" action="/entrar" class="cartao entrar">
+<label>{{.T "entrar.usuario"}}<input name="login" autocomplete="username" maxlength="60" required spellcheck="false" autocapitalize="none"></label>
+<label>{{.T "entrar.senha"}}<input name="senha" type="password" autocomplete="current-password" maxlength="128" required></label>
+<button>{{.T "entrar.botao"}}</button>
+{{if .D.SSO}}<p class="ou"><span>{{.T "entrar.ou"}}</span></p>
+<a class="botao microsoft" href="/sso/entrar{{with .D.Volta}}?volta={{.}}{{end}}"><img src="/estatico/microsoft.svg" alt="" width="21" height="21">{{.T "entrar.microsoft"}}</a>{{end}}</form>
+{{if and .D.SSO .D.Simulado}}<p class="nota">{{.T "entrar.simulado"}}</p>{{end}}{{end}}

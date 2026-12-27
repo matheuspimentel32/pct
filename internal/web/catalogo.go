@@ -2,6 +2,7 @@ package web
 
 import (
 	"context"
+	"fmt"
 	"net/url"
 	"slices"
 	"strconv"
@@ -216,7 +217,7 @@ func (p *Pedido) criarTreino() (err error) {
 		if err := p.gravarPublico(tx, id, c); err != nil {
 			return err
 		}
-		return p.auditar(tx, "treino.criar", alvo("treino", id), "ok")
+		return p.auditar(tx, "treino.criar", alvo("treino", id), "ok", "título: "+t.Titulo)
 	})
 	if err != nil {
 		return selecao(err)
@@ -243,6 +244,10 @@ func (p *Pedido) salvarTreino() error {
 			return err
 		}
 		// só quem gerencia o Security Champions muda essa marca; para os demais, fica como está
+		antes, err := lerTreino(p.ctx, tx, id)
+		if err != nil {
+			return err
+		}
 		if _, err := tx.Exec(p.ctx, `UPDATE treinos SET titulo=$2, descricao=$3, tema_id=$4, nivel=$5, prazo=$6, validade=$7, data=$8, duracao=$9, area_id=$10, publico=$11,
 			champions=CASE WHEN $12 THEN $13 ELSE champions END, so_presenca=$14, ativo=$15, versao=versao+1 WHERE id=$1`, id, t.Titulo, t.Descricao, t.TemaID, t.Nivel, t.Prazo, t.Validade, t.Data,
 			t.Duracao, t.AreaID, t.Publico, p.Pode("champions.gerir"), p.marcado("champions"), t.SoPresenca, t.Ativo); err != nil {
@@ -251,7 +256,23 @@ func (p *Pedido) salvarTreino() error {
 		if err := p.gravarPublico(tx, id, c); err != nil {
 			return err
 		}
-		return p.auditar(tx, "treino.alterar", alvo("treino", id), "ok")
+		var m mudancas
+		m.campo("título", antes.Titulo, t.Titulo)
+		m.longo("descrição", antes.Descricao != t.Descricao)
+		m.campo("categoria", antes.TemaID, t.TemaID)
+		m.campo("obrigatoriedade", antes.Nivel, t.Nivel)
+		m.campo("prazo", antes.Prazo, t.Prazo)
+		m.campo("validade", antes.Validade, t.Validade)
+		m.campo("data", antes.Data, t.Data)
+		m.campo("duração", antes.Duracao, t.Duracao)
+		m.campo("departamento responsável", antes.AreaID, t.AreaID)
+		m.campo("público", antes.Publico, t.Publico)
+		m.campo("só presença", antes.SoPresenca, t.SoPresenca)
+		m.campo("disponível", antes.Ativo, t.Ativo)
+		if p.Pode("champions.gerir") {
+			m.campo("Security Champions", antes.Champions, p.marcado("champions"))
+		}
+		return p.auditar(tx, "treino.alterar", alvo("treino", id), "ok", m.texto())
 	})
 	return p.seguido(selecao(err), p.r.URL.Path, "geral.salvo")
 }
@@ -462,7 +483,7 @@ func (p *Pedido) salvarQuestoes() error {
 		if _, err := tx.Exec(p.ctx, `UPDATE treinos SET q_ativo=$2, q_minimo=$3, q_tentativas=$4, versao=versao+1 WHERE id=$1`, id, p.marcado("ativo"), minimo, tent); err != nil {
 			return err
 		}
-		return p.auditar(tx, "treino.questoes", alvo("treino", id), "ok")
+		return p.auditar(tx, "treino.questoes", alvo("treino", id), "ok", fmt.Sprintf("questões: %d; mínimo: %d%%; tentativas: %d; ativo: %s", len(mantidas), minimo, tent, emTexto(p.marcado("ativo"))))
 	})
 	return p.seguido(err, p.r.URL.Path, "geral.salvo")
 }
@@ -570,7 +591,7 @@ func (p *Pedido) exportarRelatorio() error {
 	if err != nil {
 		return err
 	}
-	if err := p.auditar(p.s.Banco, "relatorio.exportar", alvo("treino", t.ID), "ok"); err != nil {
+	if err := p.auditar(p.s.Banco, "relatorio.exportar", alvo("treino", t.ID), "ok", fmt.Sprintf("colaboradores: %d", len(l))); err != nil {
 		return err
 	}
 	linhas := [][]string{{p.T("geral.nome_campo"), p.T("geral.departamento"), p.T("geral.situacao"), p.T("relatorio.conclusao"), p.T("relatorio.validade"), p.T("relatorio.prazo")}}

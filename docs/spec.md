@@ -35,6 +35,22 @@ Data: 2026-12-27. Dono: matheuspimentel32.
 | 2. A root cuida só de identidade, avisos, logo e auditoria? | "O root pode fazer absolutamente tudo" |
 | 30. Administrador decide reporte que ele registrou em nome de outra pessoa? | "Sim" |
 
+## Feedback do primeiro teste (2026-12-27)
+
+| Assunto | Resposta do dono |
+| --- | --- |
+| Login | Tela comum de usuário e senha, com "entrar com a Microsoft" embaixo. Sem tela de conta de emergência |
+| Senha inicial | "Coloca o usuário como root e senha root, não tem problema. [...] E aí, obrigatoriamente, precisa trocar a senha logo em seguida". Mínimo de 14 caracteres, com maiúsculas, minúsculas, números e especiais |
+| Sessão | Configurável, 30 minutos por padrão |
+| SIEM | "A minha empresa usa QRadar, mas pode ser compatível com Splunk, com Sentinel, com o do GCP." Sem e-mail: "só precisa que os logs vão para o SIEM" |
+| Auditoria | Seguir o guia de logs da OWASP: quem fez, de qual IP e com informação suficiente |
+| Treinamento por ano | O treinamento é o mesmo; o relatório precisa de opção para ver 2025, 2026, 2027. "Isso é só para coleta do relatório" |
+| Fim do ciclo | A: na data final para de contar, mostra o ranking como preliminar e fecha sozinho após 15 dias, prazo para decidir o que está aberto |
+| Ciclos | Nome e datas livres: 2026 anual, 2027 semestral, 2028 talvez trimestral |
+| Pontuação | "Vamos juntar tudo em uma tela, ações e pontos", com possibilidade de criar ações |
+| Phishing | "Todas essas situações serão parametrizadas", inclusive clicou e reportou. Excel com nome, e-mail, departamento, localização, gestor, recebeu, clicou, submeteu dados e reportou |
+| Aprovação | A: gates 1 a 4 pré-aprovados também nesta rodada, na mesma branch e no mesmo pull request |
+
 ## Escopo
 
 Quatro perfis, cada um somando ao anterior o que lhe cabe:
@@ -80,7 +96,7 @@ Quatro perfis, cada um somando ao anterior o que lhe cabe:
 8. **Treinamento sem material e sem questionário:** só conclui por presença.
 9. **Mudar a validade no cadastro** vale também para conclusões já feitas.
 10. **Arquivos** (vídeo, PDF, anexos) ficam em disco, fora do git; o banco guarda nome, tamanho e hash.
-11. **Senha inicial da `root`:** aleatória, mostrada uma vez no terminal, com troca obrigatória. Segundo fator fica para o Gate 5.
+11. **Senha inicial da `root` (respondida):** `root`, em toda instalação, com troca obrigatória. Senha perdida se recupera no servidor (`pct root`), com provisória aleatória, porque aí já pode haver dados. Segundo fator fica para o Gate 5.
 12. **Fuso:** America/Sao_Paulo.
 13. **Sincronização** que faria sumir mais da metade dos colaboradores ativos é recusada.
 14. **Perfil no login:** lido sempre pelo Graph, e não pelo token. Por isso a permissão pedida é `GroupMember.Read.All`, e não `GroupMember.ReadBasic.All` como na demonstração: a consulta de grupos de uma pessoa exige a primeira.
@@ -109,3 +125,6 @@ Quatro perfis, cada um somando ao anterior o que lhe cabe:
 37. **Demonstração local:** pessoas, treinamentos e registros seguem o artifact, com datas contadas a partir do dia em que é criada. O login escolhe a pessoa numa tela que imita a da Microsoft e só atende neste computador.
 38. **Vídeo aberto e não assistido:** o sistema confere o tempo decorrido e a posição, não a atenção da pessoa. Por isso a declaração continua obrigatória.
 39. **Sair do Entra tira do ranking sem ação do administrador:** basta a sincronização não encontrar a pessoa. Se ela voltar ao Entra, volta ao ranking com os mesmos pontos.
+40. **Sessão:** o tempo parado vai de 5 a 120 minutos e vale para todos, inclusive a root. Mesmo em uso, a sessão termina em 8 horas.
+41. **Auditoria:** guarda nome da conta, IP, navegador, rota, identificador do pedido e o antes e depois das alterações. Senha, chave, token e texto digitado no login nunca são gravados. Textos livres (justificativa, motivo, descrição) aparecem só como "alterado".
+42. **SIEM recebe o e-mail de quem fez a ação**, porque sem isso o alerta não identifica a pessoa. Os registros anteriores à ativação não são enviados.

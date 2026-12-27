@@ -170,7 +170,6 @@ type Config struct {
 	Cofre       *seguranca.Cofre
 	Arquivos    string // mesma pasta usada pelo pct
 	Segredo     string // segredo do aplicativo no simulador
-	SenhaRoot   string
 	Agora       time.Time
 	Localizacao *time.Location
 }
@@ -253,11 +252,12 @@ func (s *semente) acesso() error {
 			return err
 		}
 	}
-	senha, err := seguranca.CifrarSenha(s.SenhaRoot)
+	// root/root, com troca obrigatória. "provisoria" e não "inicial", para o login simulado já funcionar
+	senha, err := seguranca.CifrarSenha("root")
 	if err != nil {
 		return err
 	}
-	root, err := s.id(`INSERT INTO contas (login, senha, senha_estado) VALUES ('root',$1,'definida') RETURNING id`, senha)
+	root, err := s.id(`INSERT INTO contas (login, senha, senha_estado) VALUES ('root',$1,'provisoria') RETURNING id`, senha)
 	if err != nil {
 		return err
 	}

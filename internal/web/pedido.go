@@ -32,14 +32,15 @@ func recusar(chave string, args ...any) error { return &falha{chave: chave, args
 // Pedido junta o que uma rota precisa.
 type Pedido struct {
 	Idioma
-	s     *Servidor
-	w     http.ResponseWriter
-	r     *http.Request
-	ctx   context.Context
-	conta *Conta
-	form  url.Values
-	Agora time.Time
-	Hoje  time.Time // dia de hoje no fuso do sistema, à meia-noite UTC como as datas do banco
+	s            *Servidor
+	w            http.ResponseWriter
+	r            *http.Request
+	ctx          context.Context
+	conta        *Conta
+	form         url.Values
+	Agora        time.Time
+	numeroPedido string    // liga os registros da auditoria feitos no mesmo pedido
+	Hoje         time.Time // dia de hoje no fuso do sistema, à meia-noite UTC como as datas do banco
 }
 
 func diaDe(t time.Time) time.Time {
@@ -133,22 +134,6 @@ func (p *Pedido) tx(f func(tx pgx.Tx) error) error {
 	}
 	return err
 }
-
-// auditar registra uma ação. O alvo leva só tipo e número, nunca nome ou e-mail.
-func (p *Pedido) auditar(c Consultor, acao, alvo, resultado string) error {
-	var conta *int64
-	if p.conta != nil {
-		conta = &p.conta.ID
-	}
-	return auditar(p.ctx, c, conta, acao, alvo, resultado)
-}
-
-func auditar(ctx context.Context, c Consultor, conta *int64, acao, alvo, resultado string) error {
-	_, err := c.Exec(ctx, `INSERT INTO auditoria (conta_id, acao, alvo, resultado) VALUES ($1,$2,$3,$4)`, conta, acao, alvo, resultado)
-	return err
-}
-
-func alvo(tipo string, id int64) string { return tipo + ":" + strconv.FormatInt(id, 10) }
 
 // id lê um número do caminho. Número inválido é tratado como registro inexistente.
 func (p *Pedido) id(nome string) (int64, error) {

@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 )
 
@@ -70,14 +71,25 @@ func ConferirSenha(resumo, senha string) bool {
 	return err == nil && subtle.ConstantTimeCompare(h, certo) == 1 && existe
 }
 
-// SenhaFraca diz se a senha nova não atende ao mínimo.
+// SenhaFraca diz se a senha nova não atende à regra: tamanho, maiúscula, minúscula, número e caractere especial.
 func SenhaFraca(senha string) bool {
 	n := utf8.RuneCountInString(senha)
 	distintos := map[rune]bool{}
+	var maiuscula, minuscula, numero, especial bool
 	for _, r := range senha {
 		distintos[r] = true
+		switch {
+		case unicode.IsUpper(r):
+			maiuscula = true
+		case unicode.IsLower(r):
+			minuscula = true
+		case unicode.IsDigit(r):
+			numero = true
+		case unicode.IsPunct(r) || unicode.IsSymbol(r):
+			especial = true
+		}
 	}
-	return n < SenhaMinima || n > senhaMaxima || len(distintos) < 6
+	return n < SenhaMinima || n > senhaMaxima || len(distintos) < 6 || !maiuscula || !minuscula || !numero || !especial
 }
 
 // Resumo devolve o SHA-256, usado para guardar o token de sessão.

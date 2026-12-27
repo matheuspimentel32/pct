@@ -160,9 +160,12 @@ func (p *Pedido) lerIda() (ida idaSSO, ok bool) {
 	return ida, seguranca.Igual(ida.State, p.r.URL.Query().Get("state"))
 }
 
+var motivoLogin = map[string]string{"pedido_invalido": "pedido inválido ou vencido", "bloqueado": "login corporativo bloqueado", "recusado_no_entra": "recusado no Entra", "token": "resposta do Entra inválida",
+	"diretorio": "diretório indisponível", "sem_grupo": "fora dos grupos com acesso", "desligado": "colaborador sem acesso"}
+
 func (p *Pedido) ssoRetorno() error {
 	negar := func(conta *int64, motivo, resultado string, status int, chave string) error {
-		if err := auditar(p.ctx, p.s.Banco, conta, "login.sso", "motivo:"+motivo, resultado); err != nil {
+		if err := p.auditarComo(p.s.Banco, conta, "login.sso", "", resultado, motivoLogin[motivo]); err != nil {
 			return err
 		}
 		return p.mostrarEntrar(status, chave)
@@ -237,7 +240,7 @@ func (p *Pedido) ssoRetorno() error {
 				return err
 			}
 		}
-		if err := auditar(p.ctx, tx, &conta, "login.sso", alvo("conta", conta), "ok"); err != nil {
+		if err := p.auditarComo(tx, &conta, "login.sso", alvo("conta", conta), "ok"); err != nil {
 			return err
 		}
 		return p.abrirSessao(tx, conta, 0)
@@ -275,10 +278,6 @@ func (p *Pedido) telaSSO() error {
 	if rascunho != nil {
 		versao = rascunho.Versao
 	}
-	inicial, err := valor[bool](p.ctx, p.s.Banco, `SELECT EXISTS (SELECT 1 FROM contas WHERE login=$1 AND senha_estado='inicial')`, loginRoot)
-	if err != nil {
-		return err
-	}
 	type campo struct {
 		Grupo, ID   string
 		Obrigatorio bool
@@ -288,7 +287,7 @@ func (p *Pedido) telaSSO() error {
 		grupos = append(grupos, campo{g, f.Grupos[g], g != "visualizador"})
 	}
 	return p.mostrar("sso", p.T("sso.titulo"), map[string]any{"Ativa": ativa, "Rascunho": rascunho, "F": f, "Versao": versao, "Grupos": grupos, "Retorno": p.s.retornoSSO(),
-		"RootInicial": inicial, "TemSegredo": f.ID != 0, "Vencendo": ativa != nil && ativa.Vence.Before(p.Hoje.AddDate(0, 0, 30))})
+		"TemSegredo": f.ID != 0, "Vencendo": ativa != nil && ativa.Vence.Before(p.Hoje.AddDate(0, 0, 30))})
 }
 
 func (p *Pedido) uuid(campo string, obrigatorio bool) (string, error) {

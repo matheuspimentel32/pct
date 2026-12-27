@@ -1,7 +1,6 @@
 package web
 
 import (
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -156,18 +155,11 @@ func (p *Pedido) salvarPessoa() error {
 				return err
 			}
 		}
-		// a auditoria diz quais campos mudaram, sem os valores
-		var mudou []string
-		if (antes.Admissao == nil) != (adm == nil) || (adm != nil && !antes.Admissao.Equal(*adm)) {
-			mudou = append(mudou, "admissao")
-		}
-		if antes.Situacao != sit {
-			mudou = append(mudou, "situacao="+sit)
-		}
-		if antes.Ranking != rk {
-			mudou = append(mudou, "ranking="+rk)
-		}
-		return p.auditar(tx, "pessoa.alterar", strings.TrimSpace(alvo("pessoa", id)+" "+strings.Join(mudou, ",")), "ok")
+		var m mudancas
+		m.campo("admissão", antes.Admissao, adm)
+		m.campo("situação", antes.Situacao, sit)
+		m.campo("ranking", antes.Ranking, rk)
+		return p.auditar(tx, "pessoa.alterar", alvo("pessoa", id), "ok", m.texto())
 	}), p.r.URL.Path, "geral.salvo")
 }
 
@@ -276,7 +268,10 @@ func (p *Pedido) salvarArea() error {
 	}
 	ativa, fora := p.marcado("ativa"), p.marcado("fora")
 	err = p.tx(func(tx pgx.Tx) error {
-		var err error
+		antes, err := um[Area](p.ctx, tx, `SELECT * FROM areas WHERE id=$1 FOR UPDATE`, id)
+		if err != nil && err != errNaoExiste {
+			return err
+		}
 		if id == 0 {
 			err = tx.QueryRow(p.ctx, `INSERT INTO areas (nome, ativa, fora_ranking) VALUES ($1,$2,$3) RETURNING id`, nome, ativa, fora).Scan(&id)
 		} else {
@@ -291,7 +286,11 @@ func (p *Pedido) salvarArea() error {
 		if err != nil {
 			return err
 		}
-		return p.auditar(tx, "area.salvar", alvo("area", id), "ok")
+		var m mudancas
+		m.campo("nome", antes.Nome, nome)
+		m.campo("ativo", antes.Ativa, ativa)
+		m.campo("fora do Security Champions", antes.ForaRanking, fora)
+		return p.auditar(tx, "area.salvar", alvo("area", id), "ok", m.texto())
 	})
 	return p.seguido(voltaPara(err, volta), "/areas", "geral.salvo")
 }

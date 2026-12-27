@@ -62,8 +62,21 @@ Um binário só, sem dependência do sistema: `CGO_ENABLED=0 go build -trimpath 
 
 1. Backup do banco, se já houver dados.
 2. `pct migrar` com `pct_migrator`.
-3. `pct servir`. Na primeira vez, a senha inicial da root aparece **uma vez** na saída: capture, guarde no cofre e apague do log.
-4. Trocar a senha da root, configurar o SSO, testar e ativar.
+3. `pct servir`, com o balanceador aberto só para o seu IP. A conta inicial é `root`, senha `root`.
+4. Entrar na mesma hora e trocar a senha, que é a única coisa permitida nesse momento. Guardar a nova no cofre.
+5. Configurar o SSO, testar e ativar. Só então abrir o endereço para a rede da empresa.
+6. Ligar o envio ao SIEM em **Configurações, Envio ao SIEM**, e criar no SIEM o alerta para a ação `login.root`.
+
+## SIEM
+
+| Ferramenta | Formato | Forma de envio | O que preparar |
+| --- | --- | --- | --- |
+| IBM QRadar | LEEF 2.0 | Syslog com TLS, porta 6514 | Fonte de log do protocolo TLS Syslog; o identificador da origem é o nome do endereço do PCT |
+| Microsoft Sentinel | CEF | Syslog com TLS | Servidor Linux com rsyslog e o conector CEF via AMA |
+| Splunk | JSON do Splunk | HTTPS para `/services/collector/event` | Cabeçalho `Authorization`, valor `Splunk <chave>` |
+| Google SecOps | JSON por linha | HTTPS | Feed do tipo webhook; cabeçalhos `X-goog-api-key` e `X-Webhook-Access-Key` |
+
+A saída do PCT para o SIEM precisa estar liberada no grupo de segurança. **Não verificado:** nenhum desses produtos foi testado de verdade; os formatos seguem a documentação dos fabricantes.
 
 Para voltar uma versão: `pct migrar <número>` e o binário anterior. A volta apaga os dados das tabelas que a ida criou.
 

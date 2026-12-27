@@ -1,6 +1,7 @@
 package web
 
 import (
+	"crypto/rand"
 	"errors"
 	"net/http"
 	"net/url"
@@ -42,8 +43,8 @@ func (s *Servidor) montarRotas() http.Handler {
 func (s *Servidor) atender(rota Rota) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		agora := s.Agora()
-		p := &Pedido{Idioma: idiomaDoPedido(r), s: s, w: w, r: r, ctx: r.Context(), Agora: agora, Hoje: diaDe(agora)}
-		conta, err := s.lerSessao(p.ctx, r, agora)
+		p := &Pedido{Idioma: idiomaDoPedido(r), s: s, w: w, r: r, ctx: r.Context(), Agora: agora, Hoje: diaDe(agora), numeroPedido: strings.ToLower(rand.Text()[:16])}
+		conta, err := p.lerSessao()
 		if err != nil {
 			p.erro(err)
 			return

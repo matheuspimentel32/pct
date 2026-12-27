@@ -99,6 +99,14 @@ func (l Idioma) Hora(t any) string {
 	return d.In(fuso).Format("02/01/2006 15:04")
 }
 
+// Segundo formata um instante com os segundos, como a auditoria pede.
+func (l Idioma) Segundo(t time.Time) string {
+	if l == enUS {
+		return t.In(fuso).Format("01/02/2006 3:04:05 PM")
+	}
+	return t.In(fuso).Format("02/01/2006 15:04:05")
+}
+
 // Mes devolve o nome do mês (1 a 12).
 func (l Idioma) Mes(m int) string { return l.T("mes." + strconv.Itoa(m)) }
 

@@ -1,7 +1,6 @@
 {{define "conteudo"}}{{template "voltar-gestao" .}}
 <h1>{{.T "sso.titulo"}}</h1>
 <p>{{if .D.Ativa}}<span class="selo ativo">{{.T "geral.ativo"}}</span>{{else}}<span class="selo pendente">{{.T "sso.nao_configurado"}}</span>{{end}}{{with .D.Rascunho}} <span class="selo pendente">{{if .TestadaEm}}{{$.T "sso.falta_ativar"}}{{else}}{{$.T "sso.falta_testar"}}{{end}}</span>{{end}}</p>
-{{if .D.RootInicial}}<p class="falha">{{.T "emergencia.bloqueado"}}</p>{{end}}
 {{if .D.Vencendo}}<p class="falha">{{.T "sso.vencendo" (.Data .D.Ativa.Vence)}}</p>{{end}}
 {{with .D.Rascunho}}<div class="cartao estreito"><h2>{{$.T "sso.rascunho"}}</h2><p>{{if .TestadaEm}}{{$.T "sso.testada_em" ($.Hora .TestadaEm)}}{{else}}{{$.T "sso.teste_explica"}}{{end}}</p>
 <form method="post" action="/gestao/sso/testar">{{template "csrf" $}}<button{{if .TestadaEm}} class="sec"{{end}}>{{$.T "sso.testar"}}</button></form>
