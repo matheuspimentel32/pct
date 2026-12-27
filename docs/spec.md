@@ -27,6 +27,14 @@ Data: 2026-12-27. Dono: matheuspimentel32.
 | 13 | Backup, vulnerabilidades e monitoramento? | A: ensaio de restauração com dados sintéticos, verificação a cada funcionalidade, log e rota de saúde. Backup real e alertas antes do uso real |
 | 14 | Onde vai testar? | A: navegador deste computador, `localhost:8090`. "O layout deve ser responsivo" |
 
+## Respostas sobre as suposições (2026-12-27)
+
+| Suposição | Resposta |
+| --- | --- |
+| 1. Desligado perde o acesso na hora e some dos rankings encerrados? | "Perde porque é SSO. Precisa ser sincronizado a cada 1 hora, mas é importante manter registrado os pontos daquele desligado" |
+| 2. A root cuida só de identidade, avisos, logo e auditoria? | "O root pode fazer absolutamente tudo" |
+| 30. Administrador decide reporte que ele registrou em nome de outra pessoa? | "Sim" |
+
 ## Escopo
 
 Quatro perfis, cada um somando ao anterior o que lhe cabe:
@@ -62,8 +70,8 @@ Quatro perfis, cada um somando ao anterior o que lhe cabe:
 
 ## Suposições (a confirmar)
 
-1. **Desligado:** os dados ficam guardados e o acesso é cortado na hora. A resposta 12 fala dos dados; manter o acesso seria a opção insegura. Também some dos rankings já encerrados.
-2. **Root:** só cuida de identidade, avisos, identidade visual e auditoria. Não decide reportes, contestações nem pontos, para a conta de emergência não servir de atalho à resposta 6.
+1. **Desligado (respondida):** quem é desativado no Entra não consegue mais entrar. Se estiver com o PCT aberto, perde o acesso na sincronização seguinte, em até uma hora. Os pontos continuam guardados e visíveis aos administradores. A pessoa sai dos rankings, inclusive dos já encerrados.
+2. **Root (respondida):** tem todas as permissões, inclusive decidir reportes, contestações e pontos de qualquer pessoa. Não é colaboradora: não tem treinamentos, pontos nem contestações próprias, e registra reporte sempre em nome de alguém.
 3. **Ninguém registra algo a favor de si mesmo:** além de reporte, contestação e ajuste, vale para presença e resultado de phishing.
 4. **Presença de 50%:** calculada sobre a duração cadastrada no treinamento, somando as entradas da mesma pessoa no relatório.
 5. **Limite mensal do tipo de reporte:** o reporte que ultrapassa o limite recebe só o que falta para completá-lo.
@@ -91,12 +99,13 @@ Quatro perfis, cada um somando ao anterior o que lhe cabe:
 27. **Contestação:** a resposta é final; o ajuste que ela gera não pode ser contestado. Até cinco pedidos abertos sem registro de pontos por pessoa.
 28. **Limite de 20 reportes por pessoa em 24 horas**, para a fila e o disco não serem enchidos.
 29. **Anexo** só abre por download, e a leitura por administrador fica na auditoria.
-30. **Reporte registrado por um administrador em nome de alguém** pode ser decidido por ele mesmo; o próprio reporte, não.
+30. **Reporte registrado por um administrador em nome de alguém** pode ser decidido por ele mesmo; o próprio reporte, não. (Respondida: sim.)
 31. **Reportes sem decisão** não impedem encerrar o semestre, só as contestações. Se forem validados depois, os pontos vão para o mês vigente.
 32. **Avisos reunidos:** cada pessoa recebe um e-mail por vez, com todos os avisos do momento, e cada aviso sai uma vez por renovação.
 33. **Falha no envio:** até cinco tentativas, com espera de 1, 2, 4 e 8 horas. Quem conclui o treinamento antes do envio não é avisado.
-34. **Sincronização diária** a partir das 5h (horário de Brasília); se falhar, tenta de novo a cada hora.
+34. **Sincronização a cada hora** (respondida), todos os dias. Se falhar, tenta de novo na hora seguinte. O administrador também pode sincronizar na hora, em Colaboradores.
 35. **Logo da empresa** é regravado em PNG (até 2000 pontos de lado), fica no banco e aparece também na tela de entrada, sem login.
 36. **Zero dias de antecedência** desliga o lembrete de validade e a renovação antecipada.
 37. **Demonstração local:** pessoas, treinamentos e registros seguem o artifact, com datas contadas a partir do dia em que é criada. O login escolhe a pessoa numa tela que imita a da Microsoft e só atende neste computador.
 38. **Vídeo aberto e não assistido:** o sistema confere o tempo decorrido e a posição, não a atenção da pessoa. Por isso a declaração continua obrigatória.
+39. **Sair do Entra tira do ranking sem ação do administrador:** basta a sincronização não encontrar a pessoa. Se ela voltar ao Entra, volta ao ranking com os mesmos pontos.

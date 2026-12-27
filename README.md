@@ -21,7 +21,7 @@ Abra http://localhost:8090, clique em **Entrar com a conta Microsoft** e escolha
 | Elisa Fictícia | Colaborador |
 | Tadeu Sem Acesso | Fora do programa: vê a recusa |
 
-- Conta de emergência: login `root`, senha em `scripts/local.sh root`.
+- Conta de emergência: login `root`, com acesso total. Senha em `scripts/local.sh root`.
 - E-mails que o sistema "enviou": http://localhost:8091. Eles só saem de segunda a sexta, das 8h às 18h, depois de ativados em Configurações.
 - Desligar: `scripts/local.sh parar`. Apagar tudo e recomeçar: `scripts/local.sh apagar`.
 

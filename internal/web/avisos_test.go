@@ -20,11 +20,11 @@ func TestAvisosPorEmail(t *testing.T) {
 	ctx := context.Background()
 	a.s.rodada(ctx) // sábado, 15h: sincroniza, mas não envia
 	if a.conta(`SELECT count(*) FROM pessoas WHERE situacao='ativo'`) != 4 {
-		t.Fatal("a sincronização do dia não rodou")
+		t.Fatal("a sincronização não rodou")
 	}
 	a.s.rodada(ctx)
 	if n := a.conta(`SELECT count(*) FROM sincronizacoes`); n != 1 {
-		t.Error("a sincronização deveria rodar uma vez por dia:", n)
+		t.Error("a sincronização deveria rodar uma vez por hora:", n)
 	}
 	a.exec(`UPDATE pessoas SET admissao='2020-01-01'`)
 	area := a.conta(`SELECT min(id) FROM areas`)
@@ -146,46 +146,40 @@ func TestAvisosPorEmail(t *testing.T) {
 	}
 }
 
-func TestSincronizacaoDiaria(t *testing.T) {
+func TestSincronizacaoDeHoraEmHora(t *testing.T) {
 	a, s := comSimulador(t)
 	ctx := context.Background()
-	a.s.rodada(ctx)
-	if a.conta(`SELECT count(*) FROM sincronizacoes`) != 0 {
-		t.Error("sem login corporativo não há o que sincronizar")
+	espera := func(resultado string, quer int, quando string) {
+		t.Helper()
+		if n := a.conta(`SELECT count(*) FROM sincronizacoes WHERE resultado=$1 AND conta_id IS NULL`, resultado); n != quer {
+			t.Errorf("%s: esperava %d com resultado %s, veio %d", quando, quer, resultado, n)
+		}
 	}
+	a.s.rodada(ctx)
+	espera("ok", 0, "sem login corporativo")
 	ativarSSOdeTeste(t, a, s)
-	a.em("2026-12-29 04:59")
-	a.s.rodada(ctx)
-	if a.conta(`SELECT count(*) FROM sincronizacoes`) != 0 {
-		t.Error("cedo demais")
-	}
-	a.em("2026-12-29 05:00")
+	a.em("2026-12-29 02:00") // de madrugada também
 	s.Falhar["transitiveMembers"] = 500
 	a.s.rodada(ctx)
 	a.andar(30 * time.Minute)
 	a.s.rodada(ctx)
-	if n := a.conta(`SELECT count(*) FROM sincronizacoes WHERE resultado='falha'`); n != 1 {
-		t.Error("tentativas na primeira hora:", n)
-	}
+	espera("falha", 1, "primeira hora")
 	delete(s.Falhar, "transitiveMembers")
-	a.andar(31 * time.Minute)
+	a.andar(30 * time.Minute)
 	var g sync.WaitGroup
 	for range 4 {
 		g.Go(func() { a.s.rodada(ctx) })
 	}
 	g.Wait()
-	if n := a.conta(`SELECT count(*) FROM sincronizacoes WHERE resultado='ok' AND conta_id IS NULL`); n != 1 {
-		t.Error("sincronizações do dia:", n)
-	}
-	a.andar(3 * time.Hour)
+	espera("ok", 1, "quatro instâncias juntas")
+	a.andar(58 * time.Minute)
 	a.s.rodada(ctx)
-	if n := a.conta(`SELECT count(*) FROM sincronizacoes WHERE resultado='ok'`); n != 1 {
-		t.Error("depois de dar certo, só no dia seguinte:", n)
-	}
-	a.em("2026-12-30 05:00")
-	a.s.rodada(ctx)
-	if n := a.conta(`SELECT count(*) FROM sincronizacoes WHERE resultado='ok'`); n != 2 {
-		t.Error("dia seguinte:", n)
+	espera("ok", 1, "antes de completar a hora")
+	for h := range 3 {
+		a.andar(2 * time.Minute)
+		a.s.rodada(ctx)
+		espera("ok", 2+h, "hora seguinte")
+		a.andar(58 * time.Minute)
 	}
 	// limpeza
 	a.exec(`INSERT INTO sessoes (id, conta_id, csrf, criada_em, vista_em) VALUES (decode(repeat('01',32),'hex'),1,'x','2026-12-01','2026-12-01')`)
@@ -193,6 +187,45 @@ func TestSincronizacaoDiaria(t *testing.T) {
 	if a.conta(`SELECT count(*) FROM sessoes WHERE id=decode(repeat('01',32),'hex')`) != 0 {
 		t.Error("a sessão vencida deveria sumir")
 	}
+}
+
+// Quem é desativado no Entra perde o acesso na sincronização seguinte e sai do ranking, mas os pontos ficam.
+func TestDesligadoMantemPontos(t *testing.T) {
+	a, s := comSimulador(t)
+	ativarSSOdeTeste(t, a, s)
+	ctx := context.Background()
+	a.s.rodada(ctx)
+	caio, _ := a.login(s, oid(3), nil)
+	ana, _ := a.login(s, oid(1), nil)
+	ana.csrf = a.txt(`SELECT s.csrf FROM sessoes s JOIN contas c ON c.id=s.conta_id JOIN pessoas p ON p.id=c.pessoa_id WHERE p.entra_id=$1`, oid(1))
+	id := a.conta(`SELECT id FROM pessoas WHERE entra_id=$1`, oid(3))
+	pontos := fmt.Sprintf("/gestao/pessoas/%d/pontos", id)
+	ana.seguir(pontos, "valor", "15", "data", "2026-12-26", "motivo", "Apoio na campanha").tem(t, "Ajuste registrado")
+	ana.ver("/ranking").tem(t, "Caio Teste")
+	caio.ver("/").deu(t, 200)
+
+	s.Pessoas[2].Desativada = true
+	a.andar(30 * time.Minute)
+	a.s.rodada(ctx)
+	ana.ver("/ranking").tem(t, "Caio Teste") // ainda não deu uma hora
+	a.andar(30 * time.Minute)
+	a.s.rodada(ctx)
+	caio.ver("/").deu(t, 303)
+	if _, r := a.login(s, oid(3), nil); r.status == 303 {
+		t.Error("quem foi desativado não deveria entrar de novo")
+	}
+	ana.ver("/ranking").naoTem(t, "Caio Teste")
+	ana.ver(pontos).tem(t, "Apoio na campanha", "<dd>15</dd>")
+	ana.ver(fmt.Sprintf("/pessoas/%d", id)).tem(t, "Não encontrado no diretório", "Não participa")
+	a.espera(id, "15/1", "depois da saída")
+
+	// se a conta voltar, volta tudo
+	s.Pessoas[2].Desativada = false
+	a.andar(time.Hour)
+	a.s.rodada(ctx)
+	ana, _ = a.login(s, oid(1), nil)
+	ana.ver("/ranking").tem(t, "Caio Teste")
+	a.espera(id, "15/1", "depois da volta")
 }
 
 func imagemTeste(l, h int, jpg bool) string {

@@ -5,4 +5,4 @@
 {{if .D.Linhas}}<div class="tabela"><table><thead><tr><th>{{.T "ranking.posicao"}}</th><th>{{.T "geral.nome_campo"}}</th><th class="num">{{.T "geral.pontos"}}</th></tr></thead><tbody>
 {{range .D.Linhas}}<tr{{if .Eu}} class="eu"{{end}}><td>{{$.Ordinal .Posicao}}</td><td>{{if $.D.Gerir}}<a href="/gestao/pessoas/{{.PessoaID}}/pontos?ano={{$.D.Periodo.Ano}}&amp;sem={{$.D.Periodo.Sem}}">{{.Nome}}</a>{{else}}{{.Nome}}{{end}}{{if .Novo}} <span class="selo nova">{{$.T "ranking.novo"}}</span>{{end}}{{if .Eu}} <span class="selo">{{$.T "ranking.voce"}}</span>{{end}}</td><td class="num">{{.Pontos}}</td></tr>{{end}}
 </tbody></table></div>{{else}}<p class="vazio">{{.T "geral.nada"}}</p>{{end}}
-<p class="nota">{{.N "ranking.participantes" .D.Total}}{{if not .D.Dentro}} · {{.T "ranking.fora"}}{{end}}</p>{{end}}
+<p class="nota">{{.N "ranking.participantes" .D.Total}}{{if and .Conta.PessoaID (not .D.Dentro)}} · {{.T "ranking.fora"}}{{end}}</p>{{end}}

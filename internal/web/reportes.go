@@ -89,6 +89,9 @@ func (p *Pedido) gravarReporte(rec *recebido) (id int64, err error) {
 			porConta = &p.conta.ID
 		}
 	}
+	if pessoa == 0 {
+		return 0, recusar("reporte.falta_pessoa") // a root sempre registra em nome de alguém
+	}
 	tipo, err := p.numeroID("categoria")
 	if err != nil {
 		return 0, err

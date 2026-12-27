@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/http/cookiejar"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"regexp"
 	"strings"
@@ -94,6 +95,17 @@ func TestDemonstracao(t *testing.T) {
 		_ = r.Body.Close()
 		return cli, r.StatusCode
 	}
+	entrarRoot := func() (*http.Client, int) {
+		pote, _ := cookiejar.New(nil)
+		cli := &http.Client{Jar: pote, Timeout: 20 * time.Second}
+		r, err := cli.PostForm(base+"/entrar", url.Values{"login": {"root"}, "senha": {c.SenhaRoot}})
+		if err != nil {
+			t.Error(err)
+			return cli, 0
+		}
+		_ = r.Body.Close()
+		return cli, r.StatusCode
+	}
 	if _, st := entrar(len(pessoas)+1, "pt-BR"); st != 403 {
 		t.Error("quem não está em nenhum grupo deveria ser recusado:", st)
 	}
@@ -101,10 +113,17 @@ func TestDemonstracao(t *testing.T) {
 	for _, x := range []struct {
 		pessoa, minimo int
 		idioma         string
-	}{{1, 300, "pt-BR"}, {1, 300, "en-US"}, {3, 100, "pt-BR"}, {5, 60, "en-US"}, {6, 200, "pt-BR"}} {
+	}{{0, 300, "pt-BR"}, {1, 300, "pt-BR"}, {1, 300, "en-US"}, {3, 100, "pt-BR"}, {5, 60, "en-US"}, {6, 200, "pt-BR"}} {
 		g.Go(func() {
-			nome := fmt.Sprintf("%s (%s)", pessoas[x.pessoa-1].nome, x.idioma)
-			cli, st := entrar(x.pessoa, x.idioma)
+			nome := "root"
+			var cli *http.Client
+			var st int
+			if x.pessoa == 0 {
+				cli, st = entrarRoot()
+			} else {
+				nome = fmt.Sprintf("%s (%s)", pessoas[x.pessoa-1].nome, x.idioma)
+				cli, st = entrar(x.pessoa, x.idioma)
+			}
 			if st != 200 {
 				t.Error(nome, "não entrou:", st)
 				return

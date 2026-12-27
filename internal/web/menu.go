@@ -130,9 +130,12 @@ func (p *Pedido) prepararTela(t *Tela) error {
 	t.Menu.Grupos = p.gruposDaGestao()
 	t.Menu.Gestao = len(t.Menu.Grupos) > 0 && (strings.HasPrefix(c, "/gestao") || strings.HasPrefix(c, "/pessoas") || strings.HasPrefix(c, "/areas") || c == "/auditoria" || c == "/senha")
 	if p.Pode("participar") && !t.Menu.Gestao {
-		t.Menu.Champions = menuChampions
+		t.Menu.Champions = slices.Clone(menuChampions)
+		if p.conta.PessoaID == 0 {
+			t.Menu.Champions = slices.DeleteFunc(t.Menu.Champions, func(i ItemMenu) bool { return i.Endereco == "/pontos" })
+		}
 		t.Menu.ChampionsOpen = slices.ContainsFunc(menuChampions, func(i ItemMenu) bool { return t.Ativo(i.Endereco) })
-		cs, err := p.s.casos(p.ctx, p.s.Banco, 0, p.conta.PessoaID, p.Hoje, false)
+		cs, err := p.meusCasos(p.s.Banco, 0)
 		if err != nil {
 			return err
 		}

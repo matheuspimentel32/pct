@@ -29,7 +29,7 @@ const sqlRanking = `SELECT p.id AS pessoa_id, p.nome, p.admissao, coalesce(sum(l
 	FROM pessoas p LEFT JOIN areas a ON a.id=p.area_id LEFT JOIN lancamentos l ON l.pessoa_id=p.id AND l.competencia >= $1 AND l.competencia < $2
 	WHERE ` + sqlParticipa + ` GROUP BY p.id`
 
-// ranking devolve o período já fixado, se o semestre foi encerrado, ou calcula na hora. Quem foi desligado não aparece em nenhum dos dois.
+// ranking devolve o período já fixado, se o semestre foi encerrado, ou calcula na hora. Quem saiu não aparece em nenhum dos dois.
 func (p *Pedido) ranking(x periodo) ([]linhaRanking, *time.Time, error) {
 	fechado, err := lista[struct{ EncerradoEm time.Time }](p.ctx, p.s.Banco, `SELECT encerrado_em FROM semestres WHERE ano=$1 AND sem=$2`, x.Ano, x.Sem)
 	if err != nil {
@@ -40,7 +40,7 @@ func (p *Pedido) ranking(x periodo) ([]linhaRanking, *time.Time, error) {
 	if len(fechado) > 0 {
 		em = &fechado[0].EncerradoEm
 		l, err = lista[linhaRanking](p.ctx, p.s.Banco, `SELECT r.pessoa_id, p.nome, p.admissao, r.pontos, r.posicao FROM semestre_ranking r JOIN pessoas p ON p.id=r.pessoa_id
-			WHERE r.ano=$1 AND r.sem=$2 AND r.mes=$3 AND p.situacao<>'desligado' ORDER BY r.posicao, simples(p.nome), p.id`, x.Ano, x.Sem, x.Mes)
+			WHERE r.ano=$1 AND r.sem=$2 AND r.mes=$3 AND p.situacao='ativo' ORDER BY r.posicao, simples(p.nome), p.id`, x.Ano, x.Sem, x.Mes)
 	} else {
 		ini, fim := x.Limites()
 		l, err = lista[linhaRanking](p.ctx, p.s.Banco, sqlRanking+` ORDER BY posicao, simples(p.nome), p.id`, ini, fim)

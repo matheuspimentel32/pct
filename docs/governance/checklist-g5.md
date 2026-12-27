@@ -5,14 +5,15 @@ Lista viva. Tudo que for aceito só para o teste, ou adiado, entra aqui na hora,
 **Revisão humana**
 - [ ] Revisão por outra pessoa do código de autenticação, autorização e SQL: `internal/web/{sso,sessao,acesso,rotas,rotas_lista}.go`, `internal/entra`, `internal/seguranca`, `internal/banco/sql`
 - [ ] Exceção dos Gates 1 a 4 pré-aprovados (`gate-log.md`) revista no pull request
-- [ ] Suposições 1 a 38 de `spec.md` confirmadas, em especial: 1 (desligado perde o acesso), 2 (alcance da root) e 30 (administrador decide o reporte que registrou por outra pessoa)
+- [ ] Suposições 1 a 39 de `spec.md` confirmadas. Já respondidas pelo dono: 1, 2, 30 e 34
 - [ ] Dependências G2 confirmadas (`dependency-register.md`)
 
 **Microsoft**
 - [ ] Login real pelo SSO, com MFA, em um tenant de teste
 - [ ] Sincronização e e-mail reais; `Mail.Send` restrito à caixa remetente
 - [ ] Relatório de presença real exportado do Teams. O leitor foi feito pela documentação e por exemplos sintéticos
-- [ ] Conta root com cofre, MFA ou controle equivalente, alerta de uso e teste periódico. Ela só tem senha
+- [ ] Conta root com cofre, MFA ou controle equivalente, alerta de uso e teste periódico. **Mais importante agora:** ela tem todas as permissões e só tem senha
+- [ ] Alerta quando a senha da root for redefinida em Configurações: um administrador pode usá-la para decidir sobre si mesmo. Hoje isso só aparece na auditoria
 
 **Infraestrutura** (roteiro em `docs/aws.md`)
 - [ ] HTTPS no servidor e criptografia em repouso no banco e nos arquivos

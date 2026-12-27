@@ -27,7 +27,27 @@ func schema(t *testing.T) string {
 	return string(b)
 }
 
-// Cada migração vai e volta, e a volta devolve o schema idêntico ao anterior.
+// estado junta o schema e as permissões dos papéis, que são dados mas mudam por migração.
+func estado(t *testing.T, url string) string {
+	c, err := pgx.Connect(context.Background(), url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close(context.Background())
+	var tem bool
+	var perms string
+	if err := c.QueryRow(context.Background(), `SELECT to_regclass('pct.papel_permissoes') IS NOT NULL`).Scan(&tem); err != nil {
+		t.Fatal(err)
+	}
+	if tem {
+		if err := c.QueryRow(context.Background(), `SELECT string_agg(papel||':'||permissao, ' ' ORDER BY papel, permissao) FROM pct.papel_permissoes`).Scan(&perms); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return schema(t) + perms
+}
+
+// Cada migração vai e volta, e a volta devolve o estado idêntico ao anterior.
 func TestIdaEVolta(t *testing.T) {
 	_, url := urls(t)
 	ctx := context.Background()
@@ -40,24 +60,24 @@ func TestIdaEVolta(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, m := range lista {
-		antes := schema(t)
+		antes := estado(t, url)
 		if err := Migrar(ctx, url, m.Numero, mudo); err != nil {
 			t.Fatal(err)
 		}
-		depois := schema(t)
+		depois := estado(t, url)
 		if antes == depois {
 			t.Errorf("%03d não mudou nada", m.Numero)
 		}
 		if err := Migrar(ctx, url, m.Numero-1, mudo); err != nil {
 			t.Fatal(err)
 		}
-		if schema(t) != antes {
-			t.Errorf("%03d: a volta não devolve o schema anterior", m.Numero)
+		if estado(t, url) != antes {
+			t.Errorf("%03d: a volta não devolve o estado anterior", m.Numero)
 		}
 		if err := Migrar(ctx, url, m.Numero, mudo); err != nil {
 			t.Fatal(err)
 		}
-		if schema(t) != depois {
+		if estado(t, url) != depois {
 			t.Errorf("%03d: a segunda ida difere da primeira", m.Numero)
 		}
 	}

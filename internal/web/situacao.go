@@ -218,9 +218,17 @@ type Meu struct {
 	Caso
 }
 
+// meusCasos devolve só a situação de quem está logado. A root não é colaboradora e não tem nenhuma.
+func (p *Pedido) meusCasos(c Consultor, treino int64) ([]Caso, error) {
+	if p.conta.PessoaID == 0 {
+		return nil, nil // zero, em casos, quer dizer todas as pessoas
+	}
+	return p.s.casos(p.ctx, c, treino, p.conta.PessoaID, p.Hoje, false)
+}
+
 // meusTreinos lista o que a pessoa vê, com o mais urgente primeiro.
 func (p *Pedido) meusTreinos() ([]Meu, error) {
-	cs, err := p.s.casos(p.ctx, p.s.Banco, 0, p.conta.PessoaID, p.Hoje, false)
+	cs, err := p.meusCasos(p.s.Banco, 0)
 	if err != nil {
 		return nil, err
 	}

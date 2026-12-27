@@ -14,7 +14,7 @@ var esperado = map[string]string{
 	"visualizador":  "participar relatorios.ver ranking.completo",
 	"conteudo":      "participar relatorios.ver conteudo.gerir",
 	"administrador": "participar relatorios.ver ranking.completo conteudo.gerir champions.gerir pessoas.gerir acesso.gerir sistema.gerir auditoria.ver",
-	"emergencia":    "acesso.gerir sistema.gerir auditoria.ver",
+	"emergencia":    "participar relatorios.ver ranking.completo conteudo.gerir champions.gerir pessoas.gerir acesso.gerir sistema.gerir auditoria.ver",
 }
 
 // Percorre todas as rotas do código, com cada papel, sem login e sem CSRF.

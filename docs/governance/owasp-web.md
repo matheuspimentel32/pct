@@ -28,8 +28,13 @@ Os 726 ataques da versão final não passaram. As outras acusações durante o p
 | A09 Falhas de registro e alerta | Acesso negado na auditoria; log sem e-mail, senha ou token | Conforme | Alertas e SIEM |
 | A10 Tratamento inadequado de erros | Banco desligado e religado, página inexistente | Sem detalhe interno; volta sozinho | — |
 
+## Repetição em 2026-12-27, funcionalidade 7
+
+Depois de a root ganhar todas as permissões: `scripts/ataque-web.py --banco-fora`, 726 ataques, nenhum passou.
+
 ## Riscos abertos
 
+- **Conta root:** acesso total só com senha, sem MFA, por decisão do dono. Um administrador pode redefinir essa senha e usá-la para decidir sobre si mesmo; fica na auditoria.
 - **Vídeo:** o sistema confere tempo e posição, não atenção. Alguém pode deixar tocando ou simular os avisos no tempo certo. A declaração assinada compensa.
 - **Limite de login por origem:** pessoas atrás do mesmo endereço dividem o limite da conta root. O login corporativo não é afetado.
 - **Resultado de phishing no ranking:** quem conhece os valores pode deduzir algo pelos pontos. Por isso o colaborador vê só as dez primeiras posições.

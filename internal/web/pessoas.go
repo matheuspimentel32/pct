@@ -68,7 +68,8 @@ type Pessoa struct {
 	UltimoLogin *time.Time
 }
 
-const sqlParticipa = `(p.situacao <> 'desligado' AND CASE p.ranking WHEN 'fora' THEN false WHEN 'dentro' THEN true ELSE NOT coalesce(a.fora_ranking, false) END)`
+// sqlParticipa deixa de fora quem saiu: marcado como desligado ou não encontrado no Entra. Os pontos continuam guardados.
+const sqlParticipa = `(p.situacao = 'ativo' AND CASE p.ranking WHEN 'fora' THEN false WHEN 'dentro' THEN true ELSE NOT coalesce(a.fora_ranking, false) END)`
 
 func (p *Pedido) pessoa(id int64) (Pessoa, error) {
 	return um[Pessoa](p.ctx, p.s.Banco, `SELECT p.id, p.nome, p.email, a.nome AS area, p.admissao, p.situacao, p.ranking, p.versao, `+sqlParticipa+` AS participa,

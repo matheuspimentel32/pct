@@ -6,10 +6,10 @@ import (
 	"time"
 )
 
-// horaSincronizar é a partir de quando a sincronização do dia pode rodar.
-const horaSincronizar = 5
+// intervaloSincronizar fica um minuto abaixo de uma hora porque as tarefas são conferidas a cada minuto.
+const intervaloSincronizar = 59 * time.Minute
 
-// Tarefas roda em segundo plano até o contexto acabar: limpeza, sincronização diária e avisos por e-mail.
+// Tarefas roda em segundo plano até o contexto acabar: limpeza, sincronização de hora em hora e avisos por e-mail.
 func (s *Servidor) Tarefas(ctx context.Context) {
 	t := time.NewTicker(time.Minute)
 	defer t.Stop()
@@ -28,7 +28,7 @@ func (s *Servidor) rodada(ctx context.Context) {
 	for _, t := range []struct {
 		nome string
 		fn   func(context.Context) error
-	}{{"limpeza", s.limpar}, {"sincronização", s.sincronizarDoDia}, {"avisos", func(c context.Context) error { _, err := s.avisar(c); return err }}} {
+	}{{"limpeza", s.limpar}, {"sincronização", s.sincronizarDaHora}, {"avisos", func(c context.Context) error { _, err := s.avisar(c); return err }}} {
 		func() {
 			defer func() {
 				if e := recover(); e != nil {
@@ -54,19 +54,13 @@ func (s *Servidor) limpar(ctx context.Context) error {
 	return err
 }
 
-// sincronizarDoDia roda uma vez por dia. Se falhar, tenta de novo a cada hora.
-func (s *Servidor) sincronizarDoDia(ctx context.Context) error {
-	agora := s.Agora().In(fuso)
-	if agora.Hour() < horaSincronizar {
-		return nil
-	}
+// sincronizarDaHora mantém pessoas e perfis iguais ao diretório. Quem sai do Entra perde o acesso aqui em até uma hora.
+func (s *Servidor) sincronizarDaHora(ctx context.Context) error {
 	if cli, _, err := s.entraAtivo(ctx); err != nil || cli == nil {
 		return err
 	}
-	meiaNoite := time.Date(agora.Year(), agora.Month(), agora.Day(), 0, 0, 0, 0, fuso)
 	// quem conseguir marcar a hora faz o trabalho; outra instância encontra a marca e sai
-	t, err := s.Banco.Exec(ctx, `UPDATE tarefas SET tentada_em=$1 WHERE nome='sincronizar' AND tentada_em <= $1::timestamptz - interval '1 hour'
-		AND NOT EXISTS (SELECT 1 FROM sincronizacoes WHERE quando >= $2 AND resultado IN ('ok','recusada') AND conta_id IS NULL)`, agora, meiaNoite)
+	t, err := s.Banco.Exec(ctx, `UPDATE tarefas SET tentada_em=$1 WHERE nome='sincronizar' AND tentada_em <= $2`, s.Agora(), s.Agora().Add(-intervaloSincronizar))
 	if err != nil || t.RowsAffected() == 0 {
 		return err
 	}

@@ -5,8 +5,8 @@
 Reescrever ao fechar cada funcionalidade. A sessão nova lê esta seção e o plano da funcionalidade; as tabelas abaixo são histórico.
 
 - **Gate:** G0 aprovado; G1 a G4 pré-aprovados pelo dono para esta entrega
-- **Pronto:** funcionalidades 1 a 6. Pull request para a `main` a revisar pelo dono
-- **Aberto com o dono:** revisão do pull request e das suposições de `spec.md`
+- **Pronto:** funcionalidades 1 a 7. Pull request para a `main` a revisar pelo dono
+- **Aberto com o dono:** revisão do pull request e das suposições de `spec.md` (1, 2, 30 e 34 já respondidas)
 - **Próximo passo:** revisar o pull request e `checklist-g5.md`. Depois do merge, a pré-aprovação dos Gates 1 a 4 termina
 - **Ambiente:** ramo `desenvolvimento`, Go 1.26.12 fixado em `go.mod`; verificação completa em `scripts/verificar.sh`
 
@@ -20,6 +20,8 @@ Uma linha curta por decisão (até uns 300 caracteres; o detalhe fica no plano).
 | 2026-12-27 | G1 a G4 | Todo o escopo da spec, com autenticação, permissões, migrações e dependências | **Exceção ao baseline 5 e 6**: aprovação prévia, sem revisão de cada diff. Motivo: trabalho independente até o fim. Prazo: até a revisão do pull request | Pedido e respostas de 2026-12-27 | matheuspimentel32 |
 | 2026-12-27 | — | Push sem confirmação na `desenvolvimento` | Exceção: `ask` de `git push` retirado; `main` e push forçado bloqueados | `.claude/settings.json`, `scripts/git-hooks/pre-push` | matheuspimentel32 |
 | 2026-12-27 | G2 | Go 1.26.12, pgx, go-oidc, oauth2 | Por delegação, a confirmar | `dependency-register.md` | matheuspimentel32 (respostas 2 e 3) |
+| 2026-12-27 | G1, G3 | Root com todas as permissões, migração 006 | **Exceção ao baseline (menor privilégio) e à resposta 6**: "O root pode fazer absolutamente tudo". Risco: conta só com senha, e um administrador pode redefinir essa senha e decidir sobre si mesmo por ela | `spec.md`, suposição 2 | matheuspimentel32 |
+| 2026-12-27 | G1 | Sincronização de hora em hora; pontos do desligado guardados; administrador decide reporte que registrou por outra pessoa | Aprovado | `spec.md`, suposições 1, 30 e 34 | matheuspimentel32 |
 
 ## Funcionalidades fechadas
 
@@ -31,3 +33,4 @@ Uma linha curta por decisão (até uns 300 caracteres; o detalhe fica no plano).
 | 2026-12-27 | 4. Security Champions | Migração 004; regras, tipos, reportes com anexo, campanhas, contestações, ranking e encerramento de semestre; pontos imutáveis com estorno. Visto pela IA: 45 testes, com validações e encerramento simultâneos, 7 travas desligadas e pegas pelos testes, lint e vulnerabilidades sem achado | Suposições 24 a 31 | Telas ainda não medidas (funcionalidade 6) |
 | 2026-12-27 | 5. Avisos e identidade visual | Migração 005; e-mail pelo Graph em horário comercial, com fila e nova tentativa; sincronização diária; limpeza; logo regravado em PNG. Visto pela IA: 49 testes, envio por quatro instâncias ao mesmo tempo sem repetir, 10 travas desligadas (8 pegas; 2 eram redundantes com outra trava), lint e vulnerabilidades sem achado | Suposições 32 a 36 | **Não verificado:** envio por uma caixa real do Microsoft 365 |
 | 2026-12-27 | 6. Demonstração, ataque web, telas e documentos | `scripts/local.sh` com PostgreSQL próprio, simulador e dados fictícios; backup restaurado e comparado. Visto pela IA: 51 testes; todas as telas abertas em 4 perfis e 2 idiomas; 7 tamanhos sem rolagem nem alvo pequeno; 726 ataques barrados; login, vídeo e PDF conferidos no Chrome | Suposições 37 e 38 | **Não verificado:** celular e TV reais, Microsoft real, AWS. **Confirmado pelo dono:** nada ainda |
+| 2026-12-27 | 7. Respostas às suposições | Migração 006 (só dados, com volta); sincronização de hora em hora; root com todas as permissões; quem sai do Entra perde o acesso e o ranking, e os pontos ficam. Visto pela IA: 54 testes, 10 travas desligadas e pegas pelos testes, 726 ataques barrados, 11 telas da root medidas em 7 tamanhos e 2 idiomas | Suposições 1, 2, 30, 34 e 39 | **Não verificado:** Entra ID real. **Confirmado pelo dono:** as regras, não o funcionamento |

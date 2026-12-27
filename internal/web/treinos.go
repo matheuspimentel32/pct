@@ -13,7 +13,7 @@ import (
 )
 
 func (p *Pedido) inicio() error {
-	if !p.Pode("participar") {
+	if !p.Pode("participar") || p.conta.PessoaID == 0 {
 		return p.ir("/gestao", "")
 	}
 	l, err := p.meusTreinos()
@@ -161,7 +161,7 @@ func (p *Pedido) lerCurso(c Consultor, id int64) (x curso, err error) {
 	if x.T, err = lerTreino(p.ctx, c, id); err != nil {
 		return x, err
 	}
-	cs, err := p.s.casos(p.ctx, c, id, p.conta.PessoaID, p.Hoje, false)
+	cs, err := p.meusCasos(c, id)
 	if err != nil {
 		return x, err
 	}

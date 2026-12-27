@@ -21,6 +21,7 @@ type Rota struct {
 	Caminho string
 	Perm    string
 	fn      func(*Pedido) error
+	pessoal bool // só faz sentido para um colaborador: a root não tem treinamentos nem pontos próprios
 	envio   bool // recebe arquivo: o corpo é lido pela própria rota, e o CSRF também é conferido por ela
 }
 
@@ -84,6 +85,10 @@ func (s *Servidor) atender(rota Rota) http.HandlerFunc {
 				p.erroSimples(http.StatusForbidden, "erro.formulario")
 				return
 			}
+		}
+		if rota.pessoal && conta.PessoaID == 0 {
+			p.erro(voltaPara(recusar("erro.sem_pessoa"), "/gestao"))
+			return
 		}
 		if err := rota.fn(p); err != nil {
 			p.erro(err)
