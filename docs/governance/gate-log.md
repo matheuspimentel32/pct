@@ -4,10 +4,10 @@
 
 Reescrever ao fechar cada funcionalidade. A sessão nova lê esta seção e o plano da funcionalidade; as tabelas abaixo são histórico.
 
-- **Gate:** G0 aprovado; G1 a G4 pré-aprovados pelo dono para esta entrega
+- **Gate:** G0 aprovado; primeira entrega (funcionalidades 1 a 13) na `main` pelo pull request 1. **A pré-aprovação dos Gates 1 a 4 terminou:** daqui em diante, cada mudança pede aprovação
 - **Pronto:** funcionalidades 1 a 13. A segunda rodada (8 a 12) aplica o feedback do dono; a 13 cria usuários dentro do PCT, para empresa sem SSO. Pull request 1 a revisar pelo dono
-- **Aberto com o dono:** revisão do pull request e das suposições de `spec.md` (1, 2, 11, 30 e 34 já respondidas; 40 a 50 são da segunda rodada; 51 a 57, dos usuários locais)
-- **Próximo passo:** o dono testa de novo, revisa o pull request e `checklist-g5.md`. Depois do merge, a pré-aprovação dos Gates 1 a 4 termina
+- **Aberto com o dono:** suposições de `spec.md` ainda sem resposta. Ele autorizou o merge sem testar nem revisar os diffs
+- **Próximo passo:** o que o dono pedir. Para uso real, `checklist-g5.md`, a começar pela revisão humana do código de acesso
 - **Ambiente:** ramo `desenvolvimento`, Go 1.26.12 fixado em `go.mod`; verificação completa em `scripts/verificar.sh`
 
 ## Decisões
@@ -25,6 +25,7 @@ Uma linha curta por decisão (até uns 300 caracteres; o detalhe fica no plano).
 | 2026-12-27 | G1 a G4 | Segunda rodada: funcionalidades 8 a 12 | **Exceção ao baseline 5 e 6**, como na primeira: aprovação prévia, mesma branch e mesmo pull request. Prazo: até o merge | `spec.md`, `plans/rodada-2.md` | matheuspimentel32 ("a opção A") |
 | 2026-12-27 | G1 | Senha inicial `root`/`root` em toda instalação, com troca obrigatória | **Exceção ao baseline (senha padrão)**. Motivo do dono: antes do primeiro acesso não há dados. Risco: quem alcançar o endereço antes dele define a senha | `plans/rodada-2.md`, `aws.md` | matheuspimentel32 |
 | 2026-12-27 | G1 a G4 | Usuários dentro do PCT enquanto não há SSO ativo, migração 011 | **Exceção ao baseline (acesso só por SSO)**, a pedido do dono. Vale a pré-aprovação da entrega, até o merge. Risco: senha sem segundo fator; quem administra pode gerar a senha de outra pessoa | `spec.md`, `plans/usuarios-locais.md` | matheuspimentel32 (pedido); desenho por delegação, a confirmar |
+| 2026-12-27 | G4 | Merge do pull request 1 na `main` | Aprovado, sem teste nem revisão de diff pelo dono ("Vou confiar em você"). Vale para projeto de teste com dados sintéticos; não libera o Gate 5. Encerra a pré-aprovação dos Gates 1 a 4 | Pull request 1 | matheuspimentel32 |
 
 ## Funcionalidades fechadas
 

@@ -30,7 +30,7 @@ Especificação: docs/spec.md (se não existir, pergunte o que construir antes d
 - Favicon SVG original. Responsivo do celular à TV, sem rolagem horizontal
 
 ## Zonas proibidas (propor plano e pedir aprovação antes de tocar)
-Exceção do dono em 2026-12-27: G1 a G4 pré-aprovados só para a primeira entrega, até o merge do pull request.
+A pré-aprovação de G1 a G4 valeu só para a primeira entrega e terminou no merge do pull request 1.
 - Autenticação, autorização e permissões
 - Migrações de schema (SQL de ida, de volta e rollback: Gate 3)
 - .env, segredos e credenciais
