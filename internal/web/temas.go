@@ -1,6 +1,8 @@
 package web
 
 import (
+	"strings"
+
 	"github.com/jackc/pgx/v5"
 )
 
@@ -44,7 +46,7 @@ func (p *Pedido) telaTemas() error {
 	return p.mostrar("temas", p.T("temas.titulo"), l)
 }
 
-func (p *Pedido) mostrarTema(titulo string, t Tema) error {
+func (p *Pedido) mostrarTema(tela, titulo string, t Tema) error {
 	l, err := p.temas()
 	if err != nil {
 		return err
@@ -57,7 +59,7 @@ func (p *Pedido) mostrarTema(titulo string, t Tema) error {
 		}
 		filhos = filhos || (x.PaiID != nil && *x.PaiID == t.ID)
 	}
-	return p.mostrar("tema", titulo, map[string]any{"T": t, "Pais": pais, "Todos": l, "TemFilhos": filhos, "Pai": deref(t.PaiID)})
+	return p.mostrar(tela, titulo, map[string]any{"T": t, "Pais": pais, "Todos": l, "TemFilhos": filhos, "Pai": deref(t.PaiID)})
 }
 
 func deref(v *int64) int64 {
@@ -72,10 +74,14 @@ func (p *Pedido) telaTemaNovo() error {
 	if n := p.qid("pai"); n > 0 {
 		t.PaiID = &n
 	}
-	return p.mostrarTema(p.T("tema.nova"), t)
+	return p.mostrarTema("tema", p.T("tema.nova"), t)
 }
 
-func (p *Pedido) telaTema() error {
+func (p *Pedido) telaTema() error { return p.temaDaRota("tema", "tema.titulo") }
+
+func (p *Pedido) telaExcluirTema() error { return p.temaDaRota("tema_excluir", "tema.excluir") }
+
+func (p *Pedido) temaDaRota(tela, titulo string) error {
 	id, err := p.id("id")
 	if err != nil {
 		return err
@@ -84,7 +90,7 @@ func (p *Pedido) telaTema() error {
 	if err != nil {
 		return err
 	}
-	return p.mostrarTema(p.T("tema.titulo"), t)
+	return p.mostrarTema(tela, p.T(titulo), t)
 }
 
 func (p *Pedido) salvarTema() error {
@@ -155,13 +161,16 @@ func (p *Pedido) salvarTema() error {
 	return p.seguido(voltaPara(err, volta), "/gestao/temas", "geral.salvo")
 }
 
-// excluirTema transfere os treinamentos para outra categoria antes de excluir.
+// excluirTema exige a palavra de confirmação e transfere os treinamentos para outra categoria antes de excluir.
 func (p *Pedido) excluirTema() error {
 	id, err := p.id("id")
 	if err != nil {
 		return err
 	}
-	volta := "/gestao/temas/" + p.r.PathValue("id")
+	volta := p.r.URL.Path
+	if c := strings.ToLower(strings.TrimSpace(p.form.Get("confirmacao"))); c != "confirmar" && c != "confirm" { // as duas línguas valem
+		return recusar("tema.nao_confirmou")
+	}
 	var destino int64
 	if p.form.Get("destino") != "" {
 		if destino, err = p.numeroID("destino"); err != nil || destino == id {

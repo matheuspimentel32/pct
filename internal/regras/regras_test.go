@@ -18,27 +18,6 @@ func d(s string) time.Time {
 }
 func dp(s string) *time.Time { t := d(s); return &t }
 
-func TestVencimento(t *testing.T) {
-	ferias := []Periodo{{d("2026-12-24"), d("2026-12-26")}, {d("2027-01-01"), d("2027-01-01")}}
-	for _, c := range []struct {
-		base  string
-		prazo int
-		a     []Periodo
-		certo string
-	}{
-		{"2026-12-06", 30, nil, "2027-01-05"},
-		{"2026-12-23", 30, ferias[:1], "2027-01-25"},
-		{"2026-12-23", 1, ferias, "2026-12-27"},
-		{"2026-12-30", 2, ferias, "2027-01-02"},
-		{"2026-12-23", 1, []Periodo{{d("2026-12-20"), d("2026-12-25")}, {d("2026-12-24"), d("2026-12-28")}}, "2026-12-29"}, // períodos sobrepostos não contam em dobro
-		{"2028-02-28", 1, nil, "2028-02-29"},
-	} {
-		if v := Vencimento(d(c.base), c.prazo, c.a); !v.Equal(d(c.certo)) {
-			t.Errorf("%s + %d: %s, esperava %s", c.base, c.prazo, v.Format("2006-01-02"), c.certo)
-		}
-	}
-}
-
 func TestSituar(t *testing.T) {
 	ob := Caso{Nivel: "obrigatorio", Prazo: 30, Validade: 365, Turma: d("2026-01-10"), Janela: 30}
 	com := func(f func(*Caso)) Caso { c := ob; f(&c); return c }
@@ -50,6 +29,7 @@ func TestSituar(t *testing.T) {
 	}{
 		{"no último dia", ob, "2026-02-09", Pendente, "2026-02-09", "", false, false},
 		{"dia seguinte", ob, "2026-02-10", Atrasado, "2026-02-09", "", false, false},
+		{"prazo passa pelo dia 29 de fevereiro", com(func(c *Caso) { c.Turma, c.Prazo = d("2028-02-28"), 2 }), "2028-03-01", Pendente, "2028-03-01", "", false, false},
 		{"admitido depois", com(func(c *Caso) { c.Admissao = d("2026-06-01") }), "2026-06-20", Pendente, "2026-07-01", "", false, false},
 		{"admitido antes", com(func(c *Caso) { c.Admissao = d("2020-06-01") }), "2026-02-01", Pendente, "2026-02-09", "", false, false},
 		{"concluído", com(func(c *Caso) { c.Ultima = dp("2026-01-15") }), "2026-12-15", Concluido, "", "2027-01-15", false, false},

@@ -184,18 +184,6 @@ func (s *Servidor) casos(ctx context.Context, c Consultor, treino, pessoa int64,
 	if err != nil {
 		return nil, err
 	}
-	type aus struct {
-		PessoaID    int64
-		Inicio, Fim time.Time
-	}
-	al, err := lista[aus](ctx, c, `SELECT pessoa_id, inicio, fim FROM ausencias WHERE $1::bigint=0 OR pessoa_id=$1`, pessoa)
-	if err != nil {
-		return nil, err
-	}
-	fora := map[int64][]regras.Periodo{}
-	for _, x := range al {
-		fora[x.PessoaID] = append(fora[x.PessoaID], regras.Periodo{Inicio: x.Inicio, Fim: x.Fim})
-	}
 	cfg, err := um[struct{ JanelaRenovacao, AvisosPrazo int }](ctx, c, `SELECT janela_renovacao, avisos_prazo FROM configuracao`)
 	if err != nil {
 		return nil, err
@@ -203,7 +191,7 @@ func (s *Servidor) casos(ctx context.Context, c Consultor, treino, pessoa int64,
 	r := make([]Caso, len(l))
 	for i, x := range l {
 		r[i] = Caso{TreinoID: x.TreinoID, PessoaID: x.PessoaID, Nome: x.Nome, AreaID: x.AreaID, Area: x.Area, Ultima: x.Dia, UltimaID: deref(x.UltimaID),
-			Situacao: regras.Situar(regras.Caso{Nivel: x.Nivel, Prazo: x.Prazo, Validade: x.Validade, Turma: x.Data, Admissao: x.Admissao, Ultima: x.Dia, Ausencias: fora[x.PessoaID], Janela: cfg.JanelaRenovacao}, hoje)}
+			Situacao: regras.Situar(regras.Caso{Nivel: x.Nivel, Prazo: x.Prazo, Validade: x.Validade, Turma: x.Data, Admissao: x.Admissao, Ultima: x.Dia, Janela: cfg.JanelaRenovacao}, hoje)}
 		r[i].Avisos = r[i].Situacao.Avisos(x.Nivel, x.Prazo, cfg.AvisosPrazo, hoje)
 		if x.Origem != nil {
 			r[i].Origem = *x.Origem

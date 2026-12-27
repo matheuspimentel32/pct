@@ -3,29 +3,7 @@ package regras
 
 import "time"
 
-// Periodo é um intervalo de dias, com as duas pontas incluídas.
-type Periodo struct{ Inicio, Fim time.Time }
-
 const dia = 24 * time.Hour
-
-// Vencimento soma o prazo à data base, sem contar os dias de ausência.
-func Vencimento(base time.Time, prazo int, ausencias []Periodo) time.Time {
-	d := base
-	for prazo > 0 {
-		d = d.Add(dia)
-		fora := false
-		for _, a := range ausencias {
-			if !d.Before(a.Inicio) && !d.After(a.Fim) {
-				fora = true
-				break
-			}
-		}
-		if !fora {
-			prazo--
-		}
-	}
-	return d
-}
 
 // Estados de um treinamento para uma pessoa.
 const (
@@ -41,8 +19,7 @@ type Caso struct {
 	Prazo, Validade int
 	Turma, Admissao time.Time  // admissão pode ser zero
 	Ultima          *time.Time // dia da última conclusão válida
-	Ausencias       []Periodo
-	Janela          int // dias de antecedência da renovação
+	Janela          int        // dias de antecedência da renovação
 }
 
 // Situacao é o resultado para um dia.
@@ -124,7 +101,7 @@ func Situar(c Caso, hoje time.Time) Situacao {
 	case "recomendado":
 		s.Estado = Pendente
 	default:
-		v := Vencimento(base, c.Prazo, c.Ausencias)
+		v := base.Add(time.Duration(c.Prazo) * dia)
 		s.Vence, s.Estado = &v, Pendente
 		if hoje.After(v) {
 			s.Estado = Atrasado

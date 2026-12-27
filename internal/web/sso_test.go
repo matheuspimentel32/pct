@@ -318,24 +318,13 @@ func TestPessoasEDepartamentos(t *testing.T) {
 	n.enviar("/pessoas/999", append(base, "versao", "1")...).deu(t, 404)
 	// ninguém altera a própria ficha
 	n.seguir("/pessoas/1", append(base, "versao", "1")...).tem(t, "ninguém decide sobre si mesmo")
-	n.seguir("/pessoas/1/ausencias", "inicio", "2026-01-01", "fim", "2026-01-10").tem(t, "ninguém decide sobre si mesmo")
-	n.enviar("/pessoas/01/ausencias", "inicio", "2026-01-01", "fim", "2026-01-10")
-	if a.conta(`SELECT count(*) FROM ausencias`) != 0 {
-		t.Error("ausência própria gravada")
+	n.seguir("/areas", "nome", " Novo ", "ativa", "sim", "participa", "sim").tem(t, "Novo", "Alterações salvas")
+	if a.conta(`SELECT count(*) FROM areas WHERE nome='Novo' AND ativa AND NOT fora_ranking`) != 1 {
+		t.Error("departamento marcado deveria participar do Security Champions")
 	}
-	if _, err := a.b.Exec(context.Background(), `INSERT INTO ausencias (pessoa_id, inicio, fim, conta_id) VALUES (1,'2026-01-01','2026-01-02',$1)`, n.conta); codigoSQL(err) != "PCT01" {
-		t.Error("o banco deveria recusar a ausência própria:", err)
-	}
-	n.seguir("/pessoas/2/ausencias", "inicio", "2026-01-10", "fim", "2026-01-01").tem(t, "depois do início")
-	n.seguir("/pessoas/2/ausencias", "inicio", "2026-01-01", "fim", "2026-01-10").tem(t, "01/01/2026 a 10/01/2026")
-	n.seguir("/pessoas/2/ausencias", "inicio", "2026-01-10", "fim", "2026-01-12").tem(t, "Já existe um período")
-	id := a.conta(`SELECT id FROM ausencias`)
-	n.enviar(fmt.Sprintf("/pessoas/999/ausencias/%d/excluir", id)).deu(t, 404)
-	n.seguir(fmt.Sprintf("/pessoas/2/ausencias/%d/excluir", id)).tem(t, "Nenhum período")
-
-	n.seguir("/areas", "nome", " Novo ", "ativa", "sim").tem(t, "Novo", "Alterações salvas")
+	n.ver("/areas/nova").tem(t, `name="participa" value="sim" checked`)
 	n.seguir("/areas", "nome", "VENDAS").tem(t, "Já existe um departamento")
-	n.seguir("/areas", "id", "901", "nome", "Vendas", "fora", "sim").tem(t, "Inativo", "Não participa", "2 colaboradores ativos")
+	n.seguir("/areas", "id", "901", "nome", "Vendas").tem(t, "Inativo", "Não participa", "2 colaboradores ativos")
 	n.enviar("/areas", "id", "999", "nome", "X").deu(t, 404)
 	// desligar encerra a sessão na hora
 	outro := a.entrarComo(2, "colaboradores")

@@ -1,6 +1,7 @@
 package web
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -82,10 +83,51 @@ func TestTodasAsRotas(t *testing.T) {
 	}
 }
 
+// Em qualquer tela, com qualquer conta, o menu marca exatamente um item: a pessoa sempre sabe onde está.
+func TestMenuMarcaATela(t *testing.T) {
+	a := escola(t)
+	n := a.entrarComo(1, "administrador")
+	id := a.treino(n, "", "")
+	a.exec(`INSERT INTO campanhas (id, nome, data, conta_id) OVERRIDING SYSTEM VALUE VALUES (901,'Teste','2026-01-05',$1)`, n.conta)
+	troca := map[string]string{"/treinos/{id}": fmt.Sprint(id), "/pessoas/{id}": "3", "/areas/{id}": "901", "/temas/{id}": "901", "/categorias/{id}": "1", "/phishing/{id}": "901", "/relatorios/{id}": fmt.Sprint(id)}
+	onde := map[string]string{"/pessoas/3": "/pessoas", "/gestao/pessoas/3/pontos": "/pessoas", "/gestao/temas/901/excluir": "/gestao/temas"}
+	vistas := 0
+	for _, r := range Rotas() {
+		if r.Metodo != "GET" || r.Perm == publica {
+			continue
+		}
+		c := strings.Replace(r.Caminho, "{$}", "", 1)
+		for k, v := range troca {
+			if strings.Contains(c, k) {
+				c = strings.Replace(c, "{id}", v, 1)
+			}
+		}
+		x := n.ver(c)
+		if strings.Contains(c, "{") || x.status != 200 || !strings.Contains(x.cab.Get("Content-Type"), "html") {
+			continue // arquivo, redirecionamento ou registro que este teste não cria
+		}
+		vistas++
+		_, menu, _ := strings.Cut(x.corpo, "<nav")
+		menu, _, _ = strings.Cut(menu, "</nav>")
+		if q := strings.Count(menu, `aria-current="page"`); q != 1 {
+			t.Errorf("%s: %d itens do menu marcados", c, q)
+		}
+		if e := onde[c]; e != "" && !strings.Contains(menu, `href="`+e+`" aria-current`) {
+			t.Errorf("%s deveria marcar %s", c, e)
+		}
+	}
+	if vistas < 40 {
+		t.Error("poucas telas conferidas:", vistas)
+	}
+}
+
 // Os dois dicionários têm as mesmas chaves e argumentos, e as telas não têm texto fixo nem chave inexistente.
 func TestDicionariosETelas(t *testing.T) {
 	arg := regexp.MustCompile(`\{\d\}`)
 	for k, v := range textos[ptBR] {
+		if strings.Contains(v+textos[enUS][k], "·") {
+			t.Error("ponto separador em", k)
+		}
 		e, ok := textos[enUS][k]
 		if !ok {
 			t.Error("falta em inglês:", k)
@@ -128,6 +170,9 @@ func TestDicionariosETelas(t *testing.T) {
 			t.Fatal(err)
 		}
 		s := string(b)
+		if strings.Contains(s, "·") {
+			t.Errorf("%s usa ponto separador", f)
+		}
 		for _, m := range chave.FindAllStringSubmatch(s, -1) {
 			usadas[m[1]] = true
 			if _, ok := textos[ptBR][m[1]]; !ok {

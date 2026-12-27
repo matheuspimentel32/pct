@@ -89,6 +89,9 @@ func (p *Pedido) gruposDaGestao() []GrupoMenu {
 // Ativo marca o item do menu correspondente à tela atual.
 func (t *Tela) Ativo(endereco string) bool {
 	c := t.Caminho
+	if strings.HasPrefix(c, "/gestao/pessoas/") { // a pontuação de um colaborador fica em Colaboradores
+		c = "/pessoas"
+	}
 	if endereco == "/" || endereco == "/gestao" {
 		return c == endereco
 	}

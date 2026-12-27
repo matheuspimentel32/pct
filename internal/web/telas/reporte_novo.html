@@ -1,6 +1,6 @@
 {{define "conteudo"}}<h1>{{.T "reporte.novo"}}</h1>
 <p>{{.T "reporte.explica"}}</p><form method="post" enctype="multipart/form-data" class="cartao">{{template "csrf" .}}
-{{if .D.Pessoas}}<label>{{.T "reporte.em_nome"}}<select name="pessoa" required>{{if not .Conta.PessoaID}}<option value="">{{.T "geral.selecione"}}</option>{{end}}{{range .D.Pessoas}}<option value="{{.ID}}"{{if .Marcada}} selected{{end}}>{{.Nome}} · {{.Email}}</option>{{end}}</select></label>{{end}}
+{{if .D.Pessoas}}<label>{{.T "reporte.em_nome"}}<select name="pessoa" required>{{if not .Conta.PessoaID}}<option value="">{{.T "geral.selecione"}}</option>{{end}}{{range .D.Pessoas}}<option value="{{.ID}}"{{if .Marcada}} selected{{end}}>{{.Nome}} ({{.Email}})</option>{{end}}</select></label>{{end}}
 <label>{{.T "tipo.titulo"}}<select name="categoria" required><option value="">{{.T "geral.selecione"}}</option>{{range .D.Tipos}}<option value="{{.ID}}">{{$.Nome .Nome .NomeEn}}</option>{{end}}</select></label>
 <label>{{.T "reporte.especifique"}}<input name="outro" maxlength="200"></label>
 <label>{{.T "geral.ocorrencia"}}<input type="date" name="ocorrido" value="{{.ISO .Hoje}}" max="{{.ISO .Hoje}}" required></label>

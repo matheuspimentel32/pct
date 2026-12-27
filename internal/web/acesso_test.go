@@ -168,6 +168,9 @@ func TestCabecalhosEstaticoESaude(t *testing.T) {
 	n.ver("/estatico/estilo.css").deu(t, 200).tem(t, "--marca")
 	n.ver("/estatico/").deu(t, 404)
 	n.ver("/estatico/nada.css").deu(t, 404)
+	if i := n.ver("/favicon.ico").deu(t, 200); i.cab.Get("Content-Type") != "image/x-icon" || i.corpo != n.ver("/estatico/favicon.ico").corpo {
+		t.Error("o navegador pede /favicon.ico na raiz")
+	}
 	n.ver("/saude").deu(t, 200).tem(t, `{"ok":true}`)
 	n.ver("/nao-existe").deu(t, 404).tem(t, "não existe")
 	a.b.Close()

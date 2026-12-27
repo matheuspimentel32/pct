@@ -416,13 +416,18 @@ func TestQuestoesETemas(t *testing.T) {
 	bia.seguir("/gestao/temas", "nome", "Neto", "pai", fmt.Sprint(filho)).tem(t, "categoria principal")
 	bia.seguir("/gestao/temas", "id", "901", "nome", "Segurança", "pai", fmt.Sprint(filho)).tem(t, "categoria principal")
 	bia.seguir("/gestao/temas", "nome", "GOLPES", "pai", "901").tem(t, "Já existe")
-	bia.seguir("/gestao/temas/901/excluir", "destino", fmt.Sprint(filho)).tem(t, "assuntos desta categoria")
+	bia.seguir("/gestao/temas/901/excluir", "confirmacao", "confirmar", "destino", fmt.Sprint(filho)).tem(t, "assuntos desta categoria")
 	a.exec(`UPDATE treinos SET tema_id=$1`, filho)
 	x := fmt.Sprintf("/gestao/temas/%d", filho)
-	bia.ver(x).tem(t, "Transferir os treinamentos para (1)")
-	bia.seguir(x+"/excluir").tem(t, "Escolha para onde")
-	bia.seguir(x+"/excluir", "destino", "999").tem(t, "opção válida")
-	bia.seguir(x+"/excluir", "destino", "901").tem(t, "Registro excluído", "1 treinamento")
+	bia.ver(x+"/excluir").tem(t, "Transferir os treinamentos para (1)")
+	bia.ver(x).tem(t, x+"/excluir")
+	bia.ver(x+"/excluir").tem(t, `name="confirmacao"`, `name="destino"`)
+	for _, c := range []string{"", "sim", "confirma"} { // sem a palavra certa, nada acontece
+		bia.seguir(x+"/excluir", "destino", "901", "confirmacao", c).tem(t, "Digite &#34;confirmar&#34;")
+	}
+	bia.seguir(x+"/excluir", "confirmacao", "confirmar").tem(t, "Escolha para onde")
+	bia.seguir(x+"/excluir", "confirmacao", "confirmar", "destino", "999").tem(t, "opção válida")
+	bia.seguir(x+"/excluir", "confirmacao", " Confirmar ", "destino", "901").tem(t, "Registro excluído", "1 treinamento")
 	bia.seguir("/gestao/declaracao", "texto", "Novo <i>texto</i>", "texto_en", "").tem(t, "Alterações salvas")
 }
 

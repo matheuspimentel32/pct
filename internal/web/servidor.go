@@ -136,7 +136,11 @@ func (s *Servidor) carregarEstatico() error {
 }
 
 func (s *Servidor) servirEstatico(w http.ResponseWriter, r *http.Request) {
-	a, ok := s.estatico[r.PathValue("nome")]
+	nome := r.PathValue("nome")
+	if nome == "" { // /favicon.ico, que o navegador pede por conta própria
+		nome = "favicon.ico"
+	}
+	a, ok := s.estatico[nome]
 	if !ok {
 		http.NotFound(w, r)
 		return

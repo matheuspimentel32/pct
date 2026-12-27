@@ -175,7 +175,7 @@ func (x Ponto) Detalhe(l Idioma) string {
 	case x.Campanha != nil:
 		return *x.Campanha
 	case x.ReporteID != nil:
-		return "#" + strconv.FormatInt(*x.ReporteID, 10) + " · " + l.Nome(*x.Tipo, *x.TipoEn)
+		return "#" + strconv.FormatInt(*x.ReporteID, 10) + " " + l.Nome(*x.Tipo, *x.TipoEn)
 	case x.Contestacao != nil:
 		return "#" + strconv.FormatInt(*x.Contestacao, 10)
 	}

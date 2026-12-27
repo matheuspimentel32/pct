@@ -267,8 +267,8 @@ var telas = template.Must(template.New("").Parse(`
 {{define "topo"}}<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Simulador</title>
 <style>body{font:1rem/1.5 system-ui,sans-serif;max-width:44rem;margin:0 auto;padding:1rem;background:#fff8e6;color:#222}a.p{display:block;padding:.7rem 1rem;margin:.4rem 0;background:#fff;border:1px solid #d9c58f;border-radius:.4rem;color:inherit;text-decoration:none}small{display:block;color:#5b5337}iframe{width:100%;height:22rem;border:1px solid #d9c58f;background:#fff}</style>
 <p><strong>Simulador de teste.</strong> Não é a Microsoft. Todas as pessoas são fictícias.</p>{{end}}
-{{define "escolha"}}{{template "topo"}}<h1>Entrar como</h1>{{range .}}<a class="p" href="{{.Link}}">{{.Nome}}<small>{{.Email}} · {{.Departamento}}{{if .Desativada}} · desativada{{end}}{{if not .Grupos}} · sem grupo{{end}}</small></a>{{end}}{{end}}
-{{define "caixa"}}{{template "topo"}}<h1>E-mails enviados</h1>{{range .Caixa}}<details><summary>{{.Quando.Format "02/01 15:04"}} · {{.Para}} · {{.Assunto}}</summary><iframe sandbox srcdoc="{{.HTML}}"></iframe></details>{{else}}<p>Nenhum e-mail até agora.</p>{{end}}{{end}}
+{{define "escolha"}}{{template "topo"}}<h1>Entrar como</h1>{{range .}}<a class="p" href="{{.Link}}">{{.Nome}}<small>{{.Email}}</small><small>{{.Departamento}}{{if .Desativada}} (desativada){{end}}{{if not .Grupos}} (sem grupo){{end}}</small></a>{{end}}{{end}}
+{{define "caixa"}}{{template "topo"}}<h1>E-mails enviados</h1>{{range .Caixa}}<details><summary>{{.Quando.Format "02/01 15:04"}} - {{.Para}} - {{.Assunto}}</summary><iframe sandbox srcdoc="{{.HTML}}"></iframe></details>{{else}}<p>Nenhum e-mail até agora.</p>{{end}}{{end}}
 `))
 
 func pagina(w http.ResponseWriter, nome string, d any) {

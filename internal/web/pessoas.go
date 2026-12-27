@@ -86,15 +86,7 @@ func (p *Pedido) telaPessoa() error {
 	if err != nil {
 		return err
 	}
-	type ausencia struct {
-		ID          int64
-		Inicio, Fim time.Time
-	}
-	aus, err := lista[ausencia](p.ctx, p.s.Banco, `SELECT id, inicio, fim FROM ausencias WHERE pessoa_id=$1 ORDER BY inicio DESC`, id)
-	if err != nil {
-		return err
-	}
-	return p.mostrar("pessoa", p.T("pessoa.titulo"), map[string]any{"P": x, "Ausencias": aus, "Propria": id == p.conta.PessoaID})
+	return p.mostrar("pessoa", p.T("pessoa.titulo"), map[string]any{"P": x, "Propria": id == p.conta.PessoaID})
 }
 
 // outraPessoa barra a ação do administrador sobre a própria ficha.
@@ -171,63 +163,6 @@ func (p *Pedido) seguido(err error, para, chave string, args ...any) error {
 	return p.ir(para, chave, args...)
 }
 
-func (p *Pedido) criarAusencia() error {
-	id, err := p.outraPessoa()
-	if err != nil {
-		return err
-	}
-	volta := "/pessoas/" + p.r.PathValue("id")
-	ini, err := p.data("inicio")
-	if err != nil {
-		return voltaPara(err, volta)
-	}
-	fim, err := p.data("fim")
-	if err != nil {
-		return voltaPara(err, volta)
-	}
-	if fim.Before(ini) || fim.Sub(ini) > 1100*24*time.Hour {
-		return voltaPara(recusar("pessoa.periodo"), volta)
-	}
-	err = p.tx(func(tx pgx.Tx) error {
-		if _, err := valor[int64](p.ctx, tx, `SELECT id FROM pessoas WHERE id=$1 FOR UPDATE`, id); err != nil {
-			return err
-		}
-		junto, err := valor[bool](p.ctx, tx, `SELECT EXISTS (SELECT 1 FROM ausencias WHERE pessoa_id=$1 AND inicio<=$3 AND fim>=$2)`, id, ini, fim)
-		if err != nil {
-			return err
-		}
-		if junto {
-			return recusar("pessoa.sobreposta")
-		}
-		if _, err := tx.Exec(p.ctx, `INSERT INTO ausencias (pessoa_id, inicio, fim, conta_id) VALUES ($1,$2,$3,$4)`, id, ini, fim, p.conta.ID); err != nil {
-			return err
-		}
-		return p.auditar(tx, "ausencia.criar", alvo("pessoa", id), "ok")
-	})
-	return p.seguido(voltaPara(err, volta), volta, "geral.salvo")
-}
-
-func (p *Pedido) excluirAusencia() error {
-	id, err := p.outraPessoa()
-	if err != nil {
-		return err
-	}
-	aus, err := p.id("ausencia")
-	if err != nil {
-		return err
-	}
-	return p.seguido(p.tx(func(tx pgx.Tx) error {
-		t, err := tx.Exec(p.ctx, `DELETE FROM ausencias WHERE id=$1 AND pessoa_id=$2`, aus, id)
-		if err != nil {
-			return err
-		}
-		if t.RowsAffected() == 0 {
-			return errNaoExiste
-		}
-		return p.auditar(tx, "ausencia.excluir", alvo("pessoa", id), "ok")
-	}), "/pessoas/"+p.r.PathValue("id"), "geral.excluido")
-}
-
 func (p *Pedido) telaAreas() error {
 	l, err := p.areas()
 	if err != nil {
@@ -266,7 +201,7 @@ func (p *Pedido) salvarArea() error {
 	if err != nil {
 		return voltaPara(err, volta)
 	}
-	ativa, fora := p.marcado("ativa"), p.marcado("fora")
+	ativa, fora := p.marcado("ativa"), !p.marcado("participa")
 	err = p.tx(func(tx pgx.Tx) error {
 		antes, err := um[Area](p.ctx, tx, `SELECT * FROM areas WHERE id=$1 FOR UPDATE`, id)
 		if err != nil && err != errNaoExiste {
@@ -289,7 +224,7 @@ func (p *Pedido) salvarArea() error {
 		var m mudancas
 		m.campo("nome", antes.Nome, nome)
 		m.campo("ativo", antes.Ativa, ativa)
-		m.campo("fora do Security Champions", antes.ForaRanking, fora)
+		m.campo("participa do Security Champions", !antes.ForaRanking, !fora)
 		return p.auditar(tx, "area.salvar", alvo("area", id), "ok", m.texto())
 	})
 	return p.seguido(voltaPara(err, volta), "/areas", "geral.salvo")

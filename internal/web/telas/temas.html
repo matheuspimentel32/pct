@@ -1,4 +1,4 @@
 {{define "conteudo"}}{{template "voltar-gestao" .}}
 <h1>{{.T "temas.titulo"}}</h1>
 <p>{{.T "temas.explica"}}</p><p><a class="botao" href="/gestao/temas/novo">{{.T "tema.nova"}}</a></p>
-{{if .D}}<ul class="itens" data-lista>{{range .D}}<li{{if .PaiID}} class="detalhe"{{end}}><a href="/gestao/temas/{{.ID}}">{{$.Nome .Nome .NomeEn}}<small>{{$.N "temas.treinos" .Treinos}}{{if not .Ativo}} · {{$.T "geral.inativa"}}{{end}}</small></a></li>{{end}}</ul>{{else}}<p class="vazio">{{.T "geral.nada"}}</p>{{end}}{{end}}
+{{if .D}}<ul class="itens" data-lista>{{range .D}}<li{{if .PaiID}} class="detalhe"{{end}}><a href="/gestao/temas/{{.ID}}">{{$.Nome .Nome .NomeEn}}<small>{{$.N "temas.treinos" .Treinos}}</small>{{if not .Ativo}}<small>{{$.T "geral.inativa"}}</small>{{end}}</a></li>{{end}}</ul>{{else}}<p class="vazio">{{.T "geral.nada"}}</p>{{end}}{{end}}

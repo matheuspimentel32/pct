@@ -6,6 +6,6 @@
 <label>{{.T "presenca.quando"}}<input type="date" name="quando" value="{{.ISO .D.Quando}}" max="{{.ISO .Hoje}}" required></label>
 <label>{{.T "presenca.justificativa"}}<textarea name="justificativa" maxlength="500" required></textarea></label><button>{{.T "geral.adicionar"}}</button></form></details>
 </div>
-{{if .D.Linhas}}<div class="tabela"><table><thead><tr><th>{{.T "geral.nome_campo"}}</th><th>{{.T "presenca.valida"}}</th><th></th></tr></thead><tbody>
-{{range .D.Linhas}}<tr><td>{{.Nome}}<small>{{$.T (print "origem." .Origem)}} · {{$.Data .Dia}}{{with .Detalhe}} · {{.}}{{end}} · {{$.T "geral.conta" .ContaID}}</small>{{if .Fora}}<small>{{$.T "presenca.fora"}}</small>{{end}}</td><td>{{if .Valida}}{{$.T "geral.sim"}}{{else}}{{$.T "geral.nao"}}{{end}}</td>
+{{if .D.Linhas}}<div class="tabela"><table><thead><tr><th>{{.T "geral.nome_campo"}}</th><th>{{.T "geral.data"}}</th><th>{{.T "presenca.valida"}}</th><th></th></tr></thead><tbody>
+{{range .D.Linhas}}<tr><td>{{.Nome}}<small>{{$.T (print "origem." .Origem)}}{{with .Detalhe}}: {{.}}{{end}}</small><small>{{$.T "geral.conta" .ContaID}}</small>{{if .Fora}}<small>{{$.T "presenca.fora"}}</small>{{end}}</td><td>{{$.Data .Dia}}</td><td>{{if .Valida}}{{$.T "geral.sim"}}{{else}}{{$.T "geral.nao"}}{{end}}</td>
 <td>{{if ne .Pessoa $.D.Eu}}<form method="post" action="/gestao/treinos/{{$t.ID}}/presenca/{{.ID}}/excluir">{{template "csrf" $}}<button class="sec">{{$.T "geral.excluir"}}</button></form>{{end}}</td></tr>{{end}}</tbody></table></div>{{else}}<p class="vazio">{{.T "geral.nada"}}</p>{{end}}{{end}}

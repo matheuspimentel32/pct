@@ -32,6 +32,7 @@ func (s *Servidor) montarRotas() http.Handler {
 	m := http.NewServeMux()
 	m.HandleFunc("GET /saude", s.saude)
 	m.HandleFunc("GET /estatico/{nome}", s.servirEstatico)
+	m.HandleFunc("GET /favicon.ico", s.servirEstatico)
 	for _, r := range Rotas() {
 		m.HandleFunc(r.Metodo+" "+r.Caminho, s.atender(r))
 	}

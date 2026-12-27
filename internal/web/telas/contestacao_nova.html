@@ -1,6 +1,6 @@
 {{define "conteudo"}}<p class="trilha"><a href="/contestacoes">← {{.T "contestacoes.titulo"}}</a></p>
 <h1>{{.T "contestacao.nova"}}</h1>
 <form method="post" action="/contestacoes" class="cartao estreito">{{template "csrf" .}}
-<label>{{.T "contestacao.objeto"}}<select name="lancamento"><option value="">{{.T "contestacao.sem_registro"}}</option>{{range .D.Pontos}}<option value="{{.ID}}"{{if eq .ID $.D.Escolhido}} selected{{end}}>{{.Rotulo $.Idioma}} · {{.Detalhe $.Idioma}} · {{$.Pontos .Valor}}</option>{{end}}</select></label>
+<label>{{.T "contestacao.objeto"}}<select name="lancamento"><option value="">{{.T "contestacao.sem_registro"}}</option>{{range .D.Pontos}}<option value="{{.ID}}"{{if eq .ID $.D.Escolhido}} selected{{end}}>{{.Rotulo $.Idioma}}: {{.Detalhe $.Idioma}} ({{$.Pontos .Valor}})</option>{{end}}</select></label>
 <label data-se="lancamento" data-valor="">{{.T "geral.ocorrencia"}}<input type="date" name="fato" value="{{.ISO .Hoje}}" max="{{.ISO .Hoje}}"></label>
 <label>{{.T "contestacao.motivo"}}<textarea name="motivo" maxlength="2000" required></textarea></label><p class="nota">{{.N "contestacao.prazo" .D.Prazo}}</p><button>{{.T "geral.enviar"}}</button></form>{{end}}

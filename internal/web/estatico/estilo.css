@@ -26,9 +26,9 @@ h1{font-size:clamp(1.5rem,1.2rem + 1.4vw,2.25rem);line-height:1.15;margin:0 0 1r
 h2{font-size:1.3rem;margin:2rem 0 .75rem;line-height:1.25}h3{font-size:1.05rem;margin:0}
 a{color:var(--marca)}
 main h2>a,main p>a:not(.botao),main li>a:not(.botao),td>a,summary{display:inline-flex;align-items:center;min-height:44px;min-width:44px}
-p{max-width:65ch}small{display:block;color:var(--fraca)}
+small{display:block;color:var(--fraca)}
 .nota,.vazio{color:var(--fraca);font-size:.92rem}.grande{font-size:1.15rem}
-.aviso,.falha{padding:.75rem 1rem;border-radius:.5rem;background:var(--okf);color:var(--ok);max-width:none}
+.aviso,.falha{padding:.75rem 1rem;border-radius:.5rem;background:var(--okf);color:var(--ok)}
 .falha{background:var(--maf);color:var(--ma)}
 .pular{position:absolute;left:-999rem;display:flex;align-items:center;min-height:44px}.pular:focus{left:1rem;top:1rem;background:var(--cartao);padding:.75rem;z-index:2}
 label{display:grid;gap:.25rem;font-weight:600;font-size:.95rem}
@@ -87,8 +87,8 @@ main .itens li>a:not(.botao){display:block;padding:.75rem .25rem;font-weight:600
 .dobras summary{display:flex;justify-content:space-between;align-items:center;gap:.75rem;padding:.6rem .25rem;list-style:none;color:var(--marca)}
 .dobras summary::-webkit-details-marker{display:none}.dobras summary::after{content:"+";font-size:1.4rem;line-height:1;flex:none}.dobras [open]>summary::after{content:"–"}
 .dobras summary>span:first-child{flex:1;min-width:0}.dobras summary small{font-weight:400}
-.dobras details>form{display:grid;gap:.9rem;max-width:34rem;margin:.25rem 0 1.25rem}.dobras details>form.linha{margin:0}.dobras button{justify-self:start}
-.abas{display:flex;gap:0 1.25rem;flex-wrap:wrap;border-bottom:1px solid var(--linha);max-width:none}
+.dobras details>form{display:grid;gap:.9rem;margin:.25rem 0 1.25rem}.dobras details>form>:not(p,fieldset){max-width:34rem}.dobras button{justify-self:start}
+.abas{display:flex;gap:0 1.25rem;flex-wrap:wrap;border-bottom:1px solid var(--linha)}
 main .abas>a{text-decoration:none;border-bottom:3px solid transparent;justify-content:center}main .abas>a[aria-current]{border-color:var(--marca);font-weight:600}
 .periodo{display:grid;grid-template-columns:5.5rem minmax(0,1fr) minmax(0,1fr);gap:.5rem;max-width:34rem}.periodo select{padding-inline:.4rem}
 .cartao+form{margin-top:1rem}

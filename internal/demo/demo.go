@@ -384,8 +384,7 @@ func (s *semente) conclusoes() error {
 			return err
 		}
 	}
-	// férias empurram o prazo: só o período, sem o motivo
-	return s.exec(`INSERT INTO ausencias (pessoa_id, inicio, fim, conta_id) VALUES (18,$1,$2,1)`, s.dia(25), s.dia(6))
+	return nil
 }
 
 func (s *semente) online(treino, pessoa int64, acertos int) error {

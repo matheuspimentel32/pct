@@ -4,5 +4,5 @@
 <dl class="ficha"><div><dt>{{$.T "semestres.registros"}}</dt><dd>{{.Registros}}</dd></div><div><dt>{{$.T "semestres.abertas"}}</dt><dd>{{.Abertas}}</dd></div><div><dt>{{$.T "semestres.sem_decisao"}}</dt><dd>{{.SemDecisao}}</dd></div></dl>
 {{if .EncerradoEm}}<p class="nota">{{$.T "semestres.encerrado" ($.Hora .EncerradoEm) ($.T "geral.conta" .ContaID)}}</p>
 {{else if .Pode}}<details><summary>{{$.T "semestres.encerrar"}}</summary><p>{{$.T "semestres.definitivo"}}</p><form method="post">{{template "csrf" $}}<button class="perigo" name="semestre" value="{{.Ano}}-S{{.Sem}}">{{$.T "geral.confirmar"}}</button></form></details>
-{{else}}<p class="nota">{{$.T "semestres.libera" ($.Data .Libera)}}{{if .Abertas}} · {{$.T "semestres.responder"}}{{end}}</p>{{end}}
+{{else}}<p class="nota">{{$.T "semestres.libera" ($.Data .Libera)}}</p>{{if .Abertas}}<p class="nota">{{$.T "semestres.responder"}}</p>{{end}}{{end}}
 <p><a class="botao sec" href="/ranking?ano={{.Ano}}&amp;sem={{.Sem}}">{{$.T "ranking.titulo"}}</a></p></article>{{end}}</section>{{end}}

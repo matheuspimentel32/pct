@@ -231,7 +231,7 @@ func TestContestacoes(t *testing.T) {
 	ajuste(3, "0").tem(t, "diferente de zero")
 	ajuste(1, "50").tem(t, "ninguém decide sobre si mesmo")
 	l := fmt.Sprint(a.conta(`SELECT id FROM lancamentos WHERE pessoa_id=3`))
-	caio.ver("/contestacoes/nova?lancamento="+l).tem(t, "selected>Ajuste manual · Apoio na campanha · &#43;7", "15 dias")
+	caio.ver("/contestacoes/nova?lancamento="+l).tem(t, "selected>Ajuste manual: Apoio na campanha (&#43;7)", "15 dias")
 	duda.seguir("/contestacoes", "lancamento", l, "motivo", "x").tem(t, "não pode ser contestado")
 	caio.seguir("/contestacoes", "lancamento", l, "motivo", "").tem(t, "campos obrigatórios")
 	caio.seguir("/contestacoes", "lancamento", l, "motivo", "Faltaram <b>").tem(t, "Contestação enviada", "Faltaram &lt;b&gt;", "Aberta")

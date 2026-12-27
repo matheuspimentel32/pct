@@ -1,0 +1,7 @@
+{{define "conteudo"}}<p class="trilha"><a href="/gestao/temas/{{.D.T.ID}}">← {{.T "tema.titulo"}}</a></p>
+<h1>{{.Titulo}}</h1>
+{{$t := .D.T}}<h2>{{.Nome $t.Nome $t.NomeEn}}</h2>
+{{if .D.TemFilhos}}<p>{{.T "tema.tem_assuntos"}}</p><p><a class="botao sec" href="/gestao/temas">{{.T "temas.titulo"}}</a></p>{{else}}<form method="post" class="cartao estreito">{{template "csrf" .}}
+{{if $t.Treinos}}<label>{{.T "tema.transferir" $t.Treinos}}<select name="destino" required><option value="">{{.T "geral.selecione"}}</option>{{range .D.Todos}}{{if ne .ID $t.ID}}<option value="{{.ID}}">{{$.Nome .Nome .NomeEn}}</option>{{end}}{{end}}</select></label>{{end}}
+<label>{{.T "tema.digite"}}<input name="confirmacao" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="20" required></label><p class="nota">{{.T "tema.sem_volta"}}</p>
+<p class="acoes"><button class="perigo">{{.T "tema.excluir"}}</button><a class="botao sec" href="/gestao/temas/{{$t.ID}}">{{.T "geral.cancelar"}}</a></p></form>{{end}}{{end}}
