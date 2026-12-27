@@ -3,6 +3,7 @@ package web
 import (
 	"errors"
 	"net/http"
+	"net/url"
 	"strings"
 
 	"pct/internal/seguranca"
@@ -50,7 +51,11 @@ func (s *Servidor) atender(rota Rota) http.HandlerFunc {
 		if rota.Perm != publica {
 			if conta == nil {
 				if r.Method == http.MethodGet {
-					http.Redirect(w, r, "/entrar", http.StatusSeeOther)
+					para := "/entrar"
+					if r.URL.Path != "/" {
+						para += "?volta=" + url.QueryEscape(caminhoLocal(r.URL.RequestURI()))
+					}
+					http.Redirect(w, r, para, http.StatusSeeOther)
 				} else {
 					p.erroSimples(http.StatusUnauthorized, "erro.sessao")
 				}

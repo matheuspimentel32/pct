@@ -29,7 +29,15 @@ func (p *Pedido) mostrarEntrar(status int, chave string, args ...any) error {
 	if chave != "" {
 		msg = p.T(chave, args...)
 	}
-	return p.mostrarCom(status, "entrar", p.T("entrar.titulo"), map[string]any{"Falha": msg, "SSO": false, "Simulado": p.s.Simulado})
+	sso, err := p.s.ssoLiberado(p.ctx)
+	if err != nil {
+		return err
+	}
+	volta := ""
+	if v := caminhoLocal(p.q("volta")); v != "/" {
+		volta = v
+	}
+	return p.mostrarCom(status, "entrar", p.T("entrar.titulo"), map[string]any{"Falha": msg, "SSO": sso, "Simulado": p.s.Simulado, "Volta": volta})
 }
 
 // entrarRoot é o login local de emergência. O limite é por origem, para ninguém travar a conta de propósito.

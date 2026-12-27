@@ -38,7 +38,13 @@ type Menu struct {
 }
 
 var gruposGestao = []GrupoMenu{
+	{"pessoas", []ItemMenu{
+		{"/pessoas", "pessoas", "pessoas.gerir"},
+		{"/areas", "areas", "pessoas.gerir"},
+	}},
 	{"acesso", []ItemMenu{
+		{"/gestao/sso", "sso", "acesso.gerir"},
+		{"/gestao/perfis", "perfis", "acesso.gerir"},
 		{"/gestao/emergencia", "emergencia", "acesso.gerir"},
 	}},
 	{"sistema", []ItemMenu{

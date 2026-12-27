@@ -75,3 +75,7 @@ Quatro perfis, cada um somando ao anterior o que lhe cabe:
 11. **Senha inicial da `root`:** aleatória, mostrada uma vez no terminal, com troca obrigatória. Segundo fator fica para o Gate 5.
 12. **Fuso:** America/Sao_Paulo.
 13. **Sincronização** que faria sumir mais da metade dos colaboradores ativos é recusada.
+14. **Perfil no login:** lido sempre pelo Graph, e não pelo token. Por isso a permissão pedida é `GroupMember.Read.All`, e não `GroupMember.ReadBasic.All` como na demonstração: a consulta de grupos de uma pessoa exige a primeira.
+15. **Conta desativada no Entra** conta como "não encontrado no diretório" e perde o acesso.
+16. **E-mail reaproveitado:** quem identifica a pessoa é o ID do Entra. Se o e-mail passar para outra pessoa, ela recebe cadastro novo e não herda o histórico.
+17. **Própria ficha:** administrador não altera a própria admissão, situação, participação no ranking nem ausências.

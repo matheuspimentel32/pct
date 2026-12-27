@@ -1,0 +1,21 @@
+{{define "conteudo"}}{{template "voltar-gestao" .}}
+<h1>{{.T "pessoa.titulo"}}</h1>
+{{with .D.P}}<h2>{{.Nome}}</h2><dl class="ficha">
+<div><dt>{{$.T "pessoa.email"}}</dt><dd>{{.Email}}</dd></div>
+<div><dt>{{$.T "geral.departamento"}}</dt><dd>{{with .Area}}{{.}}{{else}}–{{end}}</dd></div>
+<div><dt>{{$.T "pessoa.admissao"}}</dt><dd>{{$.Data .Admissao}}</dd></div>
+<div><dt>{{$.T "geral.situacao"}}</dt><dd>{{$.T (print "situacao." .Situacao)}}</dd></div>
+<div><dt>{{$.T "geral.ranking"}}</dt><dd>{{if .Participa}}{{$.T "area.participa"}}{{else}}{{$.T "area.nao_participa"}}{{end}}</dd></div>
+</dl>
+{{if $.D.Propria}}<p class="nota">{{$.T "pessoa.propria"}}</p>{{end}}
+<div class="dobras">
+{{if not $.D.Propria}}<details><summary>{{$.T "pessoa.dados"}}</summary><form method="post">{{template "csrf" $}}<input type="hidden" name="versao" value="{{.Versao}}">
+<label>{{$.T "pessoa.admissao"}}<input type="date" name="admissao" value="{{$.ISO .Admissao}}"></label>
+<label>{{$.T "geral.situacao"}}<select name="situacao">{{range $.Lista "ativo" "nao_encontrado" "desligado"}}<option value="{{.}}"{{if eq . $.D.P.Situacao}} selected{{end}}>{{$.T (print "situacao." .)}}</option>{{end}}</select></label>
+<label>{{$.T "geral.ranking"}}<select name="ranking">{{range $.Lista "area" "fora" "dentro"}}<option value="{{.}}"{{if eq . $.D.P.Ranking}} selected{{end}}>{{$.T (print "pessoa.ranking_" .)}}</option>{{end}}</select></label>
+<p class="nota">{{$.T "pessoa.prevalece"}}</p><button>{{$.T "geral.salvar"}}</button></form></details>{{end}}
+<details><summary>{{$.T "pessoa.ausencias"}}</summary>
+{{if $.D.Ausencias}}<ul class="limpa">{{range $.D.Ausencias}}<li class="linha"><span>{{$.T "pessoa.de_ate" ($.Data .Inicio) ($.Data .Fim)}}</span>{{if not $.D.Propria}}<form method="post" action="/pessoas/{{$.D.P.ID}}/ausencias/{{.ID}}/excluir">{{template "csrf" $}}<button class="sec">{{$.T "geral.excluir"}}</button></form>{{end}}</li>{{end}}</ul>{{else}}<p class="vazio">{{$.T "pessoa.sem_ausencia"}}</p>{{end}}
+{{if not $.D.Propria}}<form method="post" action="/pessoas/{{.ID}}/ausencias">{{template "csrf" $}}<label>{{$.T "pessoa.inicio"}}<input type="date" name="inicio" required></label><label>{{$.T "pessoa.fim"}}<input type="date" name="fim" required></label><p class="nota">{{$.T "pessoa.so_periodo"}}</p><button>{{$.T "geral.adicionar"}}</button></form>{{end}}</details>
+<details><summary>{{$.T "pessoa.acesso"}}</summary>{{if .Grupos}}<ul>{{range .Grupos}}<li>{{$.T (print "perfil." .)}}</li>{{end}}</ul>{{else}}<p>{{$.T "pessoa.sem_grupo"}}</p>{{end}}<p class="nota">{{$.T "pessoa.grupos_entra"}} {{$.T "pessoa.ultimo_acesso" ($.Hora .UltimoLogin)}}</p></details>
+</div>{{end}}{{end}}

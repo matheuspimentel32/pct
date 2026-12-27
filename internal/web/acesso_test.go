@@ -121,8 +121,7 @@ func TestCabecalhosEstaticoESaude(t *testing.T) {
 	if r.cab.Get("Strict-Transport-Security") != "" {
 		t.Error("HSTS só com https")
 	}
-	s := *a.s
-	s.seguro = true
+	s := &Servidor{Opcoes: a.s.Opcoes, seguro: true, origem: a.s.origem}
 	g := &gravadorTeste{h: http.Header{}}
 	s.proteger(http.HandlerFunc(s.saude)).ServeHTTP(g, mustReq("GET", "/saude"))
 	if g.h.Get("Strict-Transport-Security") == "" || s.nomeCookie() != "__Host-pct" {

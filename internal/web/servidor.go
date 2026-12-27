@@ -53,6 +53,7 @@ type Servidor struct {
 	seguro   bool // endereço público em https
 	origem   *url.URL
 	mux      http.Handler
+	entra    entraGuardado
 }
 
 type arquivoEstatico struct {

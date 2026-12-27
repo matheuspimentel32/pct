@@ -1,7 +1,7 @@
 {{define "conteudo"}}<h1>{{.T "entrar.titulo"}}</h1>
 {{with .D.Falha}}<p class="falha" role="alert">{{.}}</p>{{end}}
 {{if .D.SSO}}<p>{{.T "entrar.explica"}}</p>
-<p><a class="botao" href="/sso/entrar">{{.T "entrar.microsoft"}}</a></p>
+<p><a class="botao" href="/sso/entrar{{with .D.Volta}}?volta={{.}}{{end}}">{{.T "entrar.microsoft"}}</a></p>
 {{if .D.Simulado}}<p class="nota">{{.T "entrar.simulado"}}</p>{{end}}
 {{else}}<p class="nota">{{.T "entrar.sem_sso"}}</p>{{end}}
 <details class="emergencia"{{if or .D.Falha (not .D.SSO)}} open{{end}}><summary>{{.T "emergencia.titulo"}}</summary>

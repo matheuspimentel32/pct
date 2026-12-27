@@ -40,7 +40,7 @@ func TestTodasAsRotas(t *testing.T) {
 		cam = param.ReplaceAllString(cam, "999999")
 		anon := a.anonimo()
 		if r.Metodo == "GET" {
-			if x := anon.ver(cam); x.status != 303 || x.cab.Get("Location") != "/entrar" {
+			if x := anon.ver(cam); x.status != 303 || !strings.HasPrefix(x.cab.Get("Location"), "/entrar") {
 				t.Errorf("%s sem login: %d", c, x.status)
 			}
 		} else {
