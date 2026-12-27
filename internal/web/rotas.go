@@ -97,6 +97,9 @@ func (p *Pedido) erro(err error) {
 	switch {
 	case errors.Is(err, errNaoExiste):
 		p.erroSimples(http.StatusNotFound, "erro.nao_existe")
+	case errors.Is(err, errCSRF):
+		_ = p.auditar(p.s.Banco, "acesso.csrf", p.r.Pattern, "negado")
+		p.erroSimples(http.StatusForbidden, "erro.formulario")
 	case errors.As(err, &f):
 		if p.conta == nil || p.r.Method != http.MethodPost {
 			p.erroSimples(http.StatusUnprocessableEntity, f.chave, f.args...)

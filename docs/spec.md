@@ -79,3 +79,9 @@ Quatro perfis, cada um somando ao anterior o que lhe cabe:
 15. **Conta desativada no Entra** conta como "não encontrado no diretório" e perde o acesso.
 16. **E-mail reaproveitado:** quem identifica a pessoa é o ID do Entra. Se o e-mail passar para outra pessoa, ela recebe cadastro novo e não herda o histórico.
 17. **Própria ficha:** administrador não altera a própria admissão, situação, participação no ranking nem ausências.
+18. **Sem data de admissão:** o prazo conta a partir da entrada no PCT.
+19. **Declaração sem material:** questionário sem vídeo nem PDF não pede declaração, exceto depois de esgotar as tentativas.
+20. **Velocidade do vídeo:** aceita até 1,5x. Pular adiante não conta como assistido.
+21. **Importação:** a data da participação é escolhida na prévia (padrão: data da turma). A prévia vale uma hora e só para quem enviou. Nota abaixo do mínimo não vira registro.
+22. **Presença excluída** fica marcada como excluída, com autor e data. Não some do banco.
+23. **Relatórios** listam só treinamentos disponíveis.

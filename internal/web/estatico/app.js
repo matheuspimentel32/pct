@@ -86,7 +86,55 @@
     mostrar();
   }
 
+  // Vídeo: avisa o servidor da posição a cada 5 segundos e não deixa pular. Quem decide se foi assistido é o servidor.
+  function acompanhar(form) {
+    const v = form.querySelector("video"), barra = form.querySelector("progress"), pronto = form.querySelector("[data-pronto]"), erro = form.querySelector("[data-erro]");
+    if (!barra) return;
+    let visto = Number(form.dataset.visto), ultimo = 0, enviando = false;
+    v.addEventListener("loadedmetadata", () => { if (visto > 5 && visto < v.duration - 5) v.currentTime = visto; });
+    async function avisar() {
+      if (enviando) return;
+      enviando = true; ultimo = Date.now();
+      try {
+        const r = await fetch(form.dataset.video, { method: "POST", body: new URLSearchParams({ csrf: form.elements.csrf.value, pos: v.currentTime }), redirect: "error" });
+        if (!r.ok) throw r.status;
+        const d = await r.json();
+        visto = Math.max(visto, d.visto); erro.hidden = true;
+        barra.value = Math.min(100, visto / v.duration * 100);
+        if (d.ok) pronto.hidden = false;
+      } catch { erro.hidden = false; } finally { enviando = false; }
+    }
+    v.addEventListener("ratechange", () => { if (v.playbackRate > 1.5) v.playbackRate = 1.5; });
+    v.addEventListener("seeking", () => { if (v.currentTime > visto + 8) v.currentTime = visto; });
+    v.addEventListener("play", avisar);
+    v.addEventListener("pause", avisar);
+    v.addEventListener("ended", () => setTimeout(avisar, 1000));
+    v.addEventListener("timeupdate", () => { if (!v.paused && Date.now() - ultimo > 5000) avisar(); });
+  }
+
+  // Depois de uma falha, devolve ao formulário o que a pessoa tinha digitado. Senha, arquivo e campo oculto ficam de fora.
+  const guardar = f => {
+    if (f.method !== "post") return;
+    const d = [...f.elements].filter(e => e.name && !["password", "hidden", "file", "submit"].includes(e.type)).map(e => [e.name, e.value, ["checkbox", "radio"].includes(e.type) ? e.checked : null]);
+    gravar(sessao, "envio", JSON.stringify({ de: location.pathname, para: f.action, d }));
+  };
+  function refazer() {
+    const g = ler(sessao, "envio");
+    if (!g) return;
+    gravar(sessao, "envio", "");
+    if (!document.querySelector("[data-refazer]")) return;
+    const { de, para, d } = JSON.parse(g), f = [...document.forms].find(x => x.action === para && x.method === "post");
+    if (de !== location.pathname || !f) return;
+    for (const [nome, valor, marcado] of d) {
+      const l = [...f.elements].filter(e => e.name === nome && e.type !== "hidden");
+      if (marcado === null) { if (l[0]) l[0].value = valor; } else l.filter(e => e.value === valor).forEach(e => { e.checked = marcado; });
+    }
+    for (let p = f.closest("details"); p; p = p.parentElement.closest("details")) p.open = true;
+  }
+
   function preparar() {
+    refazer();
+    document.querySelectorAll("form[data-video]").forEach(acompanhar);
     document.querySelectorAll("main tbody, main [data-lista]").forEach(limitar);
     document.querySelectorAll("[data-se]").forEach(depender);
     document.querySelectorAll("[data-pessoas]").forEach(escolher);
@@ -112,6 +160,7 @@
     if (solto) solto.value = "";
     f.requestSubmit();
   });
+  document.addEventListener("submit", e => guardar(e.target));
   document.addEventListener("pct:tela", preparar);
   preparar();
 })();

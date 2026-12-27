@@ -98,7 +98,7 @@ func TestLoginCorporativo(t *testing.T) {
 	root.seguir("/gestao/sso/ativar", "versao", "1").tem(t, "Teste a alteração")
 	n.ver("/sso/entrar").deu(t, 409)
 	root.seguir("/gestao/sso/testar").tem(t, "Conexão testada")
-	pg := root.seguir("/gestao/sso/ativar", "versao", "1").tem2(t, "ativado")
+	pg := root.seguir("/gestao/sso/ativar", "versao", "1").tem(t, "ativado")
 	if strings.Contains(pg.corpo, s.Segredo) {
 		t.Error("o segredo voltou para a tela")
 	}
@@ -147,8 +147,6 @@ func TestLoginCorporativo(t *testing.T) {
 		t.Error("o login desfez o desligamento")
 	}
 }
-
-func (r resposta) tem2(t *testing.T, p ...string) resposta { t.Helper(); r.tem(t, p...); return r }
 
 func TestAtaquesAoLogin(t *testing.T) {
 	a, s := comSimulador(t)

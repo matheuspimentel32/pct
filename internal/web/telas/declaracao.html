@@ -1,0 +1,4 @@
+{{define "conteudo"}}{{template "voltar-gestao" .}}
+<h1>{{.T "declaracao.titulo"}}</h1>
+<p>{{.T "declaracao.explica"}}</p><form method="post" class="cartao">{{template "csrf" .}}<label>{{.T "declaracao.texto"}}<textarea name="texto" rows="5" maxlength="2000" required>{{.D.Pt}}</textarea></label>
+<label>{{.T "declaracao.texto_en"}}<textarea name="texto_en" rows="5" maxlength="2000">{{.D.En}}</textarea></label><p class="nota">{{.T "declaracao.registro"}}</p><button>{{.T "geral.salvar"}}</button></form>{{end}}

@@ -76,6 +76,9 @@ func (p *Pedido) Pode(perm string) bool { return p.conta != nil && p.conta.permi
 // Lista monta argumentos para um modelo auxiliar.
 func (p *Pedido) Lista(v ...any) []any { return v }
 
+// Soma serve para numerar itens a partir de um.
+func (p *Pedido) Soma(a, b int) int { return a + b }
+
 // mostrar monta a tela inteira na memória antes de responder, para um erro não sair pela metade.
 func (p *Pedido) mostrar(tela, titulo string, d any) error { return p.mostrarCom(200, tela, titulo, d) }
 

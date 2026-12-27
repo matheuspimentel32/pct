@@ -14,6 +14,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"os"
 	"path"
 	"strings"
 	"time"
@@ -54,6 +55,7 @@ type Servidor struct {
 	origem   *url.URL
 	mux      http.Handler
 	entra    entraGuardado
+	raiz     *os.Root // pasta dos arquivos; não deixa sair dela
 }
 
 type arquivoEstatico struct {
@@ -79,6 +81,12 @@ func Novo(o Opcoes) (*Servidor, error) {
 		return nil, err
 	}
 	if err := s.carregarEstatico(); err != nil {
+		return nil, err
+	}
+	if err := os.MkdirAll(o.Arquivos, 0o700); err != nil {
+		return nil, err
+	}
+	if s.raiz, err = os.OpenRoot(o.Arquivos); err != nil {
 		return nil, err
 	}
 	s.mux = s.montarRotas()

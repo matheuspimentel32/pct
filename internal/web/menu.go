@@ -38,6 +38,11 @@ type Menu struct {
 }
 
 var gruposGestao = []GrupoMenu{
+	{"treinos", []ItemMenu{
+		{"/gestao/treinos", "catalogo", "conteudo.gerir"},
+		{"/gestao/temas", "temas", "conteudo.gerir"},
+		{"/gestao/declaracao", "declaracao", "conteudo.gerir"},
+	}},
 	{"pessoas", []ItemMenu{
 		{"/pessoas", "pessoas", "pessoas.gerir"},
 		{"/areas", "areas", "pessoas.gerir"},
@@ -108,6 +113,24 @@ func (p *Pedido) prepararTela(t *Tela) error {
 	c := t.Caminho
 	t.Menu.Grupos = p.gruposDaGestao()
 	t.Menu.Gestao = len(t.Menu.Grupos) > 0 && (strings.HasPrefix(c, "/gestao") || strings.HasPrefix(c, "/pessoas") || strings.HasPrefix(c, "/areas") || c == "/auditoria" || c == "/senha")
+	if p.Pode("participar") && !t.Menu.Gestao {
+		cs, err := p.s.casos(p.ctx, p.s.Banco, 0, p.conta.PessoaID, p.Hoje, false)
+		if err != nil {
+			return err
+		}
+		for _, x := range cs {
+			switch {
+			case !x.Falta():
+			case x.Vence != nil:
+				t.Menu.Obrigatorios++
+				if x.Estado == "atrasado" {
+					t.Menu.Atrasados++
+				}
+			default:
+				t.Menu.Recomendados++
+			}
+		}
+	}
 	return nil
 }
 
@@ -117,11 +140,4 @@ func (p *Pedido) telaGestao() error {
 		return errNaoExiste
 	}
 	return p.mostrar("gestao", p.T("gestao.titulo"), g)
-}
-
-func (p *Pedido) inicio() error {
-	if !p.Pode("participar") {
-		return p.ir("/gestao", "")
-	}
-	return p.mostrar("inicio", p.T("inicio.titulo"), nil)
 }

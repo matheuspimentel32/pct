@@ -1,0 +1,21 @@
+{{define "conteudo"}}{{template "voltar-catalogo" .}}
+<h1>{{.T "cadastro.titulo"}}</h1>
+{{$t := .D.T}}{{if not .D.Novo}}{{template "abas" .}}{{end}}
+<form method="post"{{if .D.Novo}} enctype="multipart/form-data"{{end}} class="cartao">{{template "csrf" .}}<input type="hidden" name="versao" value="{{$t.Versao}}">
+<label>{{.T "cadastro.nome"}}<input name="titulo" value="{{$t.Titulo}}" maxlength="200" required></label>
+<label>{{.T "cadastro.descricao"}}<textarea name="descricao" maxlength="5000">{{$t.Descricao}}</textarea></label>
+<div class="filtro"><label>{{.T "tema.titulo"}}<select name="tema" required>{{if .D.Novo}}<option value="">{{.T "geral.selecione"}}</option>{{end}}{{range .D.Temas}}<option value="{{.ID}}"{{if eq .ID $t.TemaID}} selected{{end}}>{{.Nome}}</option>{{end}}</select></label>
+<label>{{.T "treino.nivel"}}<select name="nivel">{{range .Lista "obrigatorio" "recomendado" "opcional"}}<option value="{{.}}"{{if eq . $t.Nivel}} selected{{end}}>{{$.T (print "nivel." .)}}</option>{{end}}</select></label>
+<label data-se="nivel" data-valor="obrigatorio">{{.T "cadastro.prazo"}}<input type="number" name="prazo" min="1" max="30" value="{{$t.Prazo}}" required></label>
+<label>{{.T "cadastro.validade"}}<input type="number" name="validade" min="1" max="3650" value="{{$t.Validade}}" required></label></div><p class="nota">{{.T "cadastro.nivel_explica"}}</p>
+<div class="filtro"><label>{{.T "cadastro.data"}}<input type="date" name="data" value="{{.ISO $t.Data}}" required></label>
+<label>{{.T "cadastro.duracao"}}<input type="number" name="duracao" min="1" max="1440" value="{{$t.Duracao}}" required></label>
+<label>{{.T "cadastro.area"}}<select name="area" required>{{range .D.Departamentos}}<option value="{{.ID}}"{{if eq .ID $t.AreaID}} selected{{end}}>{{.Nome}}</option>{{end}}</select></label></div><p class="nota">{{.T "cadastro.data_explica"}}</p>
+<label>{{.T "cadastro.publico"}}<select name="publico">{{range .Lista "todos" "areas" "pessoas"}}<option value="{{.}}"{{if eq . $t.Publico}} selected{{end}}>{{$.T (print "treino.publico_" .)}}</option>{{end}}</select></label>
+<fieldset class="opcoes" data-se="publico" data-valor="areas"><legend>{{.T "areas.titulo"}}</legend>{{range .D.Departamentos}}<label class="caixa"><input type="checkbox" name="para" value="{{.ID}}"{{if index $.D.Para .ID}} checked{{end}}>{{.Nome}}</label>{{end}}</fieldset>
+<fieldset data-se="publico" data-valor="pessoas"><legend>{{.T "treino.publico_pessoas"}}</legend>{{template "escolha" .}}</fieldset>
+{{if .D.Novo}}<label>{{.T "cadastro.arquivo"}}<input type="file" name="arquivo" accept="video/mp4,application/pdf"></label><p class="nota">{{.T "cadastro.arquivo_explica"}}</p>{{end}}
+{{if .Pode "champions.gerir"}}<label class="caixa"><input type="checkbox" name="champions" value="sim"{{if $t.Champions}} checked{{end}}>{{.T "cadastro.champions"}}</label>{{end}}
+<label class="caixa"><input type="checkbox" name="so_presenca" value="sim"{{if $t.SoPresenca}} checked{{end}}>{{.T "cadastro.so_presenca"}}</label><p class="nota">{{.T "cadastro.so_presenca_explica"}}</p>
+<label class="caixa"><input type="checkbox" name="ativo" value="sim"{{if $t.Ativo}} checked{{end}}>{{.T "cadastro.ativo"}}</label>
+<button>{{.T "geral.salvar"}}</button></form>{{end}}

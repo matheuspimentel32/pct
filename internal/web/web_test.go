@@ -231,22 +231,24 @@ func resumo(h string) string {
 	return h
 }
 
-func (r resposta) tem(t *testing.T, partes ...string) {
+func (r resposta) tem(t *testing.T, partes ...string) resposta {
 	t.Helper()
 	for _, p := range partes {
 		if !strings.Contains(r.corpo, p) {
 			t.Errorf("faltou %q na resposta %d: %s", p, r.status, resumo(r.corpo))
 		}
 	}
+	return r
 }
 
-func (r resposta) naoTem(t *testing.T, partes ...string) {
+func (r resposta) naoTem(t *testing.T, partes ...string) resposta {
 	t.Helper()
 	for _, p := range partes {
 		if strings.Contains(r.corpo, p) {
 			t.Errorf("não deveria ter %q: %s", p, resumo(r.corpo))
 		}
 	}
+	return r
 }
 
 func (r resposta) deu(t *testing.T, status int) resposta {
