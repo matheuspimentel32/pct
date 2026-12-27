@@ -1,0 +1,8 @@
+{{define "conteudo"}}{{template "voltar-gestao" .}}
+<h1>{{.T "emergencia.titulo"}}</h1>
+<p>{{.T "emergencia.explica"}}</p>
+{{with .D.Senha}}<div class="cartao estreito codigo"><h2>{{$.T "emergencia.provisoria"}}</h2><p><code>{{.}}</code></p><p class="nota">{{$.T "emergencia.uma_vez"}}</p></div>{{end}}
+{{if eq .D.C.SenhaEstado "inicial"}}<p class="falha">{{.T "emergencia.bloqueado"}}</p>{{end}}
+<dl class="ficha"><div><dt>{{.T "emergencia.login"}}</dt><dd>{{.D.C.Login}}</dd></div><div><dt>{{.T "emergencia.senha"}}</dt><dd>{{.T (print "emergencia." .D.C.SenhaEstado)}}</dd></div><div><dt>{{.T "emergencia.ultimo"}}</dt><dd>{{.Hora .D.C.UltimoAcesso}}</dd></div><div><dt>{{.T "emergencia.sessoes"}}</dt><dd>{{.D.C.Sessoes}}</dd></div></dl>
+{{if .Conta}}<div class="dobras"><details><summary>{{.T "emergencia.redefinir"}}</summary><p>{{.T "emergencia.redefinir_explica"}}</p><form method="post" action="/gestao/emergencia/redefinir">{{template "csrf" .}}<button class="perigo">{{.T "geral.confirmar"}}</button></form></details></div>
+{{else}}<p><a class="botao" href="/entrar">{{.T "entrar.titulo"}}</a></p>{{end}}{{end}}

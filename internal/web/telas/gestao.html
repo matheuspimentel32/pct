@@ -1,0 +1,2 @@
+{{define "conteudo"}}<h1>{{.T "gestao.titulo"}}</h1>
+<div class="secoes">{{range .D}}<section><h2>{{$.T (print "grupo." .Chave)}}</h2><ul class="itens">{{range .Itens}}<li><a href="{{.Endereco}}">{{$.T (print .Chave ".titulo")}}<small>{{$.T (print .Chave ".resumo")}}</small></a></li>{{end}}</ul></section>{{end}}</div>{{end}}

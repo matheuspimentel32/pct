@@ -1,0 +1,8 @@
+{{define "conteudo"}}{{template "voltar-gestao" .}}
+<h1>{{.T "auditoria.titulo"}}</h1>
+<form class="barra" method="get"><label class="cresce">{{.T "auditoria.acao"}}<input type="search" name="acao" value="{{.D.Acao}}" placeholder="login" maxlength="60"></label><button class="sec">{{.T "geral.filtrar"}}</button></form>
+{{if .D.Linhas}}<div class="tabela"><table><thead><tr><th>{{.T "auditoria.quando"}}</th><th>{{.T "auditoria.acao"}}</th><th>{{.T "auditoria.resultado"}}</th></tr></thead><tbody>
+{{range .D.Linhas}}<tr><td>{{$.Hora .Quando}}<small>{{if .ContaID}}{{$.T "geral.conta" .ContaID}}{{else}}–{{end}}</small></td><td><code>{{.Acao}}</code><small>{{.Alvo}}</small></td><td><span class="selo {{if eq .Resultado "falha"}}erro{{else}}{{.Resultado}}{{end}}">{{$.T (print "resultado." .Resultado)}}</span></td></tr>{{end}}
+</tbody></table></div>
+{{with .D.Mais}}<p><a class="botao sec" href="/auditoria?acao={{$.D.Acao}}&amp;antes={{.}}">{{$.T "auditoria.antigos"}}</a></p>{{end}}
+{{else}}<p class="vazio">{{.T "geral.nada"}}</p>{{end}}{{end}}

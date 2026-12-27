@@ -1,0 +1,129 @@
+package banco
+
+import (
+	"context"
+	"os"
+	"os/exec"
+	"strings"
+	"testing"
+
+	"github.com/jackc/pgx/v5"
+)
+
+func urls(t *testing.T) (app, migrar string) {
+	app, migrar = os.Getenv("PCT_TESTE_DB_URL"), os.Getenv("PCT_TESTE_MIGRAR_DB_URL")
+	if app == "" || migrar == "" {
+		t.Skip("sem banco de teste: rode scripts/verificar.sh")
+	}
+	return
+}
+
+func schema(t *testing.T) string {
+	p := strings.Fields(os.Getenv("PCT_TESTE_SCHEMA"))
+	b, err := exec.Command(p[0], p[1:]...).Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
+// Cada migração vai e volta, e a volta devolve o schema idêntico ao anterior.
+func TestIdaEVolta(t *testing.T) {
+	_, url := urls(t)
+	ctx := context.Background()
+	mudo := func(string) {}
+	if err := Migrar(ctx, url, 0, mudo); err != nil {
+		t.Fatal(err)
+	}
+	lista, err := Migracoes()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range lista {
+		antes := schema(t)
+		if err := Migrar(ctx, url, m.Numero, mudo); err != nil {
+			t.Fatal(err)
+		}
+		depois := schema(t)
+		if antes == depois {
+			t.Errorf("%03d não mudou nada", m.Numero)
+		}
+		if err := Migrar(ctx, url, m.Numero-1, mudo); err != nil {
+			t.Fatal(err)
+		}
+		if schema(t) != antes {
+			t.Errorf("%03d: a volta não devolve o schema anterior", m.Numero)
+		}
+		if err := Migrar(ctx, url, m.Numero, mudo); err != nil {
+			t.Fatal(err)
+		}
+		if schema(t) != depois {
+			t.Errorf("%03d: a segunda ida difere da primeira", m.Numero)
+		}
+	}
+	if err := Migrar(ctx, url, -1, mudo); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// O usuário da aplicação não altera o schema nem reescreve a auditoria.
+func TestPermissoesDaAplicacao(t *testing.T) {
+	app, migrar := urls(t)
+	ctx := context.Background()
+	if err := Migrar(ctx, migrar, -1, func(string) {}); err != nil {
+		t.Fatal(err)
+	}
+	b, err := Abrir(ctx, app)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer b.Close()
+	for _, sql := range []string{
+		`CREATE TABLE x (a int)`, `ALTER TABLE pessoas ADD COLUMN x int`, `DROP TABLE auditoria`,
+		`UPDATE auditoria SET acao='x'`, `DELETE FROM auditoria`, `TRUNCATE auditoria`,
+		`INSERT INTO papel_permissoes VALUES ('colaborador','acesso.gerir')`, `UPDATE grupos SET papel='administrador'`,
+		`DELETE FROM versoes`, `DELETE FROM pessoas`,
+	} {
+		_, err := b.Exec(ctx, sql)
+		if err == nil || !strings.Contains(err.Error(), "SQLSTATE 42501") {
+			t.Errorf("%s deveria ser negado, veio %v", sql, err)
+		}
+	}
+	if _, err := b.Exec(ctx, `INSERT INTO auditoria (acao, resultado) VALUES ('teste','ok')`); err != nil {
+		t.Error(err)
+	}
+}
+
+func TestExigeTLS(t *testing.T) {
+	for _, u := range []string{
+		"postgres://a@localhost/x?sslmode=disable", "postgres://a@localhost/x?sslmode=prefer",
+		"postgres://a@localhost/x?sslmode=require", "postgres://a@localhost/x", "postgres://a:segredo@[::1/x",
+	} {
+		if b, err := Abrir(context.Background(), u); err == nil {
+			b.Close()
+			t.Errorf("%s deveria ser recusado", u)
+		} else if strings.Contains(err.Error(), "segredo") {
+			t.Error("o erro mostra a senha")
+		}
+		if Migrar(context.Background(), u, -1, nil) == nil {
+			t.Errorf("migrar em %s deveria ser recusado", u)
+		}
+	}
+}
+
+func TestBuscaSimples(t *testing.T) {
+	_, url := urls(t)
+	ctx := context.Background()
+	if err := Migrar(ctx, url, -1, func(string) {}); err != nil {
+		t.Fatal(err)
+	}
+	c, err := pgx.Connect(ctx, url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close(ctx)
+	var s string
+	if err := c.QueryRow(ctx, `SELECT pct.simples('Gestão ÀÉÎÕÜ Ção')`).Scan(&s); err != nil || s != "gestao aeiou cao" {
+		t.Error(s, err)
+	}
+}

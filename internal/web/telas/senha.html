@@ -1,0 +1,7 @@
+{{define "conteudo"}}<h1>{{.T "senha.titulo"}}</h1>
+{{if .D.Obrigatoria}}<p class="falha">{{.T "senha.obrigatoria"}}</p>{{end}}
+<form method="post" class="cartao estreito">{{template "csrf" .}}
+<label>{{.T "senha.atual"}}<input name="atual" type="password" autocomplete="current-password" maxlength="128" required></label>
+<label>{{.T "senha.nova"}}<input name="nova" type="password" autocomplete="new-password" minlength="{{.D.Minimo}}" maxlength="128" required></label>
+<label>{{.T "senha.repetir"}}<input name="repetir" type="password" autocomplete="new-password" minlength="{{.D.Minimo}}" maxlength="128" required></label>
+<p class="nota">{{.T "senha.regra" .D.Minimo}}</p><button>{{.T "geral.salvar"}}</button></form>{{end}}

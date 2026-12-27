@@ -5,10 +5,10 @@
 Reescrever ao fechar cada funcionalidade. A sessão nova lê esta seção e o plano da funcionalidade; as tabelas abaixo são histórico.
 
 - **Gate:** G0 aprovado; G1 a G4 pré-aprovados pelo dono para esta entrega
-- **Pronto:** especificação, ficha de risco e plano geral
+- **Pronto:** funcionalidade 1 (base)
 - **Aberto com o dono:** nada que impeça o trabalho
-- **Próximo passo:** funcionalidade 1 de `plans/plano-geral.md`
-- **Ambiente:** ramo `desenvolvimento`, Go 1.26.12 fixado em `go.mod`
+- **Próximo passo:** funcionalidade 2 de `plans/plano-geral.md`
+- **Ambiente:** ramo `desenvolvimento`, Go 1.26.12 fixado em `go.mod`; verificação completa em `scripts/verificar.sh`
 
 ## Decisões
 
@@ -25,4 +25,4 @@ Uma linha curta por decisão (até uns 300 caracteres; o detalhe fica no plano).
 
 | Data | Funcionalidade | Pronto | Decisões | Pendências |
 | --- | --- | --- | --- | --- |
-|  |  |  |  |  |
+| 2026-12-27 | 1. Base | Banco com TLS e migração 001 (ida, volta e ida de novo conferidas pelo schema), idiomas, layout, conta root, sessão, CSRF, auditoria, `/saude`. Visto pela IA: 16 testes, staticcheck, govulncheck e gitleaks sem achado; com CSRF ou permissão desligados, os testes falham | D1 a D7, D9 | Telas ainda não medidas (funcionalidade 6) |
