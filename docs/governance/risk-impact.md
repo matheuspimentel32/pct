@@ -2,46 +2,51 @@
 
 Data: 2026-12-27 · Dono: matheuspimentel32 · Gate: G0
 
-Uma página. Baseada nas funções Map, Measure e Manage do NIST AI RMF e na avaliação de impacto da ISO/IEC 42001. Preencha a partir da especificação do projeto e marque como **suposição** o que não estiver nela.
+As suposições estão numeradas em `docs/spec.md`.
 
 ## 1. Finalidade
-- O que o sistema faz e para quem:
-- Fora do escopo:
+- **O que faz e para quem:** Programa de Conscientização e Treinamento em segurança, para colaboradores, visualizadores e administradores.
+- **Fora do escopo:** uso com dados reais, hospedagem na AWS, tenant real do Entra ID e aplicativo de celular.
 
 ## 2. Dados
-- Tipos de dados tratados:
-- Confirmado que são só dados sintéticos? (sim/não):
-- Se não, qual o plano antes do Gate 5:
+- **Tipos:** nome, e-mail, departamento, admissão, períodos de ausência (sem motivo), conclusões, respostas de questionário, resultado de phishing, reportes com texto livre e anexo, pontos, auditoria.
+- **Só dados sintéticos?** Sim. 19 pessoas fictícias, com e-mail `@exemplo.test`.
+- **Mais sensíveis em uso real:** resultado de phishing e texto dos reportes, porque podem expor ou constranger pessoas.
 
 ## 3. Uso de IA
-- Ferramenta e modelo de IA usados para construir:
-- O sistema chama IA em tempo de execução? (sim/não). Se sim, qual modelo e com que dados:
-- O agente executa comandos ou edita arquivos? (sim/não). Se sim, aplicar o OWASP Top 10 Agêntico:
+- **Construção:** Claude Code, modelo Opus 5.6.
+- **O sistema chama IA em execução?** Não.
+- **O agente executa comandos?** Sim. OWASP Agêntico aplicado em `owasp-checklist.md`.
 
 ## 3.1 Interface
-- O sistema tem interface web? (sim/não). Se sim, valem idioma PT-BR e EN-US, favicon e layout responsivo (baseline 7.1):
-- Como o dono vai ver e testar o sistema (neste computador, no celular, demonstração)?
+- **Web?** Sim. Português e inglês, favicon próprio e layout responsivo (baseline 7.1).
+- **Como o dono vai testar:** navegador deste computador, `http://localhost:8090`.
 
 ## 4. Quem é afetado
-- Usuários e papéis previstos (grupos e papéis do RBAC):
-- Pessoas ou áreas que podem ser prejudicadas por erro ou abuso:
-- Quem vê, edita e decide em cada estado do registro, e quem substitui quem faltar:
+- **Papéis:** Colaborador, Visualizador, Administrador de Conteúdo, Administrador e root (emergência).
+- **Quem pode ser prejudicado:** quem clicou em phishing simulado, quem reportou algo delicado, quem perde pontos por erro.
+- **Quem decide:** um administrador, nunca sobre si mesmo. Sempre é preciso haver dois administradores.
 
 ## 5. Riscos principais
-| Risco | Origem (OWASP, privacidade, operação) | Probabilidade | Impacto | Controle previsto |
+| Risco | Origem | Probabilidade | Impacto | Controle previsto |
 | --- | --- | --- | --- | --- |
-|  |  |  |  |  |
+| Colaborador vê dado de outra pessoa | OWASP A01 | Média | Alto | Regra no servidor, "sem acesso" igual a "não existe", teste de todas as rotas |
+| Resultado de phishing vaza pelo ranking | Privacidade | Média | Alto | Só dez posições e a própria; aviso na opção de ranking completo |
+| Administrador se favorece | Fraude | Média | Médio | Bloqueio no servidor e no banco |
+| Login mal configurado deixa todos de fora | Operação | Média | Alto | Rascunho, teste e ativação; conta root |
+| Arquivo malicioso enviado | OWASP A05 | Média | Alto | Tipo real conferido, tamanho, download como anexo, CSP |
+| Pontos duplicados | Integridade | Média | Médio | Índices únicos e lançamentos imutáveis |
+| Pacote comprometido | OWASP A03 | Baixa | Alto | Três diretas, 14 dias de espera, `go.sum`, `govulncheck` |
+| IA altera zona proibida sem revisão humana | Agência excessiva | Média | Alto | Exceção registrada, testes de acesso, revisão no pull request |
 
 ## 6. Decisões sobre as lacunas em aberto
-Pontos de partida no baseline, seção 11.
-
 | Tema | Decisão | Motivo |
 | --- | --- | --- |
-| Backup e restauração |  |  |
-| Gestão de vulnerabilidades |  |  |
-| Ciclo de vida dos dados |  |  |
-| Monitoramento e incidentes |  |  |
+| Backup e restauração | Procedimento escrito e ensaiado com dados sintéticos | Resposta 13. Backup real no G5 |
+| Gestão de vulnerabilidades | `govulncheck` a cada funcionalidade e antes do G5 | Resposta 13 |
+| Ciclo de vida dos dados | Dados do desligado ficam guardados; acesso cortado; fora do ranking | Resposta 12. Prazo de retenção a definir com Privacidade no G5 |
+| Monitoramento e incidentes | Log estruturado, tela de auditoria e rota de saúde | Resposta 13. SIEM e alertas no G5 |
 
 ## 7. Risco residual e aprovação
-- Risco residual aceito:
-- Aprovado por (G0): <nome> em <data>
+- **Risco residual aceito:** código de acesso sem revisão de outra pessoa e login real não testado, até o G5.
+- **Aprovado por (G0):** matheuspimentel32 em 2026-12-27, pelas respostas às perguntas.

@@ -1,0 +1,77 @@
+# Especificação do pct
+
+Data: 2026-12-27. Dono: matheuspimentel32.
+
+## Pedido original (trechos do dono, sem alteração)
+
+> Crie o projeto "pct" em ~/projetos/pct. [...] Leia por inteiro o artifact https://claude.ai/artifact/Rj7CAchY7Qzd3XHViP3BGc. Ele é a referência de telas e regras.
+>
+> Trabalhe de forma independente até o fim, sem pedir aprovação. Aprovo previamente os Gates 1 a 4, inclusive autenticação, permissões, migrações e as dependências combinadas nas respostas. [...] Em dúvida nova, escolha a opção mais segura, registre a suposição e siga. Só dados sintéticos. Nunca envie .env, senhas ou chaves ao GitHub. Não apague nada fora de ~/projetos/pct e não mexa no pmo-si. [...] No fim, abra um pull request para a main, sem fazer o merge.
+
+## Respostas do dono (2026-12-27)
+
+| # | Pergunta | Resposta |
+| --- | --- | --- |
+| 1 | O que entra agora? | A: tudo o que está na demonstração |
+| 2 | Linguagem? | "A que for mais segura. Pode escolher" |
+| 3 | Dependências? | "As que forem necessárias e seguras. Pode escolher a estratégia" |
+| 4 | Banco local? | A: PostgreSQL só do pct, em outra porta. "Lembre-se que em produção vai ser hospedado num PostgreSQL da AWS" |
+| 5 | Login, sincronização e e-mail da Microsoft? | A: programado para o Entra ID e testado com simulador local |
+| 6 | Administrador decide sobre si mesmo? | A: não. Servidor e banco bloqueiam |
+| 7 | Push sem confirmar? | A: liberado só na branch `desenvolvimento`; push forçado e push na `main` bloqueados |
+| 8 | Quando o vídeo conta como assistido? | A: 90% reproduzido, sem pular, "junto com o termo que o colaborador deve 'checkar' dizendo que viu o conteúdo" |
+| 9 | Presença mínima no relatório do Teams? | "50% do treinamento" |
+| 10 | Esgotou as tentativas do questionário? | A: revê o material, aceita a declaração de novo e recebe novas tentativas, sem pontos |
+| 11 | Refazer treinamento vencido dá pontos? | A: sim, uma vez por renovação |
+| 12 | Quem é desligado? | "Opção B [os dados ficam guardados], mas não entra no ranking" |
+| 13 | Backup, vulnerabilidades e monitoramento? | A: ensaio de restauração com dados sintéticos, verificação a cada funcionalidade, log e rota de saúde. Backup real e alertas antes do uso real |
+| 14 | Onde vai testar? | A: navegador deste computador, `localhost:8090`. "O layout deve ser responsivo" |
+
+## Escopo
+
+Quatro perfis, cada um somando ao anterior o que lhe cabe:
+
+- **Colaborador:** início, treinamentos, questionário, reportes, ranking, pontuação e contestações próprias.
+- **Visualizador:** mais relatórios de conclusão e ranking completo, só leitura.
+- **Administrador de Conteúdo:** mais catálogo, categorias, declaração e relatórios.
+- **Administrador:** tudo, inclusive colaboradores, departamentos, regras, campanhas, semestres, SSO, avisos, identidade visual e auditoria.
+
+## Regras lidas na demonstração
+
+**Treinamentos**
+- Nível obrigatório, recomendado ou opcional. Obrigatório e recomendado ficam pendentes até a conclusão e voltam a ficar pendentes quando a validade termina. Opcional nunca fica pendente.
+- O prazo (até 30 dias) vale para os obrigatórios. Conta a partir da data da turma, da admissão se for posterior, ou do fim da validade na renovação. Dias de férias e licenças não contam.
+- A validade conta por colaborador, a partir de cada conclusão. A renovação abre alguns dias antes (30, configurável). Em validade curta, abre na metade do período.
+- Público: todos, departamentos ou pessoas específicas.
+- Conclusão online: material, declaração e questionário, quando exigido. Também conclui por presença manual, relatório do Teams ou notas importadas. "Somente por presença" deixa o material só para consulta.
+- Novo arquivo substitui o anterior, e quem não concluiu recomeça.
+- Só o Administrador define se o treinamento vale para o Security Champions.
+
+**Security Champions**
+- Lançamentos nunca são apagados: correção é estorno e novo lançamento. Mudar o valor de uma regra não altera pontos já registrados.
+- Reporte: novo, em análise, validado, recusado ou duplicado. Recusado e duplicado exigem resposta. Sair de validado estorna. Cada tipo tem pontos e limite mensal.
+- Só a primeira tentativa do questionário, com 100% de acertos, dá pontos.
+- Ranking: dez primeiras posições e a própria. Empate divide a posição. Participação por departamento, com exceção por pessoa.
+- Contestação em até 15 dias do registro (configurável), uma por lançamento.
+- Semestre encerra depois do prazo de contestação e sem contestações abertas. O ranking fica fixo, e pontos posteriores vão para o mês vigente.
+
+**Acesso e sistema**
+- Perfis vêm dos grupos do Entra. Configuração de SSO só vale depois de testada e ativada.
+- Conta `root` local para emergência. O login corporativo fica bloqueado até a troca da senha inicial.
+- Avisos por e-mail de segunda a sexta, das 8h às 18h, uma vez por renovação.
+
+## Suposições (a confirmar)
+
+1. **Desligado:** os dados ficam guardados e o acesso é cortado na hora. A resposta 12 fala dos dados; manter o acesso seria a opção insegura. Também some dos rankings já encerrados.
+2. **Root:** só cuida de identidade, avisos, identidade visual e auditoria. Não decide reportes, contestações nem pontos, para a conta de emergência não servir de atalho à resposta 6.
+3. **Ninguém registra algo a favor de si mesmo:** além de reporte, contestação e ajuste, vale para presença e resultado de phishing.
+4. **Presença de 50%:** calculada sobre a duração cadastrada no treinamento, somando as entradas da mesma pessoa no relatório.
+5. **Limite mensal do tipo de reporte:** o reporte que ultrapassa o limite recebe só o que falta para completá-lo.
+6. **Selo "novo" no ranking:** pessoa admitida há menos de 90 dias.
+7. **Vídeo e PDF juntos:** o vídeo é exigido e o PDF é complementar, como diz a tela. Só com PDF, é preciso abri-lo.
+8. **Treinamento sem material e sem questionário:** só conclui por presença.
+9. **Mudar a validade no cadastro** vale também para conclusões já feitas.
+10. **Arquivos** (vídeo, PDF, anexos) ficam em disco, fora do git; o banco guarda nome, tamanho e hash.
+11. **Senha inicial da `root`:** aleatória, mostrada uma vez no terminal, com troca obrigatória. Segundo fator fica para o Gate 5.
+12. **Fuso:** America/Sao_Paulo.
+13. **Sincronização** que faria sumir mais da metade dos colaboradores ativos é recusada.

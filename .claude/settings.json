@@ -8,7 +8,14 @@
       "Read(./dist/**)",
       "Read(./build/**)",
       "Read(./.venv/**)",
-      "Read(**/*.log)"
+      "Read(**/*.log)",
+      "Read(./.dados/**)",
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Bash(git push origin --force:*)",
+      "Bash(git push origin main:*)",
+      "Bash(git push -u origin main:*)",
+      "Bash(git push origin HEAD:main:*)"
     ],
     "ask": [
       "Bash(npm install:*)",
@@ -19,8 +26,11 @@
       "Bash(pip3 install:*)",
       "Bash(uv add:*)",
       "Bash(cargo add:*)",
-      "Bash(go get:*)",
-      "Bash(git push:*)"
+      "Bash(go get:*)"
+    ],
+    "allow": [
+      "Bash(git push origin desenvolvimento)",
+      "Bash(git push -u origin desenvolvimento)"
     ]
   }
 }

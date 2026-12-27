@@ -4,12 +4,13 @@ Governança: seguir docs/governance/baseline.md, em toda sessão. Comece pela se
 Especificação: docs/spec.md (se não existir, pergunte o que construir antes de qualquer outra coisa e salve a resposta lá).
 
 ## Stack
-- Linguagem e runtime: <definir no G0, com versão fixada>
-- Banco: PostgreSQL (único banco permitido). TLS na conexão
+- Linguagem e runtime: Go 1.26.12 (fixado em go.mod), HTML no servidor, JavaScript mínimo
+- Banco: PostgreSQL (único banco permitido). TLS na conexão. Produção prevista: PostgreSQL da AWS (docs/aws.md)
 - Dependências: o mínimo. Biblioteca nova só após Gate 2 (docs/governance/dependency-register.md)
 
 ## Comandos
-- build, test, lint, typecheck, vulnerabilidades: <definir>
+- tudo antes do commit (build, testes com banco, lint, vulnerabilidades): `scripts/verificar.sh`
+- ver funcionando: `scripts/local.sh` e abrir http://localhost:8090
 - integração: `scripts/governanca/pg-temp.sh` (banco temporário). SKIP não conta como teste rodado
 - telas: `scripts/governanca/medir-telas.py`
 
@@ -28,6 +29,7 @@ Especificação: docs/spec.md (se não existir, pergunte o que construir antes d
 - Favicon SVG original. Responsivo do celular à TV, sem rolagem horizontal
 
 ## Zonas proibidas (propor plano e pedir aprovação antes de tocar)
+Exceção do dono em 2026-12-27: G1 a G4 pré-aprovados só para a primeira entrega, até o merge do pull request.
 - Autenticação, autorização e permissões
 - Migrações de schema (SQL de ida, de volta e rollback: Gate 3)
 - .env, segredos e credenciais
@@ -35,7 +37,7 @@ Especificação: docs/spec.md (se não existir, pergunte o que construir antes d
 ## Regras de trabalho
 - Somente dados sintéticos. Nunca dados reais ou da empresa
 - Uma funcionalidade por sessão. Plano antes de código (Gate 1), com suposições listadas
-- Gate 4: diff resumido, riscos, e o que foi visto pela IA, confirmado por mim e não verificado. Depois, um commit por funcionalidade; push só se eu pedir
+- Gate 4: diff resumido, riscos, e o que foi visto pela IA, confirmado por mim e não verificado. Depois, um commit por funcionalidade. Push só na `desenvolvimento`; a `main` só muda por pull request
 - Em caso de dúvida: duas opções com recomendação. Após três tentativas sem sucesso: parar e resumir o estado
 - Ler só este arquivo, o estado atual e o plano. Ao fechar: atualizar o gate-log e sugerir /clear com o prompt da próxima sessão
 
