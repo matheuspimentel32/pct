@@ -57,6 +57,17 @@ func novoAmbiente(t *testing.T) *ambiente {
 		t.Skip("sem banco de teste: rode scripts/verificar.sh")
 	}
 	ctx := context.Background()
+	cfg, _ := pgx.ParseConfig(mig)
+	cfg.RuntimeParams["search_path"] = "pct"
+	dono, err := pgx.ConnectConfig(ctx, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// apaga os pontos do teste anterior, porque uma migração se recusa a voltar com eles
+	if _, err := dono.Exec(ctx, `DO $$ BEGIN IF to_regclass('pct.lancamentos') IS NOT NULL THEN
+		ALTER TABLE lancamentos DISABLE TRIGGER USER; ALTER TABLE contestacoes DISABLE TRIGGER USER; UPDATE contestacoes SET lancamento_id=NULL; DELETE FROM lancamentos; END IF; END $$`); err != nil {
+		t.Fatal(err)
+	}
 	// volta tudo e refaz: cada teste começa com o banco vazio
 	for _, v := range []int{0, -1} {
 		if err := banco.Migrar(ctx, mig, v, func(string) {}); err != nil {
@@ -64,12 +75,6 @@ func novoAmbiente(t *testing.T) *ambiente {
 		}
 	}
 	b, err := banco.Abrir(ctx, app)
-	if err != nil {
-		t.Fatal(err)
-	}
-	cfg, _ := pgx.ParseConfig(mig)
-	cfg.RuntimeParams["search_path"] = "pct"
-	dono, err := pgx.ConnectConfig(ctx, cfg)
 	if err != nil {
 		t.Fatal(err)
 	}

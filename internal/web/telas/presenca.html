@@ -1,7 +1,7 @@
 {{define "conteudo"}}{{template "voltar-catalogo" .}}
 <h1>{{.T "presenca.titulo"}}</h1>
 {{$t := .D.T}}<h2>{{$t.Titulo}}</h2>{{template "abas" .}}
-<div class="dobras"><details><summary>{{.T "importar.titulo"}}</summary><form method="post" enctype="multipart/form-data" action="/gestao/treinos/{{$t.ID}}/importar">{{template "csrf" .}}<p class="nota">{{.T "importar.teams_explica"}} {{.T "importar.metade"}}</p><label>{{.T "importar.arquivo"}}<input type="file" name="arquivo" accept=".csv,.tsv,.txt" required></label><button>{{.T "importar.previa"}}</button></form></details>
+<div class="dobras"><details><summary>{{.T "importar.titulo"}}</summary><form method="post" enctype="multipart/form-data" action="/gestao/treinos/{{$t.ID}}/importar">{{template "csrf" .}}<p class="nota">{{.T "importar.teams_explica"}} {{.T "importar.metade"}}</p><label>{{.T "importar.arquivo"}}<input type="file" name="arquivo" accept=".csv,.tsv,.txt,.xlsx" required></label><button>{{.T "importar.previa"}}</button></form></details>
 <details><summary>{{.T "presenca.registrar"}}</summary><form method="post">{{template "csrf" .}}<p class="nota">{{.T "presenca.explica"}}</p><fieldset><legend>{{.T "presenca.participantes"}}</legend>{{template "escolha" .}}</fieldset>
 <label>{{.T "presenca.quando"}}<input type="date" name="quando" value="{{.ISO .D.Quando}}" max="{{.ISO .Hoje}}" required></label>
 <label>{{.T "presenca.justificativa"}}<textarea name="justificativa" maxlength="500" required></textarea></label><button>{{.T "geral.adicionar"}}</button></form></details>

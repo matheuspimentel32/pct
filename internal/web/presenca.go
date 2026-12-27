@@ -15,11 +15,16 @@ import (
 	"pct/internal/regras"
 )
 
+// baixar prepara a resposta para um arquivo gerado na hora. O nome vem sempre do código.
+func (p *Pedido) baixar(nome, tipo string) {
+	h := p.w.Header()
+	h.Set("Content-Type", tipo)
+	h.Set("Content-Disposition", `attachment; filename="`+nome+`"`)
+}
+
 // csv envia uma planilha, com as células protegidas contra fórmula.
 func (p *Pedido) csv(nome string, linhas [][]string) error {
-	h := p.w.Header()
-	h.Set("Content-Type", "text/csv; charset=utf-8")
-	h.Set("Content-Disposition", `attachment; filename="`+nome+`"`)
+	p.baixar(nome, "text/csv; charset=utf-8")
 	if _, err := p.w.Write([]byte("\xef\xbb\xbf")); err != nil {
 		return nil // quem pediu desistiu do download
 	}
@@ -188,6 +193,8 @@ func erroCSV(err error) error {
 		return recusar("importar.colunas")
 	case errors.Is(err, regras.ErrVazio):
 		return recusar("importar.vazio")
+	case errors.Is(err, regras.ErrAntigo):
+		return recusar("importar.antigo")
 	}
 	return recusar("importar.ilegivel")
 }

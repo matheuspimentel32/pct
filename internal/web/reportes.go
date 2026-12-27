@@ -37,7 +37,7 @@ const sqlReportes = `SELECT r.id, r.pessoa_id, p.nome AS autor, r.registrado_por
 	r.anexo_id, a.nome AS anexo, r.estado, r.resposta, r.versao, r.criado_em
 	FROM reportes r JOIN pessoas p ON p.id=r.pessoa_id JOIN tipos_reporte t ON t.id=r.tipo_id LEFT JOIN arquivos a ON a.id=r.anexo_id`
 
-var estadosReporte = []string{"novo", "em_analise", "validado", "recusado", "duplicado"}
+var estadosReporte = []string{"em_analise", "validado", "recusado", "duplicado"}
 
 func (p *Pedido) telaReportes() error {
 	estado := p.q("estado")
@@ -52,7 +52,7 @@ func (p *Pedido) telaReportes() error {
 }
 
 func (p *Pedido) telaReporteNovo() error {
-	ts, err := p.tipos(p.s.Banco)
+	ts, err := p.acoes(p.s.Banco, usoReporte)
 	if err != nil {
 		return err
 	}
@@ -62,7 +62,7 @@ func (p *Pedido) telaReporteNovo() error {
 			return err
 		}
 	}
-	return p.mostrar("reporte_novo", p.T("reporte.novo"), map[string]any{"Tipos": slices.DeleteFunc(ts, func(t TipoReporte) bool { return !t.Ativo }), "Pessoas": ps})
+	return p.mostrar("reporte_novo", p.T("reporte.novo"), map[string]any{"Tipos": slices.DeleteFunc(ts, func(t Acao) bool { return !t.Ativo }), "Pessoas": ps})
 }
 
 func (p *Pedido) criarReporte() error {
@@ -109,7 +109,7 @@ func (p *Pedido) gravarReporte(rec *recebido) (id int64, err error) {
 		return 0, err
 	}
 	err = p.tx(func(tx pgx.Tx) error {
-		t, err := um[TipoReporte](p.ctx, tx, `SELECT * FROM tipos_reporte WHERE id=$1 AND ativo`, tipo)
+		t, err := um[Acao](p.ctx, tx, `SELECT * FROM tipos_reporte WHERE id=$1 AND ativo AND uso='reporte'`, tipo)
 		if err == errNaoExiste {
 			return recusar("erro.selecao")
 		}
@@ -171,12 +171,12 @@ func (p *Pedido) telaReporte() error {
 	if err != nil {
 		return err
 	}
-	ts, err := p.tipos(p.s.Banco)
+	ts, err := p.acoes(p.s.Banco, usoReporte)
 	if err != nil {
 		return err
 	}
-	return p.mostrar("reporte", p.T("reporte.titulo"), map[string]any{"R": r, "Tipos": slices.DeleteFunc(ts, func(t TipoReporte) bool { return !t.Ativo && t.ID != r.TipoID }),
-		"Estados": estadosReporte[1:], "Gerir": p.Pode("champions.gerir"), "Propria": r.PessoaID == p.conta.PessoaID})
+	return p.mostrar("reporte", p.T("reporte.titulo"), map[string]any{"R": r, "Tipos": slices.DeleteFunc(ts, func(t Acao) bool { return !t.Ativo && t.ID != r.TipoID }),
+		"Estados": estadosReporte, "Gerir": p.Pode("champions.gerir"), "Propria": r.PessoaID == p.conta.PessoaID})
 }
 
 // baixarAnexo entrega sempre como download: o arquivo veio de outra pessoa e não deve abrir dentro do sistema.
@@ -199,7 +199,7 @@ func (p *Pedido) decidirReporte() error {
 	}
 	volta := fmt.Sprintf("/reportes/%d", id)
 	err = func() error {
-		estado, err := p.escolha("estado", estadosReporte[1:]...)
+		estado, err := p.escolha("estado", estadosReporte...)
 		if err != nil {
 			return err
 		}
@@ -229,7 +229,7 @@ func (p *Pedido) decidirReporte() error {
 			if r.Versao != versao {
 				return recusar("erro.versao")
 			}
-			t, err := um[TipoReporte](p.ctx, tx, `SELECT * FROM tipos_reporte WHERE id=$1 AND (ativo OR id=$2)`, tipo, r.TipoID)
+			t, err := um[Acao](p.ctx, tx, `SELECT * FROM tipos_reporte WHERE id=$1 AND (ativo OR id=$2) AND uso='reporte'`, tipo, r.TipoID)
 			if err == errNaoExiste {
 				return recusar("erro.selecao")
 			}
@@ -260,18 +260,10 @@ func (p *Pedido) decidirReporte() error {
 	return p.seguido(voltaPara(err, volta), volta, "geral.salvo")
 }
 
-// pontuarReporte respeita o limite mensal do tipo: o reporte que ultrapassa recebe só o que falta.
-func (p *Pedido) pontuarReporte(tx pgx.Tx, r Reporte, t TipoReporte) error {
-	if err := p.travarPontos(tx, r.PessoaID); err != nil {
+func (p *Pedido) pontuarReporte(tx pgx.Tx, r Reporte, t Acao) error {
+	v, err := p.valorDaAcao(tx, t, r.PessoaID, r.Ocorrido)
+	if err != nil {
 		return err
-	}
-	v := t.Pontos
-	if t.Teto != nil {
-		soma, err := valor[int](p.ctx, tx, `SELECT coalesce(sum(valor),0)::int FROM lancamentos WHERE pessoa_id=$1 AND tipo_id=$2 AND competencia=competencia($3,$4)`, r.PessoaID, t.ID, r.Ocorrido, p.Hoje)
-		if err != nil {
-			return err
-		}
-		v = min(v, max(0, *t.Teto-soma))
 	}
 	return p.lancar(tx, lancamento{pessoa: r.PessoaID, valor: v, fato: r.Ocorrido, origem: "reporte", reporte: &r.ID, tipo: &t.ID})
 }

@@ -6,6 +6,8 @@ import (
 	"strings"
 	"sync"
 	"testing"
+
+	"pct/internal/regras"
 )
 
 // saldo soma os pontos de uma pessoa e conta os lançamentos.
@@ -102,7 +104,7 @@ func TestReportes(t *testing.T) {
 	if r.cab.Get("Location") != u || a.conta(`SELECT pessoa_id FROM reportes WHERE id=$1`, id) != 3 {
 		t.Error("colaborador não registra em nome de outro:", r.cab.Get("Location"))
 	}
-	caio.ver(u).tem(t, "Papel na &lt;impressora&gt;", "foto.png", "Novo").naoTem(t, "Decisão da administração", "registrado pela")
+	caio.ver(u).tem(t, "Papel na &lt;impressora&gt;", "foto.png", "Em análise").naoTem(t, "Decisão da administração", "registrado pela")
 	x := caio.ver(u+"/anexo").deu(t, 200)
 	if !strings.HasPrefix(x.cab.Get("Content-Disposition"), "attachment") || x.cab.Get("X-Content-Type-Options") != "nosniff" {
 		t.Error("anexo:", x.cab)
@@ -185,8 +187,20 @@ func TestPhishing(t *testing.T) {
 	ana.seguir("/gestao/phishing", "nome", "Falso <aviso>", "data", "2026-12-18").tem(t, "Falso &lt;aviso&gt;")
 	id := a.conta(`SELECT max(id) FROM campanhas`)
 	u := fmt.Sprintf("/gestao/phishing/%d", id)
-	arq := "E-mail;Resultado\ncaio@exemplo.test;Informou dados\nCAIO@exemplo.test;reportou\nduda@exemplo.test;reportou\nana@exemplo.test;reportou\nninguem@exemplo.test;clicou\nfabio@exemplo.test;ignorou\nedu@exemplo.test;dormiu\n"
-	ana.subirEVer(u+"/importar", "r.csv", arq).tem(t, "3 de 5 resultados", "1 linha não foi entendida", "Sem cadastro", "Outro administrador registra", "Informou dados")
+	arq, err := regras.Planilha("Resultados", [][]string{
+		{"Nome", "E-mail", "Departamento", "Localização", "Gestor", "Recebeu o phishing", "Clicou", "Submeteu dados", "Reportou"},
+		{"Caio", "caio@exemplo.test", "Comercial <x>", "Recife", "Rui Gestor", "sim", "sim", "sim", "não"},
+		{"", "duda@exemplo.test", "", "", "", "sim", "não", "não", "sim"},
+		{"", "ana@exemplo.test", "", "", "", "sim", "não", "não", "sim"},
+		{"Zé Ninguém", "ninguem@exemplo.test", "", "", "", "sim", "sim", "", ""},
+		{"", "fabio@exemplo.test", "", "", "", "sim", "", "", ""},
+		{"", "edu@exemplo.test", "", "", "", "não", "", "", ""},
+		{"", "bia@exemplo.test", "", "", "", "sim", "talvez", "", ""},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ana.subirEVer(u+"/importar", "r.xlsx", string(arq)).tem(t, "3 de 5 resultados", "1 linha não foi entendida", "1 pessoa não recebeu", "Zé Ninguém", "Sem cadastro", "Outro administrador registra", "Informou dados", "Comercial &lt;x&gt;", "Recife", "Rui Gestor")
 	prev := fmt.Sprintf("%s/importacoes/%d", u, a.conta(`SELECT max(id) FROM importacoes`))
 	a.entrarComo(2, "administrador").ver(prev).deu(t, 404) // só quem enviou
 	a.espera(3, "0/0", "prévia")
@@ -196,6 +210,7 @@ func TestPhishing(t *testing.T) {
 	a.espera(4, "15/1", "reportou")
 	a.espera(6, "5/1", "ignorou")
 	a.espera(1, "0/0", "a própria pessoa fica de fora")
+	ana.ver(u).tem(t, "Comercial &lt;x&gt;", "Recife", "Rui Gestor")
 	caio.ver("/pontos").tem(t, "Phishing simulado: informou dados", "Falso &lt;aviso&gt;", "&#43;0")
 	for _, n := range []*navegador{caio, a.entrarComo(2, "conteudo"), a.entrarComo(5, "visualizador")} {
 		n.ver(u).deu(t, 404)
@@ -208,16 +223,42 @@ func TestPhishing(t *testing.T) {
 	ana.seguir(u, "pessoa", "3", "resultado", "reportou", "justificativa", "x").tem(t, "já é o resultado")
 	ana.seguir(u, "pessoa", "1", "resultado", "reportou", "justificativa", "x").tem(t, "ninguém decide sobre si mesmo")
 	ana.ver("/gestao/phishing").tem(t, "18/12/2026")
-	ana.subir(u+"/importar", "r.csv", "a,b\n1,2\n")
-	ana.ver(u).tem(t, "colunas obrigatórias")
+	for corpo, quer := range map[string]string{"a,b\n1,2\n": "colunas obrigatórias", "\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1": "protegida por senha", "PK\x03\x04": "não pôde ser lido"} {
+		ana.subir(u+"/importar", "r.csv", corpo)
+		ana.ver(u).tem(t, quer)
+	}
+	// clicar e reportar tem pontos próprios
+	ana.seguir(u, "pessoa", "5", "resultado", "clicou_reportou", "justificativa", "x").tem(t, "Clicou e reportou")
+	a.espera(5, "5/1", "clicou e reportou")
+	ana.ver("/gestao/phishing").tem(t, `<td class="num">4</td><td class="num">3</td><td class="num">1</td><td class="num">0</td>`)
 	ana.seguir("/gestao/phishing", "nome", "Futura", "data", "2027-01-10").tem(t, "a partir da data da campanha")
 	f := fmt.Sprintf("/gestao/phishing/%d", a.conta(`SELECT max(id) FROM campanhas`))
 	ana.seguir(f, "pessoa", "3", "resultado", "reportou", "justificativa", "x").tem(t, "a partir da data da campanha")
 	// mudar a regra não mexe no passado
-	ana.seguir("/gestao/regras", "treino", "10", "questionario", "10", "reportou", "99", "ignorou", "5", "clicou", "-5", "informou", "-10", "prazo", "15").tem(t, "Alterações salvas")
+	pts := []string{"treino", "10", "questionario", "10", "reportou", "99", "ignorou", "5", "clicou", "-5", "clicou_reportou", "7", "informou", "-10", "informou_reportou", "-2"}
+	ana.seguir("/gestao/acoes/pontos", pts...).tem(t, "Alterações salvas", `value="99"`)
 	a.espera(4, "15/1", "regra nova")
-	if s := a.txt(`SELECT detalhe FROM auditoria WHERE acao='regras.salvar'`); s != "reportou: 15 > 99; clicou: 0 > -5; informou: 0 > -10" {
+	if s := a.txt(`SELECT detalhe FROM auditoria WHERE acao='regras.salvar'`); s != "reportou: 15 > 99; clicou: 0 > -5; clicou_reportou: 5 > 7; informou: 0 > -10; informou_reportou: 5 > -2" {
 		t.Error("auditoria das regras:", s)
+	}
+}
+
+// O modelo que o sistema entrega é lido pelo próprio sistema, nos dois idiomas e formatos.
+func TestModeloDePhishing(t *testing.T) {
+	a := escola(t)
+	ana := a.entrarComo(1, "administrador")
+	for _, l := range []string{"pt-BR", "en-US"} {
+		ana.seguir("/idioma", "idioma", l)
+		for _, f := range []string{"", "?formato=csv"} {
+			r := ana.ver("/gestao/phishing/modelo"+f).deu(t, 200)
+			x, err := regras.ResultadosPhishing([]byte(r.corpo))
+			if err != nil || len(x.Pessoas) != 1 || x.Pessoas[0].Situacao() != "clicou_reportou" || x.Pessoas[0].Gestor != "Gestor Exemplo" || x.Pessoas[0].Localizacao == "" || x.Pessoas[0].Nome == "" || x.Pessoas[0].Departamento == "" {
+				t.Error(l, f, x, err)
+			}
+			if n := r.cab.Get("Content-Disposition"); !strings.Contains(n, "modelo-phishing.") {
+				t.Error("nome do arquivo:", n)
+			}
+		}
 	}
 }
 
@@ -388,17 +429,70 @@ func TestPontosAoMesmoTempo(t *testing.T) {
 	}
 }
 
-func TestTiposDeReporte(t *testing.T) {
+func TestAcoes(t *testing.T) {
 	a := escola(t)
 	ana, caio := a.entrarComo(1, "administrador"), a.entrarComo(3, "colaboradores")
-	ana.ver("/gestao/categorias").tem(t, "Phishing por e-mail", "Limite mensal: 25", "Outros")
+	ana.ver("/gestao/acoes").tem(t, "Phishing por e-mail", "Limite mensal: 25", "Outros", "Phishing: clicou e reportou", "Nenhuma ação cadastrada")
 	caio.ver("/reportes/novo").tem(t, "Compartilhamento de senha").naoTem(t, "Em nome de")
-	ana.seguir("/gestao/categorias", "id", "12", "nome", "Compartilhamento de senha", "pontos", "10").tem(t, "Inativo")
+	ana.seguir("/gestao/acoes", "id", "12", "nome", "Compartilhamento de senha", "pontos", "10").tem(t, "Inativa")
 	caio.ver("/reportes/novo").naoTem(t, "Compartilhamento de senha")
 	caio.subirCampo("anexo", "/reportes/novo", "", "", "categoria", "12", "ocorrido", "2026-12-24", "descricao", "x")
 	caio.ver("/reportes/novo").tem(t, "opção válida")
-	ana.seguir("/gestao/categorias", "nome", "OUTROS", "pontos", "1").tem(t, "Já existe um tipo")
-	ana.seguir("/gestao/categorias", "nome", "Crachá perdido", "nome_en", "Lost badge", "pontos", "3", "teto", "6", "ativo", "sim").tem(t, "Crachá perdido", "Limite mensal: 6")
-	ana.seguir("/gestao/categorias", "nome", "X", "pontos", "-1").tem(t, "entre 0 e 1000")
-	ana.enviar("/gestao/categorias", "id", "999", "nome", "X", "pontos", "1").deu(t, 404)
+	ana.seguir("/gestao/acoes", "uso", "reporte", "nome", "OUTROS", "pontos", "1").tem(t, "Já existe uma ação")
+	ana.seguir("/gestao/acoes", "uso", "reporte", "nome", "Crachá perdido", "nome_en", "Lost badge", "pontos", "3", "teto", "6", "ativo", "sim").tem(t, "Crachá perdido", "Limite mensal: 6")
+	ana.seguir("/gestao/acoes", "uso", "reporte", "nome", "X", "pontos", "-1").tem(t, "entre 0 e 1000")
+	ana.seguir("/gestao/acoes", "uso", "outro", "nome", "X", "pontos", "1").tem(t, "opção válida")
+	ana.enviar("/gestao/acoes", "id", "999", "nome", "X", "pontos", "1").deu(t, 404)
+	ana.ver("/gestao/acoes/12").tem(t, "Reportadas pelo colaborador").naoTem(t, `name="uso"`)
+
+	// ação criada pela administração não aparece para reportar, e o contrário também não
+	ana.ver("/gestao/acoes/lancar").tem(t, "Nenhuma ação cadastrada")
+	ana.seguir("/gestao/acoes", "uso", "administracao", "nome", "Palestrou <em> evento", "pontos", "30", "teto", "50", "ativo", "sim").tem(t, "Palestrou &lt;em&gt; evento")
+	id := fmt.Sprint(a.conta(`SELECT max(id) FROM tipos_reporte`))
+	caio.ver("/reportes/novo").naoTem(t, "Palestrou")
+	caio.subirCampo("anexo", "/reportes/novo", "", "", "categoria", id, "ocorrido", "2026-12-24", "descricao", "x")
+	caio.ver("/reportes/novo").tem(t, "opção válida")
+	rep := caio.reportar()
+	ana.decidir(rep, "validado", id, "").tem(t, "opção válida")
+	// o uso não muda depois de criada
+	ana.seguir("/gestao/acoes", "id", id, "uso", "reporte", "nome", "Palestrou em evento", "pontos", "30", "teto", "50", "ativo", "sim")
+	if a.conta(`SELECT count(*) FROM tipos_reporte WHERE id=$1 AND uso='administracao'`, id) != 1 {
+		t.Error("o uso da ação mudou")
+	}
+
+	const tela = "/gestao/acoes/lancar"
+	ana.ver(tela+"?pessoa=3").tem(t, `value="3" checked`, "Palestrou em evento").naoTem(t, `value="1"`)
+	lancar := func(acao, dia, desc string, pessoas ...string) resposta {
+		p := []string{"acao", acao, "data", dia, "descricao", desc}
+		for _, x := range pessoas {
+			p = append(p, "pessoa", x)
+		}
+		return ana.seguir(tela, p...)
+	}
+	lancar(id, "2026-12-20", "Evento <interno>", "3", "4", "3").tem(t, "Registros novos: 2")
+	a.espera(3, "30/1", "ação lançada")
+	lancar(id, "2026-12-20", "Evento <interno>", "3", "4", "6").tem(t, "Registros novos: 1. Já existentes: 2")
+	a.espera(3, "30/1", "clique repetido")
+	lancar(id, "2026-12-21", "Outro evento", "3")
+	a.espera(3, "50/2", "limite mensal")
+	caio.ver("/pontos").tem(t, "Ação reconhecida pela administração", "Palestrou em evento: Evento &lt;interno&gt;", "Contestar")
+	for quer, r := range map[string]resposta{
+		"ao menos um":              lancar(id, "2026-12-20", "x"),
+		"não pode ser futura":      lancar(id, "2026-12-28", "x", "3"),
+		"campos obrigatórios":      lancar(id, "2026-12-20", "", "3"),
+		"ninguém decide sobre si":  lancar(id, "2026-12-20", "x", "3", "1"),
+		"Selecione uma opção váli": lancar("1", "2026-12-20", "x", "3"), // tipo de reporte
+	} {
+		r.tem(t, quer)
+	}
+	lancar(id, "2026-12-20", "x", "3", "999").tem(t, "opção válida")
+	a.espera(3, "50/2", "recusas")
+	// ação que tira pontos
+	ana.seguir("/gestao/acoes", "uso", "administracao", "nome", "Compartilhou a senha", "pontos", "-20", "teto", "5", "ativo", "sim")
+	lancar(fmt.Sprint(a.conta(`SELECT max(id) FROM tipos_reporte`)), "2026-12-20", "x", "3")
+	a.espera(3, "30/3", "ação negativa")
+	caio.enviar(tela, "acao", id, "data", "2026-12-20", "descricao", "x", "pessoa", "4").deu(t, 404)
+	if _, err := a.b.Exec(context.Background(), `UPDATE tipos_reporte SET pontos=-1 WHERE uso='reporte' AND id=1`); codigoSQL(err) != "23514" {
+		t.Error("o banco deveria recusar reporte que tira pontos:", err)
+	}
 }

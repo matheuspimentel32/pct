@@ -1,0 +1,8 @@
+{{define "conteudo"}}{{template "voltar-gestao" .}}
+<h1>{{.T "acoes.titulo"}}</h1>
+<p>{{.T "acoes.explica"}}</p><p class="acoes"><a class="botao" href="/gestao/acoes/lancar">{{.T "acoes.lancar"}}</a><a class="botao sec" href="/gestao/acoes/nova">{{.T "acoes.nova"}}</a></p>
+<div class="dobras"><details><summary><span>{{.T "acoes.sistema"}}<small>{{.T "acoes.sistema_explica"}}</small></span></summary><form method="post" action="/gestao/acoes/pontos">{{template "csrf" .}}<fieldset><legend>{{.T "geral.pontos"}}</legend><div class="filtro">{{range .D.Campos}}<label>{{$.T (print "regras." .Campo)}}<input type="number" name="{{.Campo}}" min="-1000" max="1000" value="{{.Valor}}" required></label>{{end}}</div></fieldset><button>{{.T "geral.salvar"}}</button></form></details>
+{{range .D.Grupos}}{{$u := .Uso}}<details><summary><span>{{$.T (print "acoes.uso_" $u)}}<small>{{$.T (print "acoes.explica_" $u)}}</small></span></summary>
+{{if .Linhas}}<div class="tabela"><table><thead><tr><th>{{$.T "acoes.uma"}}</th><th class="num">{{$.T "geral.pontos"}}</th></tr></thead><tbody>{{range .Linhas}}<tr><td><a href="/gestao/acoes/{{.ID}}">{{$.Nome .Nome .NomeEn}}</a>{{if not .Ativo}} <span class="selo">{{$.T "geral.inativa"}}</span>{{end}}{{with .Teto}}<small>{{$.T "acoes.teto_de" .}}</small>{{end}}</td><td class="num">{{.Pontos}}</td></tr>{{end}}</tbody></table></div>{{else}}<p class="vazio">{{$.T "acoes.nenhuma"}}</p>{{end}}
+<p><a class="botao sec" href="/gestao/acoes/nova?uso={{$u}}">{{$.T "acoes.nova"}}</a></p></details>
+{{end}}</div>{{end}}

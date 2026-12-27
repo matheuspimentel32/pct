@@ -1,5 +1,0 @@
-{{define "conteudo"}}{{template "voltar-gestao" .}}
-<h1>{{.Titulo}}</h1>
-<form method="post" action="/gestao/categorias" class="cartao estreito">{{template "csrf" .}}{{if .D.ID}}<input type="hidden" name="id" value="{{.D.ID}}">{{end}}<label>{{.T "tema.nome"}}<input name="nome" maxlength="120" value="{{.D.Nome}}" required></label><label>{{.T "tema.nome_en"}}<input name="nome_en" maxlength="120" value="{{.D.NomeEn}}"></label>
-<label>{{.T "geral.pontos"}}<input type="number" name="pontos" min="0" max="1000" value="{{.D.Pontos}}" required></label><label>{{.T "tipo.teto"}}<input type="number" name="teto" min="0" max="10000"{{with .D.Teto}} value="{{.}}"{{end}}></label>
-<label class="caixa"><input type="checkbox" name="especificar" value="sim"{{if .D.Especificar}} checked{{end}}>{{.T "tipo.especificar"}}</label><label class="caixa"><input type="checkbox" name="ativo" value="sim"{{if .D.Ativo}} checked{{end}}>{{.T "geral.ativo"}}</label><p class="nota">{{.T "tipo.desativado"}}</p><button>{{.T "geral.salvar"}}</button></form>{{end}}

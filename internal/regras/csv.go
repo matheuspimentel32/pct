@@ -13,7 +13,7 @@ import (
 	"unicode/utf8"
 )
 
-// Motivos de recusa de um CSV, para a tela explicar.
+// Motivos de recusa de um arquivo, para a tela explicar.
 var (
 	ErrCSV     = errors.New("arquivo ilegível")
 	ErrColunas = errors.New("colunas obrigatórias não encontradas")
@@ -50,11 +50,93 @@ func textoDe(b []byte) string {
 
 var semAcento = strings.NewReplacer("á", "a", "à", "a", "â", "a", "ã", "a", "é", "e", "ê", "e", "í", "i", "ó", "o", "ô", "o", "õ", "o", "ú", "u", "ç", "c", "-", "", "_", " ")
 
-func titulo(s string) string { return strings.TrimSpace(semAcento.Replace(strings.ToLower(s))) }
+func titulo(s string) string {
+	return strings.TrimRight(strings.TrimSpace(semAcento.Replace(strings.ToLower(s))), "?: ")
+}
 
-// tabela acha a linha de títulos e devolve as linhas da primeira tabela que tem todas as colunas pedidas.
-// Cada coluna aceita vários nomes. O relatório do Teams tem um resumo antes e outra tabela depois.
-func tabela(b []byte, colunas [][]string) ([][]string, error) {
+// leitura diz o que procurar no arquivo. Cada coluna aceita vários nomes; a opcional que falta vem vazia.
+type leitura struct {
+	colunas, opcionais [][]string
+	ateVazia           bool // a linha vazia encerra a tabela: o relatório do Teams tem outra depois
+}
+
+// posicoes procura as colunas numa linha. Devolve -1 na opcional que falta e nil se faltar uma obrigatória.
+func (m leitura) posicoes(cab []string) []int {
+	pos := make([]int, 0, len(m.colunas)+len(m.opcionais))
+	for i, nomes := range slices.Concat(m.colunas, m.opcionais) {
+		c := slices.IndexFunc(cab, func(v string) bool {
+			v = titulo(v)
+			return slices.ContainsFunc(nomes, func(n string) bool { return v == n || strings.HasPrefix(v, n+" (") })
+		})
+		if c < 0 && i < len(m.colunas) {
+			return nil
+		}
+		pos = append(pos, c)
+	}
+	return pos
+}
+
+// recortar deixa só as colunas pedidas, na ordem pedida.
+func recortar(dados [][]string, pos []int) [][]string {
+	saida := make([][]string, 0, len(dados))
+	for _, d := range dados {
+		linha := make([]string, len(pos))
+		for c, p := range pos {
+			if p >= 0 && p < len(d) {
+				linha[c] = strings.TrimSpace(d[p])
+			}
+		}
+		saida = append(saida, linha)
+	}
+	return saida
+}
+
+// corpo devolve as linhas da tabela, sem as vazias.
+func corpo[T any](m leitura, l []T, vazia func(T) bool) ([]T, error) {
+	var r []T
+	for _, x := range l {
+		if vazia(x) {
+			if m.ateVazia && len(r) > 0 {
+				break
+			}
+			continue
+		}
+		r = append(r, x)
+	}
+	if len(r) > maxLinhas {
+		return nil, ErrCSV
+	}
+	return r, nil
+}
+
+// tabela acha a linha de títulos, em Excel ou CSV, e devolve as linhas da primeira tabela que tem todas as colunas pedidas.
+func (m leitura) tabela(b []byte) ([][]string, error) {
+	switch {
+	case ehAntigo(b):
+		return nil, ErrAntigo
+	case ehPlanilha(b):
+		return m.doExcel(b)
+	}
+	return m.doCSV(b)
+}
+
+func (m leitura) doExcel(b []byte) ([][]string, error) {
+	l, err := abas(b)
+	if err != nil {
+		return nil, err
+	}
+	for _, aba := range l {
+		for i, cab := range aba {
+			if pos := m.posicoes(cab); pos != nil {
+				dados, err := corpo(m, aba[i+1:], func(x []string) bool { return len(x) == 0 })
+				return recortar(dados, pos), err
+			}
+		}
+	}
+	return nil, ErrColunas
+}
+
+func (m leitura) doCSV(b []byte) ([][]string, error) {
 	t := strings.ReplaceAll(textoDe(b), "\r\n", "\n")
 	if strings.ContainsRune(t, 0) {
 		return nil, ErrCSV
@@ -72,46 +154,19 @@ func tabela(b []byte, colunas [][]string) ([][]string, error) {
 		if err != nil || len(cab) != 1 {
 			continue
 		}
-		pos := make([]int, len(colunas))
-		achou := true
-		for c, nomes := range colunas {
-			pos[c] = slices.IndexFunc(cab[0], func(v string) bool {
-				v = titulo(v)
-				return slices.ContainsFunc(nomes, func(n string) bool { return v == n || strings.HasPrefix(v, n+" (") })
-			})
-			achou = achou && pos[c] >= 0
-		}
-		if !achou {
+		pos := m.posicoes(cab[0])
+		if pos == nil {
 			continue
 		}
-		var corpo []string
-		for _, x := range linhas[i+1:] {
-			if strings.TrimSpace(strings.Trim(x, string(sep))) == "" {
-				if len(corpo) > 0 {
-					break // linha vazia encerra a tabela
-				}
-				continue
-			}
-			corpo = append(corpo, x)
+		textos, err := corpo(m, linhas[i+1:], func(x string) bool { return strings.TrimSpace(strings.Trim(x, string(sep))) == "" })
+		if err != nil {
+			return nil, err
 		}
-		if len(corpo) > maxLinhas {
-			return nil, ErrCSV
-		}
-		dados, err := ler(strings.Join(corpo, "\n"), sep)
+		dados, err := ler(strings.Join(textos, "\n"), sep)
 		if err != nil {
 			return nil, ErrCSV
 		}
-		saida := make([][]string, 0, len(dados))
-		for _, d := range dados {
-			linha := make([]string, len(pos))
-			for c, p := range pos {
-				if p < len(d) {
-					linha[c] = strings.TrimSpace(d[p])
-				}
-			}
-			saida = append(saida, linha)
-		}
-		return saida, nil
+		return recortar(dados, pos), nil
 	}
 	return nil, ErrColunas
 }
@@ -174,10 +229,10 @@ var emailOK = regexp.MustCompile(`^[^\s@<>"]+@[^\s@<>"]+$`)
 
 // PresencasTeams soma as entradas de cada pessoa.
 func PresencasTeams(b []byte) ([]Presenca, error) {
-	l, err := tabela(b, [][]string{
+	l, err := leitura{ateVazia: true, colunas: [][]string{
 		{"email", "endereco de email", "email address", "participant id", "id do participante"},
 		{"duration", "duracao", "inmeeting duration", "duracao da reuniao", "duracao na reuniao", "duracao em reuniao"},
-	})
+	}}.tabela(b)
 	if err != nil {
 		return nil, err
 	}
@@ -213,11 +268,11 @@ type Nota struct {
 
 // Notas lê as colunas e-mail, acertos e total. Se a pessoa aparece mais de uma vez, vale o melhor resultado.
 func Notas(b []byte) ([]Nota, error) {
-	l, err := tabela(b, [][]string{
+	l, err := leitura{colunas: [][]string{
 		{"email", "endereco de email", "email address"},
 		{"acertos", "pontos", "correct", "correct answers", "score", "points"},
 		{"total", "total de questoes", "maximo", "total points", "questions"},
-	})
+	}}.tabela(b)
 	if err != nil {
 		return nil, err
 	}
@@ -251,46 +306,4 @@ func CelulaSegura(s string) string {
 		return "'" + s
 	}
 	return s
-}
-
-// Phishing é o resultado de uma pessoa em uma campanha simulada.
-type Phishing struct {
-	Email     string `json:"e"`
-	Resultado string `json:"r"`
-}
-
-// gravidade ordena os resultados: se a mesma pessoa aparece mais de uma vez, vale o mais grave.
-var gravidade = map[string]int{"ignorou": 1, "reportou": 2, "clicou": 3, "informou": 4}
-
-var nomesResultado = map[string]string{
-	"reportou": "reportou", "reported": "reportou", "ignorou": "ignorou", "ignored": "ignorou", "clicou": "clicou", "clicked": "clicou",
-	"informou": "informou", "informou dados": "informou", "submitted data": "informou",
-}
-
-// ResultadosPhishing lê as colunas e-mail e resultado. Devolve também quantas linhas não foram entendidas.
-func ResultadosPhishing(b []byte) (r []Phishing, ruins int, err error) {
-	l, err := tabela(b, [][]string{{"email", "endereco de email", "email address"}, {"resultado", "result"}})
-	if err != nil {
-		return nil, 0, err
-	}
-	pos := map[string]int{}
-	for _, x := range l {
-		e, v := strings.ToLower(x[0]), nomesResultado[titulo(x[1])]
-		if !emailOK.MatchString(e) || v == "" {
-			ruins++
-			continue
-		}
-		if i, tem := pos[e]; tem {
-			if gravidade[v] > gravidade[r[i].Resultado] {
-				r[i].Resultado = v
-			}
-			continue
-		}
-		pos[e] = len(r)
-		r = append(r, Phishing{e, v})
-	}
-	if len(r) == 0 {
-		return nil, ruins, ErrVazio
-	}
-	return r, ruins, nil
 }

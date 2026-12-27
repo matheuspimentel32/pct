@@ -15,26 +15,29 @@ const dia = 24 * time.Hour
 
 // Regras são os valores de pontuação em vigor.
 type Regras struct {
-	PontosTreino       int
-	PontosQuestionario int
-	PontosReportou     int
-	PontosIgnorou      int
-	PontosClicou       int
-	PontosInformou     int
-	PrazoContestar     int
-	RankingCompleto    bool
-	JanelaRenovacao    int
+	PontosTreino           int
+	PontosQuestionario     int
+	PontosReportou         int
+	PontosIgnorou          int
+	PontosClicou           int
+	PontosClicouReportou   int
+	PontosInformou         int
+	PontosInformouReportou int
+	PrazoContestar         int
+	RankingCompleto        bool
+	JanelaRenovacao        int
 }
 
 func (p *Pedido) regras(c Consultor) (Regras, error) {
 	return um[Regras](p.ctx, c, sqlRegras)
 }
 
-const sqlRegras = `SELECT pontos_treino, pontos_questionario, pontos_reportou, pontos_ignorou, pontos_clicou, pontos_informou, prazo_contestar, ranking_completo, janela_renovacao FROM configuracao`
+const sqlRegras = `SELECT pontos_treino, pontos_questionario, pontos_reportou, pontos_ignorou, pontos_clicou, pontos_clicou_reportou, pontos_informou, pontos_informou_reportou, prazo_contestar, ranking_completo, janela_renovacao FROM configuracao`
 
 // Phishing devolve os pontos de um resultado de campanha.
 func (r Regras) Phishing(resultado string) int {
-	return map[string]int{"reportou": r.PontosReportou, "ignorou": r.PontosIgnorou, "clicou": r.PontosClicou, "informou": r.PontosInformou}[resultado]
+	return map[string]int{"reportou": r.PontosReportou, "ignorou": r.PontosIgnorou, "clicou": r.PontosClicou, "clicou_reportou": r.PontosClicouReportou,
+		"informou": r.PontosInformou, "informou_reportou": r.PontosInformouReportou}[resultado]
 }
 
 // lancamento é um registro de pontos a gravar. Só um dos vínculos é usado, conforme a origem.
@@ -176,6 +179,8 @@ func (x Ponto) Detalhe(l Idioma) string {
 		return *x.Campanha
 	case x.ReporteID != nil:
 		return "#" + strconv.FormatInt(*x.ReporteID, 10) + " " + l.Nome(*x.Tipo, *x.TipoEn)
+	case x.Origem == "acao":
+		return l.Nome(*x.Tipo, *x.TipoEn) + ": " + x.Motivo
 	case x.Contestacao != nil:
 		return "#" + strconv.FormatInt(*x.Contestacao, 10)
 	}

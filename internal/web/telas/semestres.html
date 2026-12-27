@@ -5,4 +5,6 @@
 {{if .EncerradoEm}}<p class="nota">{{$.T "semestres.encerrado" ($.Hora .EncerradoEm) ($.T "geral.conta" .ContaID)}}</p>
 {{else if .Pode}}<details><summary>{{$.T "semestres.encerrar"}}</summary><p>{{$.T "semestres.definitivo"}}</p><form method="post">{{template "csrf" $}}<button class="perigo" name="semestre" value="{{.Ano}}-S{{.Sem}}">{{$.T "geral.confirmar"}}</button></form></details>
 {{else}}<p class="nota">{{$.T "semestres.libera" ($.Data .Libera)}}</p>{{if .Abertas}}<p class="nota">{{$.T "semestres.responder"}}</p>{{end}}{{end}}
-<p><a class="botao sec" href="/ranking?ano={{.Ano}}&amp;sem={{.Sem}}">{{$.T "ranking.titulo"}}</a></p></article>{{end}}</section>{{end}}
+<p><a class="botao sec" href="/ranking?ano={{.Ano}}&amp;sem={{.Sem}}">{{$.T "ranking.titulo"}}</a></p></article>{{end}}</section>
+<form method="post" action="/gestao/semestres/regras" class="cartao">{{template "csrf" .}}<h2>{{.T "ranking.titulo"}}</h2><label class="caixa"><input type="checkbox" name="completo" value="sim"{{if .D.R.RankingCompleto}} checked{{end}}>{{.T "regras.completo"}}</label><p class="nota">{{.T "regras.completo_explica"}}</p>
+<label>{{.T "regras.prazo"}}<input type="number" name="prazo" min="1" max="90" value="{{.D.R.PrazoContestar}}" required></label><button>{{.T "geral.salvar"}}</button></form>{{end}}

@@ -89,7 +89,7 @@ const sqlSemestres = `WITH d AS (
 	SELECT extract(year FROM competencia)::int AS ano, CASE WHEN extract(month FROM competencia) <= 6 THEN 1 ELSE 2 END AS sem, 1 AS registro, 0 AS aberta, 0 AS sem_decisao FROM lancamentos
 	UNION ALL SELECT extract(year FROM d.dia)::int, CASE WHEN extract(month FROM d.dia) <= 6 THEN 1 ELSE 2 END, 0, 1, 0
 		FROM (SELECT coalesce(l.competencia, c.fato) AS dia FROM contestacoes c LEFT JOIN lancamentos l ON l.id=c.lancamento_id WHERE c.estado='aberta') d
-	UNION ALL SELECT extract(year FROM ocorrido)::int, CASE WHEN extract(month FROM ocorrido) <= 6 THEN 1 ELSE 2 END, 0, 0, 1 FROM reportes WHERE estado IN ('novo','em_analise')
+	UNION ALL SELECT extract(year FROM ocorrido)::int, CASE WHEN extract(month FROM ocorrido) <= 6 THEN 1 ELSE 2 END, 0, 0, 1 FROM reportes WHERE estado='em_analise'
 	UNION ALL SELECT $1::int, $2::int, 0, 0, 0 UNION ALL SELECT ano, sem, 0, 0, 0 FROM semestres)
 	SELECT d.ano, d.sem, s.encerrado_em, s.conta_id, sum(registro)::int AS registros, sum(aberta)::int AS abertas, sum(sem_decisao)::int AS sem_decisao
 	FROM d LEFT JOIN semestres s ON s.ano=d.ano AND s.sem=d.sem GROUP BY d.ano, d.sem, s.encerrado_em, s.conta_id ORDER BY d.ano DESC, d.sem DESC`
@@ -113,7 +113,28 @@ func (p *Pedido) telaSemestres() error {
 	if err != nil {
 		return err
 	}
-	return p.mostrar("semestres", p.T("semestres.titulo"), map[string]any{"Linhas": l})
+	r, err := p.regras(p.s.Banco)
+	if err != nil {
+		return err
+	}
+	return p.mostrar("semestres", p.T("semestres.titulo"), map[string]any{"Linhas": l, "R": r})
+}
+
+// salvarRegrasDoRanking cuida do prazo de contestação e de quem vê o ranking completo.
+func (p *Pedido) salvarRegrasDoRanking() error {
+	return p.seguido(p.tx(func(tx pgx.Tx) error {
+		r, err := um[Regras](p.ctx, tx, sqlRegras+` FOR UPDATE`)
+		if err != nil {
+			return err
+		}
+		var m mudancas
+		completo := p.marcado("completo")
+		m.campo("completo", r.RankingCompleto, completo)
+		if _, err := tx.Exec(p.ctx, `UPDATE configuracao SET ranking_completo=$1`, completo); err != nil {
+			return err
+		}
+		return p.mudarRegras(tx, []campoRegra{{"prazo", "prazo_contestar", r.PrazoContestar}}, 1, 90, m)
+	}), "/gestao/semestres", "geral.salvo")
 }
 
 // encerrarSemestre fixa o ranking do semestre e de cada mês. A trava exclusiva espera os lançamentos em curso e barra os seguintes.

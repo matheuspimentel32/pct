@@ -58,7 +58,7 @@ th{font-size:.875rem;color:var(--fraca)}tbody tr:last-child td{border:0}
 [hidden]{display:none!important}
 .selo{display:inline-block;padding:.1rem .55rem;border-radius:1rem;font-size:.85rem;background:var(--papel);border:1px solid var(--linha);overflow-wrap:normal}
 .ativo,.ok,.nova,.validado,.aceita,.sim{background:var(--okf);color:var(--ok)}
-.nao_encontrado,.sumiu,.alterada,.novo,.em_analise,.aberta,.pendente{background:var(--alf);color:var(--al)}
+.nao_encontrado,.sumiu,.alterada,.em_analise,.aberta,.pendente{background:var(--alf);color:var(--al)}
 .erro,.falha.selo,.negado,.recusado,.recusada{background:var(--maf);color:var(--ma)}
 .codigo code{font-size:1.3rem;padding:.6rem 1rem;background:var(--cartao);border:1px dashed var(--fraca);display:inline-block;user-select:all}
 .paginas,.acoes{display:flex;gap:.75rem;flex-wrap:wrap;align-items:center}

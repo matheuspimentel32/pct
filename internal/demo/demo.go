@@ -435,9 +435,9 @@ func (s *semente) champions() error {
 	if err != nil {
 		return err
 	}
-	valor := map[string]int{"reportou": 15, "ignorou": 5, "clicou": 0, "informou": 0}
+	valor := map[string]int{"reportou": 15, "ignorou": 5, "clicou": 0, "clicou_reportou": 5, "informou": 0, "informou_reportou": 5}
 	var daElisa int64
-	for i, r := range strings.Fields("reportou ignorou clicou reportou ignorou ignorou informou reportou ignorou clicou reportou ignorou ignorou informou reportou ignorou") {
+	for i, r := range strings.Fields("reportou ignorou clicou reportou ignorou ignorou informou reportou ignorou clicou_reportou reportou ignorou ignorou informou_reportou reportou ignorou") {
 		p := int64(i + 4) // do quarto em diante
 		id, err := s.id(`INSERT INTO resultados (campanha_id, pessoa_id, resultado, origem, justificativa, conta_id, criado_em) VALUES ($1,$2,$3,'manual','Resultado sintético',1,$4) RETURNING id`, camp, p, r, s.Agora)
 		if err != nil {
@@ -460,11 +460,11 @@ func (s *semente) champions() error {
 	}{
 		{5, "Phishing por e-mail", "Recebi um boleto falso em nome de um fornecedor que não conheço.", "validado", "Agradecemos o reporte. O remetente foi bloqueado.", 1, 5, false},
 		{5, "Documento sensível exposto (mesa, impressora, tela)", "Encontrei um contrato esquecido na impressora do segundo andar.", "validado", "", 2, 10, false},
-		{5, "Permissão excessiva", "Consigo abrir uma pasta de outra área no servidor de arquivos.", "em_analise", "", 3, 0, false},
-		{4, "Dispositivo desconhecido (USB, rede)", "Encontrei um pen drive na sala de reunião.", "novo", "", 4, 0, true},
+		{5, "Permissão excessiva", "Consigo abrir uma pasta de outra área no servidor de arquivos.", "em_analise", "Estamos avaliando com o responsável pela pasta.", 3, 0, false},
+		{4, "Dispositivo desconhecido (USB, rede)", "Encontrei um pen drive na sala de reunião.", "em_analise", "", 4, 0, true},
 	} {
 		var decide, em, registrou any
-		if r.estado != "novo" {
+		if r.resposta != "" || r.pontos > 0 {
 			decide, em = 1, s.Agora
 		}
 		if r.porAdmin {
@@ -477,6 +477,26 @@ func (s *semente) champions() error {
 		}
 		if r.pontos > 0 {
 			if err := s.pontos(r.pessoa, r.pontos, s.dia(r.dias), "reporte", "reporte_id", id, 1, tipo); err != nil {
+				return err
+			}
+		}
+	}
+	// ações que a administração lança
+	for _, x := range []struct {
+		nome, en, motivo string
+		pontos           int
+		pessoas          []int64
+	}{
+		{"Palestrou em evento de segurança", "Spoke at a security event", "Semana interna de segurança", 30, []int64{8, 12}},
+		{"Participou de campanha de conscientização", "Took part in an awareness campaign", "Distribuição dos cartazes", 15, []int64{5, 9, 14}},
+	} {
+		acao, err := s.id(`INSERT INTO tipos_reporte (nome, nome_en, pontos, uso) VALUES ($1,$2,$3,'administracao') RETURNING id`, x.nome, x.en, x.pontos)
+		if err != nil {
+			return err
+		}
+		for _, q := range x.pessoas {
+			if err := s.exec(`INSERT INTO lancamentos (pessoa_id, valor, fato, competencia, origem, tipo_id, motivo, conta_id, criado_em) VALUES ($1,$2,$3,competencia($3,$4),'acao',$5,$6,1,$7)`,
+				q, x.pontos, s.dia(6), s.dia(0), acao, x.motivo, s.Agora); err != nil {
 				return err
 			}
 		}
