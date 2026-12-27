@@ -57,8 +57,8 @@ th{font-size:.875rem;color:var(--fraca)}tbody tr:last-child td{border:0}
 .num{text-align:right;font-variant-numeric:tabular-nums}tr.eu{background:var(--alf)}
 [hidden]{display:none!important}
 .selo{display:inline-block;padding:.1rem .55rem;border-radius:1rem;font-size:.85rem;background:var(--papel);border:1px solid var(--linha);overflow-wrap:normal}
-.ativo,.ok,.nova,.validado,.aceita,.sim{background:var(--okf);color:var(--ok)}
-.nao_encontrado,.sumiu,.alterada,.em_analise,.aberta,.pendente{background:var(--alf);color:var(--al)}
+.ativo,.ok,.andamento,.nova,.validado,.aceita,.sim{background:var(--okf);color:var(--ok)}
+.nao_encontrado,.sumiu,.alterada,.em_analise,.aberta,.preliminar,.pendente{background:var(--alf);color:var(--al)}
 .erro,.falha.selo,.negado,.recusado,.recusada{background:var(--maf);color:var(--ma)}
 .codigo code{font-size:1.3rem;padding:.6rem 1rem;background:var(--cartao);border:1px dashed var(--fraca);display:inline-block;user-select:all}
 .paginas,.acoes{display:flex;gap:.75rem;flex-wrap:wrap;align-items:center}
@@ -90,7 +90,7 @@ main .itens li>a:not(.botao){display:block;padding:.75rem .25rem;font-weight:600
 .dobras details>form{display:grid;gap:.9rem;margin:.25rem 0 1.25rem}.dobras details>form>:not(p,fieldset){max-width:34rem}.dobras button{justify-self:start}
 .abas{display:flex;gap:0 1.25rem;flex-wrap:wrap;border-bottom:1px solid var(--linha)}
 main .abas>a{text-decoration:none;border-bottom:3px solid transparent;justify-content:center}main .abas>a[aria-current]{border-color:var(--marca);font-weight:600}
-.periodo{display:grid;grid-template-columns:5.5rem minmax(0,1fr) minmax(0,1fr);gap:.5rem;max-width:34rem}.periodo select{padding-inline:.4rem}
+.periodo{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:.5rem;max-width:34rem}.periodo select{padding-inline:.4rem}
 .cartao+form{margin-top:1rem}
 @media (max-width:39.99rem){.marca .empresa{max-width:6.5rem}.empresa~strong{display:none}}
 .trilha{margin:0 0 .25rem;font-size:.92rem}.trilha a{text-decoration:none}
@@ -115,7 +115,7 @@ nav summary::-webkit-details-marker{display:none}nav summary::after{content:"";w
 .cartao+.dobras,.cartao+.acoes{margin-top:1.25rem}
 .secoes{display:grid;gap:0 2.5rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr))}.secoes h2{margin:1rem 0 .5rem;font-size:1.05rem}
 nav .grupo{margin:1rem .75rem .25rem;font-size:.78rem;font-weight:600;letter-spacing:.02em}nav .voltar{color:var(--marca)}
-.copiar{display:flex;gap:.5rem;max-width:44rem}.copiar button{flex:none}.andamento{max-width:44rem;border-left:4px solid var(--ouro)}.cartao>h2,.cartao>h3{margin:0}.cartao>h3{margin-top:.5rem}
+.copiar{display:flex;gap:.5rem;max-width:44rem}.copiar button{flex:none}.cartao>h2,.cartao>h3{margin:0}.cartao>h3{margin-top:.5rem}
 @media (min-width:64rem){.trilha.raiz{display:none}}
 label>small{font-weight:400}
 .cartao dl{margin:0}

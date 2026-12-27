@@ -52,7 +52,7 @@ var gruposGestao = []GrupoMenu{
 	{"champions", []ItemMenu{
 		{"/gestao/acoes", "acoes", "champions.gerir"},
 		{"/gestao/phishing", "campanhas", "champions.gerir"},
-		{"/gestao/semestres", "semestres", "champions.gerir"},
+		{"/gestao/ciclos", "ciclos", "champions.gerir"},
 	}},
 	{"acesso", []ItemMenu{
 		{"/gestao/sso", "sso", "acesso.gerir"},

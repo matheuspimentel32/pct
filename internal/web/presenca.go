@@ -57,10 +57,10 @@ func (p *Pedido) telaPresenca() error {
 		Origem  string
 		Valida  bool
 		Detalhe string
-		ContaID int64
+		Conta   string
 		Fora    bool
 	}
-	l, err := lista[linha](p.ctx, p.s.Banco, `SELECT c.id, p.id AS pessoa, p.nome, c.dia, c.origem, c.valida, c.detalhe, c.conta_id,
+	l, err := lista[linha](p.ctx, p.s.Banco, `SELECT c.id, p.id AS pessoa, p.nome, c.dia, c.origem, c.valida, c.detalhe, (SELECT coalesce(q.nome, k.login) FROM contas k LEFT JOIN pessoas q ON q.id=k.pessoa_id WHERE k.id=c.conta_id) AS conta,
 		NOT EXISTS (SELECT 1 FROM publico b WHERE b.treino_id=c.treino_id AND b.pessoa_id=p.id) AS fora
 		FROM conclusoes c JOIN pessoas p ON p.id=c.pessoa_id WHERE c.treino_id=$1 AND c.origem <> 'online' AND c.excluida_em IS NULL ORDER BY c.dia DESC, simples(p.nome), c.id`, t.ID)
 	if err != nil {

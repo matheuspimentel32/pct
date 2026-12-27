@@ -6,6 +6,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"pct/internal/regras"
 )
@@ -70,7 +71,7 @@ func TestPontosDeTreinamento(t *testing.T) {
 	a.espera(4, "0/0", "reprovada")
 	fazer(duda, vale, 2)
 	a.espera(4, "10/1", "segunda tentativa não dá bônus")
-	caio.ver("/pontos").tem(t, "20", "Questionário, com 100% de acertos", "Vale pontos", "Dezembro 2026", "Contestar").naoTem(t, "Conta #")
+	caio.ver("/pontos").tem(t, "20", "Questionário, com 100% de acertos", "Vale pontos", "Dezembro 2026", "Contestar").naoTem(t, "Registrado")
 
 	// presença: uma vez por validade, e a exclusão estorna
 	u := fmt.Sprintf("/gestao/treinos/%d/presenca", vale)
@@ -88,8 +89,8 @@ func TestPontosDeTreinamento(t *testing.T) {
 	caio = a.entrarComo(3, "colaboradores")
 	fazer(caio, vale, 2)
 	a.espera(3, "40/4", "renovação")
-	if m := a.txt(`SELECT string_agg(DISTINCT competencia::text, ' ' ORDER BY competencia::text) FROM lancamentos WHERE pessoa_id=3`); m != "2026-12-01 2027-12-01" {
-		t.Error("meses:", m)
+	if m := a.txt(`SELECT string_agg(DISTINCT competencia::text, ' ' ORDER BY competencia::text) FROM lancamentos WHERE pessoa_id=3`); m != "2026-12-26 2027-12-01" {
+		t.Error("dias:", m)
 	}
 }
 
@@ -268,7 +269,7 @@ func TestContestacoes(t *testing.T) {
 	ajuste := func(p int, v string) resposta {
 		return ana.seguir(fmt.Sprintf("/gestao/pessoas/%d/pontos", p), "valor", v, "data", "2026-12-10", "motivo", "Apoio na campanha")
 	}
-	ajuste(3, "7").tem(t, "Ajuste registrado", "Apoio na campanha", fmt.Sprintf("Conta #%d", ana.conta))
+	ajuste(3, "7").tem(t, "Ajuste registrado", "Apoio na campanha", "Registrado por Ana Adm")
 	ajuste(3, "0").tem(t, "diferente de zero")
 	ajuste(1, "50").tem(t, "ninguém decide sobre si mesmo")
 	l := fmt.Sprint(a.conta(`SELECT id FROM lancamentos WHERE pessoa_id=3`))
@@ -306,7 +307,7 @@ func TestContestacoes(t *testing.T) {
 	duda.seguir("/contestacoes", "lancamento", l, "motivo", "x").tem(t, "não pode ser contestado")
 }
 
-func TestRankingESemestre(t *testing.T) {
+func TestRankingECiclos(t *testing.T) {
 	a := escola(t)
 	a.exec(`INSERT INTO pessoas (id, nome, email, area_id, admissao) SELECT 100+n, 'Pessoa '||n, 'p'||n||'@exemplo.test', 902, '2020-01-01' FROM generate_series(1,12) n`)
 	ana := a.entrarComo(1, "administrador")
@@ -318,58 +319,114 @@ func TestRankingESemestre(t *testing.T) {
 		ponto(100+n, 100-(n/2)*2, "2026-12-10")
 	}
 	ponto(3, 1, "2026-11-10")
+	ponto(3, 40, "2025-12-31") // antes do ciclo
 	a.exec(`UPDATE pessoas SET admissao='2026-11-01' WHERE id=101`)
 	caio, edu := a.entrarComo(3, "colaboradores"), a.entrarComo(5, "visualizador")
-	r := caio.ver("/ranking").tem(t, "Pessoa 1 <", "novo", `class="eu"`, "Caio Colab", "18 participantes", "dez primeiras posições e a sua", "2º")
+
+	// sem ciclo não há ranking, mas os pontos aparecem
+	caio.ver("/ranking").tem(t, "Nenhum ciclo começou").naoTem(t, "Pessoa 1", "/gestao/ciclos")
+	caio.ver("/pontos").tem(t, "<dd>41</dd>")
+	ciclo := func(nome, ini, fim string, mais ...string) resposta {
+		return ana.seguir("/gestao/ciclos", append([]string{"nome", nome, "inicio", ini, "fim", fim}, mais...)...)
+	}
+	ana.ver("/gestao/ciclos").tem(t, "Nenhum ciclo cadastrado")
+	ana.ver("/gestao/ciclos/novo").tem(t, `value="2026-01-01"`, `value="2026-06-30"`)
+	ciclo("2026 <anual>", "2026-01-01", "2026-12-31").tem(t, "2026 &lt;anual&gt;", "Em andamento", "De 01/01/2026 a 31/12/2026", "definitivo depois de 15/01/2027")
+	um := a.conta(`SELECT max(id) FROM ciclos`)
+	ana.ver("/gestao/ciclos/novo").tem(t, `value="2027-01-01"`, `value="2027-06-30"`)
+	for quer, r := range map[string]resposta{
+		"Já existe um ciclo":   ciclo("2026 <ANUAL>", "2027-01-01", "2027-06-30"),
+		"se sobrepõem":         ciclo("Outro", "2026-12-31", "2027-06-30"),
+		"precisa ser igual ou": ciclo("Outro", "2027-06-30", "2027-01-01"),
+		"até três anos":        ciclo("Outro", "2027-01-01", "2031-01-01"),
+		"11/12/2026 ou depois": ciclo("Outro", "2025-01-01", "2025-12-31"),
+	} {
+		r.tem(t, quer)
+	}
+	ciclo("1º trimestre de 2027", "2027-01-15", "2027-03-31").tem(t, "Futuro")
+	dois := a.conta(`SELECT max(id) FROM ciclos`)
+
+	r := caio.ver("/ranking").tem(t, "Pessoa 1 <", "novo", `class="eu"`, "Caio Colab", "18 participantes", "dez primeiras posições e a sua", "2º").naoTem(t, "1º trimestre", "preliminar", "Todo o histórico")
 	r.naoTem(t, "Pessoa 12", "Duda Colab", "/gestao/pessoas")
 	if n := strings.Count(r.corpo, "<tr"); n != 1+11+1 { // título, 11 pessoas até a 10ª posição (empate) e a própria
 		t.Error("linhas visíveis:", n)
 	}
 	edu.ver("/ranking").tem(t, "Pessoa 12", "Duda Colab").naoTem(t, "/gestao/pessoas")
-	ana.ver("/ranking").tem(t, "/gestao/pessoas/101/pontos")
-	caio.ver("/ranking?ano=2026&sem=2&mes=11").tem(t, "1º")
-	caio.ver("/ranking?ano=1&sem=9&mes=99").deu(t, 200)
+	ana.ver("/ranking").tem(t, fmt.Sprintf("/gestao/pessoas/101/pontos?ciclo=%d", um))
+	caio.ver(fmt.Sprintf("/ranking?ciclo=%d&mes=202611", um)).tem(t, "1º", `<option value="202611" selected>Novembro 2026`)
+	caio.ver("/ranking?ciclo=999&mes=999999").deu(t, 200).tem(t, "18 participantes")
+	caio.ver(fmt.Sprintf("/ranking?ciclo=%d", dois)).tem(t, "18 participantes") // o que não começou não abre
+	caio.ver("/pontos").tem(t, "<dd>1</dd>")
+	caio.ver("/pontos?ciclo=tudo").tem(t, "<dd>41</dd>", "Dezembro 2025")
 	// quem não participa
 	a.exec(`UPDATE pessoas SET situacao='desligado' WHERE id=101`)
 	a.exec(`UPDATE pessoas SET ranking='fora' WHERE id=102`)
 	edu.ver("/ranking").tem(t, "16 participantes").naoTem(t, "Pessoa 1<", "Pessoa 2<")
 	a.exec(`UPDATE pessoas SET ranking='area' WHERE id=102`)
-	a.exec(`UPDATE configuracao SET ranking_completo=true`)
+	ana.seguir("/gestao/ciclos/regras", "prazo", "15", "preliminar", "15", "completo", "sim").tem(t, "Alterações salvas")
+	if s := a.txt(`SELECT detalhe FROM auditoria WHERE acao='regras.salvar'`); s != "completo: não > sim" {
+		t.Error("auditoria:", s)
+	}
 	caio.ver("/ranking").tem(t, "Pessoa 12", "lista completa")
 
-	// encerramento: só depois do prazo e sem contestação aberta
-	fechar := func() resposta { t.Helper(); return ana.seguir("/gestao/semestres", "semestre", "2026-S2") }
-	fechar().tem(t, "ainda não pode ser encerrado", "a partir de 16/01/2027")
+	// acabou o último dia: o resultado é preliminar, e o que se decide do período ainda conta nele
+	ctx := context.Background()
 	caio.seguir("/contestacoes", "fato", "2026-12-20", "motivo", "x")
-	a.em("2027-01-16 09:00")
-	ana = a.entrarComo(1, "administrador")
-	ana.ver("/gestao/semestres").tem(t, "responder antes", "1º semestre de 2027")
-	fechar().tem(t, "ainda não pode")
-	ana.seguir(fmt.Sprintf("/contestacoes/%d/decidir", a.conta(`SELECT max(id) FROM contestacoes`)), "decisao", "recusada", "resposta", "não")
 	rep := a.entrarComo(4, "colaboradores").reportar("ocorrido", "2026-12-20")
-	ana.seguir("/gestao/semestres", "semestre", "2026-S3").tem(t, "opção válida")
-	fechar().tem(t, "Semestre encerrado. O ranking está fixado", "Encerrado em 16/01/2027")
-	fechar().tem(t, "ainda não pode")
-	// depois de fechado: ponto novo vai para o mês vigente, estorno também
-	ponto(112, 500, "2026-12-15")
+	rep2 := a.entrarComo(4, "colaboradores").reportar("ocorrido", "2026-12-21")
+	a.em("2027-01-15 23:50")
+	a.s.rodada(ctx)
+	ana, caio = a.entrarComo(1, "administrador"), a.entrarComo(3, "colaboradores")
+	caio.ver("/ranking").tem(t, "1º trimestre de 2027", `value="`+fmt.Sprint(dois)+`" selected`)
+	ver := fmt.Sprintf("/ranking?ciclo=%d", um)
+	caio.ver(ver).tem(t, "Resultado preliminar: pode mudar até 15/01/2027")
+	ana.ver("/gestao/ciclos").tem(t, "Preliminar", "Decida os reportes e as contestações até 15/01/2027", "Contestações abertas</dt><dd>1</dd>", "Reportes sem decisão</dt><dd>2</dd>")
 	ana.decidir(rep, "validado", "4", "")
-	if s := a.txt(`SELECT string_agg(competencia::text, ' ' ORDER BY id) FROM lancamentos WHERE criado_em > '2027-01-01'`); s != "2027-01-01 2027-01-01" {
+	ponto(3, 7, "2026-12-30")
+	caio.ver(ver+"&mes=202612").tem(t, `<td class="num">7</td>`, `<td class="num">20</td>`)
+	a.andar(20 * time.Minute) // virou o dia 16
+	a.s.rodada(ctx)
+	a.s.rodada(ctx)
+	if s := a.txt(`SELECT count(*)||coalesce(max(conta_id)::text,' sistema') FROM auditoria WHERE acao='ciclo.encerrar'`); s != "1 sistema" {
+		t.Error("encerramento na auditoria:", s)
+	}
+	ana, edu = a.entrarComo(1, "administrador"), a.entrarComo(5, "visualizador")
+	ana.ver("/gestao/ciclos").tem(t, "Resultado definitivo desde 16/01/2027").naoTem(t, fmt.Sprintf(`href="/gestao/ciclos/%d"`, um))
+	// definitivo: ninguém altera nem exclui, e ponto novo do período vale hoje
+	ana.ver(fmt.Sprintf("/gestao/ciclos/%d", um)).deu(t, 404)
+	ana.enviar("/gestao/ciclos", "id", fmt.Sprint(um), "nome", "x", "inicio", "2026-01-01", "fim", "2027-01-10").deu(t, 404)
+	ana.enviar(fmt.Sprintf("/gestao/ciclos/%d/excluir", um), "confirmacao", "confirmar").deu(t, 404)
+	ponto(112, 500, "2026-12-15")
+	ana.decidir(rep2, "validado", "4", "")
+	if s := a.txt(`SELECT string_agg(competencia::text, ' ' ORDER BY id) FROM lancamentos WHERE criado_em > '2027-01-16'`); s != "2027-01-16 2027-01-16" {
 		t.Error("competência depois do encerramento:", s)
 	}
-	edu = a.entrarComo(5, "visualizador")
-	edu.ver("/ranking?ano=2026&sem=2").tem(t, "Semestre encerrado em 16/01/2027", "88").naoTem(t, "588")
-	edu.ver("/ranking?ano=2027&sem=1").tem(t, "500")
-	antes := a.txt(`SELECT md5(string_agg(r::text, '' ORDER BY r::text)) FROM semestre_ranking r`)
+	edu.ver(ver).tem(t, "Resultado definitivo desde 16/01/2027", "88", `<td class="num">20</td>`).naoTem(t, "588")
+	edu.ver(ver+"&mes=202611").tem(t, "Caio Colab", "1º")
+	edu.ver("/ranking").tem(t, "500")
+	antes := a.txt(`SELECT md5(string_agg(r::text, '' ORDER BY r::text)) FROM ciclo_ranking r`)
 	a.exec(`UPDATE pessoas SET situacao='desligado' WHERE id=102`)
-	edu.ver("/ranking?ano=2026&sem=2").naoTem(t, "Pessoa 2<").tem(t, "Pessoa 3<")
-	if a.txt(`SELECT md5(string_agg(r::text, '' ORDER BY r::text)) FROM semestre_ranking r`) != antes {
+	edu.ver(ver).naoTem(t, "Pessoa 2<").tem(t, "Pessoa 3<")
+	if a.txt(`SELECT md5(string_agg(r::text, '' ORDER BY r::text)) FROM ciclo_ranking r`) != antes {
 		t.Error("o resultado fixado mudou")
 	}
+	if n := a.conta(`SELECT count(DISTINCT mes) FROM ciclo_ranking`); n != 13 {
+		t.Error("ciclo inteiro e doze meses:", n)
+	}
+
+	// o ciclo aberto muda de datas e pode ser excluído; os pontos ficam
+	x := fmt.Sprint(dois)
+	ana.ver("/gestao/ciclos/"+x).tem(t, "1º trimestre de 2027")
+	ciclo("Trimestre", "2027-01-17", "2027-04-10", "id", x).tem(t, "Trimestre", "De 17/01/2027 a 10/04/2027")
+	ciclo("Trimestre", "2026-12-31", "2027-04-10", "id", x).tem(t, "se sobrepõem")
+	ana.ver("/gestao/ciclos/"+x+"/excluir").tem(t, "Trimestre", "continuam no histórico")
+	ana.seguir("/gestao/ciclos/"+x+"/excluir", "confirmacao", "sim").tem(t, "Digite")
+	ana.seguir("/gestao/ciclos/"+x+"/excluir", "confirmacao", "Confirmar").naoTem(t, "Trimestre")
+	a.espera(112, "588/2", "ciclo excluído")
 	// barreiras do banco, valendo até para o dono das tabelas
-	ctx := context.Background()
 	for sql, cod := range map[string]string{
-		`UPDATE lancamentos SET valor=9`: "PCT02", `DELETE FROM lancamentos`: "PCT02", `TRUNCATE lancamentos CASCADE`: "PCT02", `UPDATE semestre_ranking SET pontos=1`: "PCT02",
-		`INSERT INTO lancamentos (pessoa_id, valor, fato, competencia, origem, motivo, conta_id, criado_em) VALUES (3,1,'2026-12-01','2026-12-01','ajuste','x',(SELECT id FROM contas WHERE pessoa_id=1),now())`: "PCT03",
+		`UPDATE lancamentos SET valor=9`: "PCT02", `DELETE FROM lancamentos`: "PCT02", `TRUNCATE lancamentos CASCADE`: "PCT02", `UPDATE ciclo_ranking SET pontos=1`: "PCT02", `UPDATE ciclos SET fim='2027-01-10'`: "PCT02", `DELETE FROM ciclos`: "PCT02",
+		`INSERT INTO lancamentos (pessoa_id, valor, fato, competencia, origem, motivo, conta_id, criado_em) VALUES (3,1,'2026-12-31','2026-12-31','ajuste','x',(SELECT id FROM contas WHERE pessoa_id=1),now())`: "PCT03",
 		`INSERT INTO lancamentos (pessoa_id, valor, fato, competencia, origem, motivo, conta_id, criado_em) VALUES (1,1,'2027-01-01','2027-01-01','ajuste','x',(SELECT id FROM contas WHERE pessoa_id=1),now())`: "PCT01",
 	} {
 		if _, err := a.dono.Exec(ctx, sql); codigoSQL(err) != cod {
@@ -406,12 +463,15 @@ func TestPontosAoMesmoTempo(t *testing.T) {
 	g.Wait()
 	a.espera(3, "45/7", "limite do mês com validações juntas")
 
+	a.exec(`INSERT INTO ciclos (nome, inicio, fim) VALUES ('2026','2026-01-01','2026-12-31')`)
 	a.em("2027-01-20 10:00")
 	ana = a.entrarComo(1, "administrador")
-	for i := range 12 {
+	for i := range 13 {
 		g.Go(func() {
-			if i == 5 {
-				copia(ana).enviar("/gestao/semestres", "semestre", "2026-S2").deu(t, 303)
+			if i == 5 || i == 6 { // duas instâncias ao mesmo tempo
+				if err := a.s.encerrarCiclos(context.Background()); err != nil {
+					t.Error(err)
+				}
 				return
 			}
 			copia(ana).enviar(fmt.Sprintf("/gestao/pessoas/%d/pontos", 3+i%2), "valor", "1", "data", "2026-12-30", "motivo", "x").deu(t, 303)
@@ -421,10 +481,10 @@ func TestPontosAoMesmoTempo(t *testing.T) {
 	if n := a.conta(`SELECT count(*) FROM lancamentos WHERE origem='ajuste'`); n != 11 {
 		t.Error("ajustes:", n)
 	}
-	if n := a.conta(`SELECT count(*) FROM semestres`); n != 1 {
-		t.Fatal("semestre não encerrou:", n)
+	if n := a.conta(`SELECT count(*) FROM auditoria WHERE acao='ciclo.encerrar'`); n != 1 {
+		t.Fatal("o ciclo deveria encerrar uma vez:", n)
 	}
-	if n := a.conta(`SELECT count(*) FROM semestre_ranking r WHERE mes=0 AND pontos <> (SELECT coalesce(sum(valor),0) FROM lancamentos l WHERE l.pessoa_id=r.pessoa_id AND competencia BETWEEN '2026-07-01' AND '2026-12-31')`); n != 0 {
+	if n := a.conta(`SELECT count(*) FROM ciclo_ranking r WHERE mes=0 AND pontos <> (SELECT coalesce(sum(valor),0) FROM lancamentos l WHERE l.pessoa_id=r.pessoa_id AND competencia BETWEEN '2026-01-01' AND '2026-12-31')`); n != 0 {
 		t.Error("o ranking fixado não bate com os lançamentos:", n)
 	}
 }

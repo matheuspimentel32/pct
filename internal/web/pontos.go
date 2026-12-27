@@ -26,13 +26,14 @@ type Regras struct {
 	PrazoContestar         int
 	RankingCompleto        bool
 	JanelaRenovacao        int
+	DiasPreliminar         int
 }
 
 func (p *Pedido) regras(c Consultor) (Regras, error) {
 	return um[Regras](p.ctx, c, sqlRegras)
 }
 
-const sqlRegras = `SELECT pontos_treino, pontos_questionario, pontos_reportou, pontos_ignorou, pontos_clicou, pontos_clicou_reportou, pontos_informou, pontos_informou_reportou, prazo_contestar, ranking_completo, janela_renovacao FROM configuracao`
+const sqlRegras = `SELECT pontos_treino, pontos_questionario, pontos_reportou, pontos_ignorou, pontos_clicou, pontos_clicou_reportou, pontos_informou, pontos_informou_reportou, prazo_contestar, ranking_completo, janela_renovacao, dias_preliminar FROM configuracao`
 
 // Phishing devolve os pontos de um resultado de campanha.
 func (r Regras) Phishing(resultado string) int {
@@ -60,7 +61,7 @@ func (p *Pedido) travarPontos(tx pgx.Tx, pessoa int64) error {
 	return err
 }
 
-// lancar grava pontos no mês do fato, ou no mês vigente se o semestre do fato já foi encerrado.
+// lancar grava pontos no dia do fato, ou no dia de hoje se o ciclo do fato já é definitivo.
 func (p *Pedido) lancar(tx pgx.Tx, l lancamento) error {
 	if err := p.travarPontos(tx, l.pessoa); err != nil {
 		return err
@@ -144,7 +145,7 @@ type Ponto struct {
 	Valor       int
 	Competencia time.Time
 	CriadoEm    time.Time
-	ContaID     *int64
+	Conta       *string // quem registrou
 	Origem      string
 	Estorno     bool
 	Motivo      string
@@ -188,66 +189,14 @@ func (x Ponto) Detalhe(l Idioma) string {
 }
 
 // $1 é o instante e $2 o prazo em dias. Resultado de contestação e lançamento estornado não podem ser contestados.
-const sqlPontos = `SELECT l.id, l.valor, l.competencia, l.criado_em, l.conta_id, l.origem, l.estorno_de IS NOT NULL AS estorno, l.motivo, r.resultado, t.titulo AS treino, k.nome AS campanha,
+const sqlPontos = `SELECT l.id, l.valor, l.competencia, l.criado_em, (SELECT coalesce(q.nome, k.login) FROM contas k LEFT JOIN pessoas q ON q.id=k.pessoa_id WHERE k.id=l.conta_id) AS conta, l.origem, l.estorno_de IS NOT NULL AS estorno, l.motivo, r.resultado, t.titulo AS treino, k.nome AS campanha,
 	l.reporte_id, y.nome AS tipo, y.nome_en AS tipo_en, l.contestacao_id AS contestacao,
 	(` + sqlVigente + ` AND l.origem <> 'contestacao' AND NOT EXISTS (SELECT 1 FROM contestacoes x WHERE x.lancamento_id=l.id) AND l.criado_em > $1::timestamptz - make_interval(days => $2)) AS contestavel
 	FROM lancamentos l LEFT JOIN resultados r ON r.id=l.resultado_id LEFT JOIN campanhas k ON k.id=r.campanha_id LEFT JOIN tentativas n ON n.id=l.tentativa_id LEFT JOIN andamentos d ON d.id=n.andamento_id
 	LEFT JOIN conclusoes c ON c.id=l.conclusao_id LEFT JOIN treinos t ON t.id=coalesce(c.treino_id, d.treino_id) LEFT JOIN tipos_reporte y ON y.id=l.tipo_id`
 
-// periodo é o recorte de ranking e pontuação: um semestre inteiro ou um mês dele.
-type periodo struct {
-	Ano, Sem, Mes int
-	Anos          []int
-	Meses         []int
-}
-
-func semestreDe(d time.Time) (int, int) { return d.Year(), (int(d.Month())-1)/6 + 1 }
-
-func mesesDe(sem int) []int {
-	m := make([]int, 6)
-	for i := range m {
-		m[i] = (sem-1)*6 + i + 1
-	}
-	return m
-}
-
-func inicioDe(ano, mes int) time.Time {
-	return time.Date(ano, time.Month(mes), 1, 0, 0, 0, 0, time.UTC)
-}
-
-// Limites devolve o primeiro dia e o primeiro dia depois do fim.
-func (x periodo) Limites() (time.Time, time.Time) {
-	if x.Mes > 0 {
-		return inicioDe(x.Ano, x.Mes), inicioDe(x.Ano, x.Mes+1)
-	}
-	return inicioDe(x.Ano, x.Sem*6-5), inicioDe(x.Ano, x.Sem*6+1)
-}
-
-func (p *Pedido) lerPeriodo() (periodo, error) {
-	var x periodo
-	x.Ano, x.Sem = semestreDe(p.Hoje)
-	primeiro, err := valor[int](p.ctx, p.s.Banco, `SELECT coalesce(min(extract(year FROM competencia))::int, $1) FROM lancamentos`, x.Ano)
-	if err != nil {
-		return x, err
-	}
-	for a := x.Ano; a >= primeiro; a-- {
-		x.Anos = append(x.Anos, a)
-	}
-	if a := int(p.qid("ano")); a >= primeiro && a <= x.Ano && a > 0 {
-		x.Ano = a
-	}
-	if s := int(p.qid("sem")); s == 1 || s == 2 {
-		x.Sem = s
-	}
-	x.Meses = mesesDe(x.Sem)
-	if m := int(p.qid("mes")); m >= x.Meses[0] && m <= x.Meses[5] {
-		x.Mes = m
-	}
-	return x, nil
-}
-
 func (p *Pedido) pontosDe(pessoa int64) (periodo, []Ponto, int, error) {
-	x, err := p.lerPeriodo()
+	x, err := p.lerPeriodo(true)
 	if err != nil {
 		return x, nil, 0, err
 	}

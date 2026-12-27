@@ -9,7 +9,7 @@ import (
 // intervaloSincronizar fica um minuto abaixo de uma hora porque as tarefas são conferidas a cada minuto.
 const intervaloSincronizar = 59 * time.Minute
 
-// Tarefas roda em segundo plano até o contexto acabar: limpeza, sincronização de hora em hora e avisos por e-mail.
+// Tarefas roda em segundo plano até o contexto acabar: limpeza, sincronização de hora em hora, encerramento de ciclos e avisos por e-mail.
 func (s *Servidor) Tarefas(ctx context.Context) {
 	if err := auditar(ctx, s.Banco, nil, "sistema.iniciar", "", "ok"); err != nil {
 		s.Log.Error("registro do início", "erro", err)
@@ -55,7 +55,7 @@ func (s *Servidor) rodada(ctx context.Context) {
 	for _, t := range []struct {
 		nome string
 		fn   func(context.Context) error
-	}{{"limpeza", s.limpar}, {"sincronização", s.sincronizarDaHora}, {"avisos", func(c context.Context) error { _, err := s.avisar(c); return err }}} {
+	}{{"limpeza", s.limpar}, {"sincronização", s.sincronizarDaHora}, {"ciclos", s.encerrarCiclos}, {"avisos", func(c context.Context) error { _, err := s.avisar(c); return err }}} {
 		s.cuidar(ctx, t.nome, t.fn)
 	}
 }

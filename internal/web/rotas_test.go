@@ -89,7 +89,8 @@ func TestMenuMarcaATela(t *testing.T) {
 	n := a.entrarComo(1, "administrador")
 	id := a.treino(n, "", "")
 	a.exec(`INSERT INTO campanhas (id, nome, data, conta_id) OVERRIDING SYSTEM VALUE VALUES (901,'Teste','2026-01-05',$1)`, n.conta)
-	troca := map[string]string{"/treinos/{id}": fmt.Sprint(id), "/pessoas/{id}": "3", "/areas/{id}": "901", "/temas/{id}": "901", "/acoes/{id}": "1", "/phishing/{id}": "901", "/relatorios/{id}": fmt.Sprint(id)}
+	a.exec(`INSERT INTO ciclos (id, nome, inicio, fim) OVERRIDING SYSTEM VALUE VALUES (901,'2026','2026-01-01','2026-12-31')`)
+	troca := map[string]string{"/treinos/{id}": fmt.Sprint(id), "/pessoas/{id}": "3", "/areas/{id}": "901", "/temas/{id}": "901", "/acoes/{id}": "1", "/phishing/{id}": "901", "/ciclos/{id}": "901", "/relatorios/{id}": fmt.Sprint(id)}
 	onde := map[string]string{"/pessoas/3": "/pessoas", "/gestao/pessoas/3/pontos": "/pessoas", "/gestao/temas/901/excluir": "/gestao/temas"}
 	vistas := 0
 	for _, r := range Rotas() {

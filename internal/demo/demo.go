@@ -481,6 +481,20 @@ func (s *semente) champions() error {
 			}
 		}
 	}
+	// o ano corrente num ciclo só; no ano que vem, dois semestres
+	ano := s.hoje.Year()
+	for _, c := range []struct {
+		nome     string
+		ini, fim time.Time
+	}{
+		{fmt.Sprintf("Ciclo anual de %d", ano), time.Date(ano, 1, 1, 0, 0, 0, 0, time.UTC), time.Date(ano, 12, 31, 0, 0, 0, 0, time.UTC)},
+		{fmt.Sprintf("1º semestre de %d", ano+1), time.Date(ano+1, 1, 1, 0, 0, 0, 0, time.UTC), time.Date(ano+1, 6, 30, 0, 0, 0, 0, time.UTC)},
+		{fmt.Sprintf("2º semestre de %d", ano+1), time.Date(ano+1, 7, 1, 0, 0, 0, 0, time.UTC), time.Date(ano+1, 12, 31, 0, 0, 0, 0, time.UTC)},
+	} {
+		if err := s.exec(`INSERT INTO ciclos (nome, inicio, fim, conta_id) VALUES ($1,$2,$3,1)`, c.nome, c.ini, c.fim); err != nil {
+			return err
+		}
+	}
 	// ações que a administração lança
 	for _, x := range []struct {
 		nome, en, motivo string

@@ -1,8 +1,6 @@
 package web
 
 import (
-	"strings"
-
 	"github.com/jackc/pgx/v5"
 )
 
@@ -168,7 +166,7 @@ func (p *Pedido) excluirTema() error {
 		return err
 	}
 	volta := p.r.URL.Path
-	if c := strings.ToLower(strings.TrimSpace(p.form.Get("confirmacao"))); c != "confirmar" && c != "confirm" { // as duas línguas valem
+	if !p.confirmou() {
 		return recusar("tema.nao_confirmou")
 	}
 	var destino int64

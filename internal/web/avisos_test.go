@@ -194,6 +194,7 @@ func TestDesligadoMantemPontos(t *testing.T) {
 	a, s := comSimulador(t)
 	ativarSSOdeTeste(t, a, s)
 	ctx := context.Background()
+	a.exec(`INSERT INTO ciclos (id, nome, inicio, fim) OVERRIDING SYSTEM VALUE VALUES (901,'2026','2026-01-01','2026-12-31')`)
 	a.s.rodada(ctx)
 	caio, _ := a.login(s, oid(3), nil)
 	ana, _ := a.login(s, oid(1), nil)

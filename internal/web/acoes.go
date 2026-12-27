@@ -196,7 +196,7 @@ func (p *Pedido) valorDaAcao(tx pgx.Tx, a Acao, pessoa int64, fato time.Time) (i
 	if a.Teto == nil {
 		return a.Pontos, nil
 	}
-	soma, err := valor[int](p.ctx, tx, `SELECT coalesce(sum(valor),0)::int FROM lancamentos WHERE pessoa_id=$1 AND tipo_id=$2 AND competencia=competencia($3,$4)`, pessoa, a.ID, fato, p.Hoje)
+	soma, err := valor[int](p.ctx, tx, `SELECT coalesce(sum(valor),0)::int FROM lancamentos WHERE pessoa_id=$1 AND tipo_id=$2 AND date_trunc('month', competencia)=date_trunc('month', competencia($3,$4))`, pessoa, a.ID, fato, p.Hoje)
 	return min(a.Pontos, max(0, *a.Teto-soma)), err
 }
 

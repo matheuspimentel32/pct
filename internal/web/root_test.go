@@ -17,6 +17,7 @@ func TestRootTemTodasAsPermissoes(t *testing.T) {
 // A root faz tudo o que o administrador faz e decide sobre qualquer pessoa, sem ser confundida com uma.
 func TestRootFazTudo(t *testing.T) {
 	a := escola(t)
+	a.exec(`INSERT INTO ciclos (id, nome, inicio, fim) OVERRIDING SYSTEM VALUE VALUES (901,'2026','2026-01-01','2026-12-31')`)
 	root := a.entrarComo(0, "emergencia")
 	ana, caio := a.entrarComo(1, "administrador"), a.entrarComo(3, "colaboradores")
 	id := a.treino(root, "", "", "champions", "sim")

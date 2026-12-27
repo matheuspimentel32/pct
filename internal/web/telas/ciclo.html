@@ -1,0 +1,6 @@
+{{define "conteudo"}}<p class="trilha"><a href="/gestao/ciclos">← {{.T "ciclos.titulo"}}</a></p>
+<h1>{{.Titulo}}</h1>
+<form method="post" action="/gestao/ciclos" class="cartao estreito">{{template "csrf" .}}{{if .D.ID}}<input type="hidden" name="id" value="{{.D.ID}}">{{end}}
+<label>{{.T "geral.nome_campo"}}<input name="nome" maxlength="120" value="{{.D.Nome}}" placeholder="{{.T "ciclos.exemplo"}}" required></label>
+<label>{{.T "ciclos.inicio"}}<input type="date" name="inicio" value="{{.ISO .D.Inicio}}" required></label><label>{{.T "ciclos.fim"}}<input type="date" name="fim" value="{{.ISO .D.Fim}}" required></label><p class="nota">{{.T "ciclos.fim_explica"}}</p>
+<p class="acoes"><button>{{.T "geral.salvar"}}</button>{{if .D.ID}}<a class="botao perigo" href="/gestao/ciclos/{{.D.ID}}/excluir">{{.T "geral.excluir"}}</a>{{end}}</p></form>{{end}}

@@ -63,9 +63,10 @@ func novoAmbiente(t *testing.T) *ambiente {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// apaga os pontos do teste anterior, porque uma migração se recusa a voltar com eles
+	// apaga os pontos e ciclos do teste anterior, porque duas migrações se recusam a voltar com eles
 	if _, err := dono.Exec(ctx, `DO $$ BEGIN IF to_regclass('pct.lancamentos') IS NOT NULL THEN
-		ALTER TABLE lancamentos DISABLE TRIGGER USER; ALTER TABLE contestacoes DISABLE TRIGGER USER; UPDATE contestacoes SET lancamento_id=NULL; DELETE FROM lancamentos; END IF; END $$`); err != nil {
+		ALTER TABLE lancamentos DISABLE TRIGGER USER; ALTER TABLE contestacoes DISABLE TRIGGER USER; UPDATE contestacoes SET lancamento_id=NULL; DELETE FROM lancamentos; END IF;
+		IF to_regclass('pct.ciclos') IS NOT NULL THEN ALTER TABLE ciclo_ranking DISABLE TRIGGER USER; ALTER TABLE ciclos DISABLE TRIGGER USER; DELETE FROM ciclo_ranking; DELETE FROM ciclos; END IF; END $$`); err != nil {
 		t.Fatal(err)
 	}
 	// volta tudo e refaz: cada teste começa com o banco vazio
