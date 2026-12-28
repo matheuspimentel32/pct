@@ -13,7 +13,7 @@ import (
 	"pct/internal/seguranca"
 )
 
-// Usuários locais entram com e-mail e senha enquanto não há login corporativo ativo.
+// Usuários locais entram com e-mail, senha e segundo fator (segundo_fator.go) enquanto não há login corporativo ativo.
 // Ativar o login corporativo apaga as senhas deles; a pessoa, os pontos e o histórico ficam.
 
 // prazoProvisoria é por quanto tempo a senha gerada pela administração serve para o primeiro acesso.
@@ -240,7 +240,7 @@ func contarUsuarios(ctx context.Context, c Consultor) (int, error) {
 	return valor[int](ctx, c, `SELECT count(*) FROM contas WHERE pessoa_id IS NOT NULL AND senha IS NOT NULL`)
 }
 
-// desativarUsuarios apaga senhas, sessões e perfis dos usuários locais. Os perfis passam a vir do diretório.
+// desativarUsuarios apaga senhas, segundos fatores, sessões e perfis dos usuários locais. Os perfis passam a vir do diretório.
 func desativarUsuarios(ctx context.Context, tx pgx.Tx) (int, error) {
 	ids, err := lista[struct{ ID int64 }](ctx, tx, `UPDATE contas SET senha=NULL, senha_estado=NULL, provisoria_ate=NULL WHERE pessoa_id IS NOT NULL AND senha IS NOT NULL RETURNING id`)
 	if err != nil {
@@ -251,6 +251,9 @@ func desativarUsuarios(ctx context.Context, tx pgx.Tx) (int, error) {
 		if _, err := tx.Exec(ctx, `DELETE FROM `+tabela+` WHERE conta_id IN (SELECT c.id FROM contas c JOIN pessoas p ON p.id=c.pessoa_id WHERE p.entra_id IS NULL)`); err != nil {
 			return 0, err
 		}
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM segundo_fator`); err != nil { // só usuários locais têm
+		return 0, err
 	}
 	return len(ids), nil
 }

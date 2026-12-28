@@ -12,7 +12,7 @@ Ele faz o primeiro acesso da root da cópia: rode numa cópia recém-criada.
 
 Só biblioteca padrão. Sai com 1 se algum ataque passar.
 """
-import concurrent.futures as cf, glob, html, http.client, io, os, re, socket, subprocess, sys, time, urllib.parse as up, zipfile
+import base64, concurrent.futures as cf, glob, hashlib, hmac, html, http.client, io, os, re, socket, subprocess, sys, struct, time, urllib.parse as up, zipfile
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DADOS, PORTA, PORTA_SIM = os.environ.get("PCT_LOCAL_DADOS", ""), int(os.environ.get("PCT_LOCAL_PORTA", "0")), int(os.environ.get("PCT_LOCAL_PORTA_SIM", "0"))
@@ -74,10 +74,36 @@ def com_senha(usuario, senha):
     return biscoito(pedir("POST", "/entrar", "", {"login": usuario, "senha": senha}))
 
 
+chaves, reservas = {}, {}  # segundo fator de cada usuário local: chave do aplicativo e códigos de recuperação
+
+
+def totp(chave, passos=0):
+    m = hmac.new(base64.b32decode(chave), struct.pack(">q", int(time.time()) // 30 + passos), hashlib.sha1).digest()
+    return f"{(struct.unpack_from('>I', m, m[-1] & 15)[0] & 0x7FFFFFFF) % 1000000:06d}"
+
+
+def cadastrar_fator(usuario, c):
+    r = pedir("GET", "/segundo-fator", c)
+    m = re.search(r'id="chave" readonly value="([A-Z2-7]+)"', r.corpo)
+    if not m:
+        return ""
+    r = pedir("POST", "/segundo-fator", c, {"csrf": csrf(c, "/segundo-fator"), "acao": "confirmar", "codigo": totp(m[1])})
+    chaves[usuario], reservas[usuario] = m[1], re.findall(r"<code>([A-Z2-7-]{14})</code>", r.corpo)
+    return biscoito(r)
+
+
+def provar(usuario, c, codigo):
+    return biscoito(pedir("POST", "/entrar/codigo", c, {"csrf": csrf(c, "/entrar/codigo"), "codigo": codigo}))
+
+
 def primeiro_acesso(usuario, senha):
     c = com_senha(usuario, senha)
+    if c and usuario in chaves:
+        c = provar(usuario, c, reservas[usuario].pop())  # o código do aplicativo só vale uma vez a cada 30 segundos
     if c:
         pedir("POST", "/senha", c, {"csrf": csrf(c, "/senha"), "atual": senha, "nova": SENHA, "repetir": SENHA})
+    if c and usuario != "root" and usuario not in chaves:
+        c = cadastrar_fator(usuario, c)
     return c
 
 
@@ -281,7 +307,9 @@ def usuarios_locais(ck):
     r0, t = root(), csrf(root(), "/senha")
     novo = {"csrf": t, "nome": "Novo Ataque", "email": f"ataque{int(time.time())}@exemplo.test", "perfil": "colaboradores"}
     if not sem_sso():
-        for cam, c in (("/pessoas", novo), ("/pessoas/5/senha", {"csrf": t}), ("/pessoas/5/perfis", {"csrf": t, "perfil": "administrador"})):
+        for u in (r0, ck["ana"]):
+            conferir("A07", "segundo fator do PCT não existe para a root nem para o login corporativo", (r := pedir("GET", "/segundo-fator", u)).st == 404, r.st)
+        for cam, c in (("/pessoas", novo), ("/pessoas/5/senha", {"csrf": t}), ("/pessoas/5/segundo-fator", {"csrf": t}), ("/pessoas/5/perfis", {"csrf": t, "perfil": "administrador"})):
             r = pedir("POST", cam, r0, c)
             conferir("A07", f"com login corporativo, recusa {cam}", r.st == 303 and not provisoria(r), r.st)
         conferir("A07", "nada foi cadastrado", "Novo Ataque" not in pedir("GET", "/pessoas?busca=ataque", r0).corpo, "cadastrou")
@@ -296,12 +324,57 @@ def usuarios_locais(ck):
     c = com_senha(novo["email"], s)
     for u in ("/", "/treinos", "/reportes", "/pontos"):
         conferir("A07", f"provisória não abre {u}", (x := pedir("GET", u, c)).st == 303 and x.cab["Location"] == "/senha", x.st)
+    segundo_fator(novo["email"], s)
     ana, ta = ck["ana"], csrf(ck["ana"], "/pessoas/2")
-    for cam, campos in (("/pessoas/1/senha", {}), ("/pessoas/1/perfis", {"perfil": "colaboradores"})):
+    for cam, campos in (("/pessoas/1/senha", {}), ("/pessoas/1/segundo-fator", {}), ("/pessoas/1/perfis", {"perfil": "colaboradores"})):
         x = pedir("POST", cam, ana, {"csrf": ta} | campos)
         conferir("A01", f"sobre si mesmo: {cam}", x.st == 303 and not provisoria(x), x.st)
     x = pedir("POST", "/gestao/sso/ativar", r0, {"csrf": t, "versao": "1"})
-    conferir("A06", "ativar sem testar nem confirmar", com_senha(novo["email"], s) != "", x.st)
+    conferir("A06", "ativar sem testar nem confirmar", com_senha(novo["email"], SENHA) != "", x.st)
+
+
+def segundo_fator(usuario, provisoria):
+    """Quem só tem a senha não passa da tela do código, e cada código vale uma vez."""
+    conferir("A07", "root sem segundo fator", (r := pedir("GET", "/segundo-fator", root())).st == 404, r.st)
+
+    def fechada(nome, c, unica):
+        def uma(x):
+            m, cam, perm = x
+            if perm == "publica" or cam in (unica, "/sair"):
+                return
+            r = pedir(m, cam, c, {"csrf": tk} if m == "POST" else None)
+            conferir("A07", f"{nome} {m} {cam}", r.st == 303 and r.cab["Location"] == unica, (r.st, r.cab.get("Location")))
+        tk = csrf(c, unica)
+        with cf.ThreadPoolExecutor(8) as e:
+            list(e.map(uma, rotas()))
+    c = com_senha(usuario, provisoria)
+    pedir("POST", "/senha", c, {"csrf": csrf(c, "/senha"), "atual": provisoria, "nova": SENHA, "repetir": SENHA})
+    fechada("sem cadastro", c, "/segundo-fator")
+    antes = re.search(r'id="chave" readonly value="([A-Z2-7]+)"', pedir("GET", "/segundo-fator", c).corpo)[1]
+    c2 = com_senha(usuario, SENHA)
+    conferir("A07", "quem viu o QR code antes perde a sessão", (r := pedir("GET", "/segundo-fator", c)).st == 303 and "/entrar" in r.cab["Location"], r.st)
+    for acao in ("codigos", "trocar", "cancelar"):
+        r = pedir("POST", "/segundo-fator", c2, {"csrf": csrf(c2, "/segundo-fator"), "acao": acao, "senha": SENHA, "codigo": "000000"})
+        conferir("A07", f"{acao} sem cadastro", r.st == 303 and not biscoito(r), r.st)
+    dentro = cadastrar_fator(usuario, c2)
+    conferir("A07", "chave do cadastro abandonado não é reaproveitada", dentro and chaves[usuario] != antes, "igual")
+    conferir("A07", "sessão só com a senha não vira completa", dentro != c2 and pedir("GET", "/treinos", c2).st == 303 and pedir("GET", "/treinos", dentro).st == 200)
+    c = com_senha(usuario, SENHA)
+    fechada("sem código", c, "/entrar/codigo")
+    conferir("A07", "sessão sem código não mostra a conta", usuario not in (x := pedir("GET", "/entrar/codigo", c).corpo) and "<nav" not in x, "mostrou")
+    conferir("A07", "código sem CSRF", (r := pedir("POST", "/entrar/codigo", c, {"codigo": reservas[usuario][0]})).st == 403, r.st)
+    # o mesmo código em vários logins ao mesmo tempo: só um entra
+    for nome, cod in (("de recuperação", reservas[usuario].pop()), ("do aplicativo", totp(chaves[usuario], 1))):
+        l = [com_senha(usuario, SENHA) for _ in range(4)]
+        with cf.ThreadPoolExecutor(4) as e:
+            n = sum(1 for x in e.map(lambda s: provar(usuario, s, cod), l) if x)
+        conferir("A07", f"código {nome} repetido ao mesmo tempo", n == 1, n)
+    # palpites: depois de dez, nem o código certo serve, em nenhuma sessão
+    for x in ("", "0", "' OR 1=1--", "٠٠٠٠٠٠", "0" * 5000, "000000", "111111"):
+        conferir("A07", f"palpite {x[:10]!r}", not provar(usuario, c, x), "entrou")
+    c = com_senha(usuario, SENHA)
+    conferir("A07", "bloqueio por palpites", not provar(usuario, c, reservas[usuario][-1]), "entrou")
+    conferir("A07", "quem já estava dentro continua", pedir("GET", "/treinos", dentro).st == 200)
 
 
 def a08(ck):
@@ -346,6 +419,8 @@ def a09(ck):
     log = open(DADOS + "/pct.txt", encoding="utf-8", errors="replace").read()
     conferir("A09", "log sem e-mail, token ou senha", not re.search(r"@exemplo|csrf=|senha=|tentativa numero|pct=|code=", log), "vazou no log")
     conferir("A09", "log sem quebra forjada", all(l.startswith("{") or not l.strip() or "root" in l or "obrigatória" in l for l in log.splitlines()), "linha solta")
+    segredos = [x for k in chaves for x in (chaves[k], *reservas[k])]
+    conferir("A09", "log e auditoria sem o segundo fator", not any(x in log + tela for x in segredos), "vazou")
     conferir("A09", "log sem as senhas usadas aqui", SENHA not in log and "frase de ataque" not in tela, "vazou")
     conferir("A09", "nenhum pânico", "pânico" not in log and "panic" not in log, "pânico")
 

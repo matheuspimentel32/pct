@@ -69,11 +69,21 @@ func (t *Tela) Csrf() string {
 	return t.conta.csrf
 }
 
-// Conta devolve quem está usando, ou nil.
-func (t *Tela) Conta() *Conta { return t.conta }
+// Conta devolve quem está usando, ou nil. Quem ainda não provou o segundo fator aparece como quem está de fora.
+func (t *Tela) Conta() *Conta {
+	if t.conta == nil || t.conta.Pendente() {
+		return nil
+	}
+	return t.conta
+}
+
+// Pendente diz se é preciso oferecer a saída na própria tela, por falta do menu.
+func (t *Tela) Pendente() bool { return t.conta != nil && t.conta.Pendente() }
 
 // Pode diz se a conta tem a permissão.
-func (p *Pedido) Pode(perm string) bool { return p.conta != nil && p.conta.permissoes[perm] }
+func (p *Pedido) Pode(perm string) bool {
+	return p.conta != nil && !p.conta.Pendente() && p.conta.permissoes[perm]
+}
 
 // Lista monta argumentos para um modelo auxiliar.
 func (p *Pedido) Lista(v ...any) []any { return v }

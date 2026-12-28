@@ -131,7 +131,7 @@ func (p *Pedido) prepararTela(t *Tela) error {
 	}
 	c := t.Caminho
 	t.Menu.Grupos = p.gruposDaGestao()
-	t.Menu.Gestao = len(t.Menu.Grupos) > 0 && (strings.HasPrefix(c, "/gestao") || strings.HasPrefix(c, "/pessoas") || strings.HasPrefix(c, "/areas") || c == "/auditoria" || c == "/senha")
+	t.Menu.Gestao = len(t.Menu.Grupos) > 0 && (strings.HasPrefix(c, "/gestao") || strings.HasPrefix(c, "/pessoas") || strings.HasPrefix(c, "/areas") || c == "/auditoria" || c == "/senha" || c == caminhoSegundoFator)
 	if p.Pode("participar") && !t.Menu.Gestao {
 		t.Menu.Champions = slices.Clone(menuChampions)
 		if p.conta.PessoaID == 0 {

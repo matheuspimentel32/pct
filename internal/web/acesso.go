@@ -111,10 +111,28 @@ func (p *Pedido) entrarComSenha() error {
 		if _, err := valor[int64](p.ctx, tx, `SELECT id FROM contas WHERE id=$1 AND senha=$2 FOR UPDATE`, x.ID, x.Senha); err != nil {
 			return err
 		}
-		if err := p.auditarComo(tx, &x.ID, acao, alvo("conta", x.ID), "ok", "senha "+x.SenhaEstado); err != nil {
+		detalhe := "senha " + x.SenhaEstado
+		if x.PessoaID != nil {
+			temFator, err := valor[bool](p.ctx, tx, `SELECT `+sqlTemFator+` FROM contas c WHERE c.id=$1`, x.ID)
+			if err != nil {
+				return err
+			}
+			detalhe += "; falta o código"
+			if !temFator {
+				detalhe = "senha " + x.SenhaEstado + "; falta cadastrar o segundo fator"
+				// outra sessão só com a senha veria o mesmo QR code: o cadastro recomeça e só esta sessão continua
+				for _, tabela := range []string{"sessoes", "segundo_fator"} {
+					if _, err := tx.Exec(p.ctx, `DELETE FROM `+tabela+` WHERE conta_id=$1`, x.ID); err != nil {
+						return err
+					}
+				}
+			}
+		}
+		if err := p.auditarComo(tx, &x.ID, acao, alvo("conta", x.ID), "ok", detalhe); err != nil {
 			return err
 		}
-		return p.abrirSessao(tx, x.ID, 0)
+		_, err := p.abrirSessao(tx, x.ID, false)
+		return err
 	})
 	if err == errNaoExiste {
 		return p.mostrarEntrar(http.StatusUnauthorized, "entrar.errado")
@@ -213,6 +231,8 @@ func (p *Pedido) trocarSenha() error {
 	para := "/"
 	if p.conta.PessoaID == 0 {
 		para = "/gestao"
+	} else if p.conta.FaltaCadastro {
+		para = caminhoSegundoFator
 	}
 	return p.ir(para, "senha.trocada")
 }

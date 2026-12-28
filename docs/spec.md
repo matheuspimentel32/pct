@@ -153,3 +153,9 @@ Quatro perfis, cada um somando ao anterior o que lhe cabe:
 55. **Mesma pessoa, mesmo e-mail:** quem entrar pela Microsoft com o mesmo e-mail continua com o cadastro, os treinamentos e os pontos. Quem não estiver no Entra fica como "não encontrado", com o histórico guardado. E-mail diferente vira cadastro novo.
 56. **Limite de tentativas:** 10 erros por usuário e origem e 50 por origem, em 15 minutos. Assim ninguém bloqueia outra pessoa de outro endereço de propósito.
 57. **Administração e senha dos outros:** quem administra pode gerar a senha provisória de outra pessoa e entrar no lugar dela. Fica na auditoria, e a pessoa percebe, porque a senha dela para de funcionar.
+58. **Segundo fator dos usuários locais (pedido do dono):** código de aplicativo autenticador, obrigatório e pedido em todo login, sem "confiar neste aparelho". A **root fica de fora**, por decisão do dono. Quem entra pela Microsoft usa o segundo fator do Entra.
+59. **Cadastro:** no primeiro acesso, depois de trocar a senha provisória. Sem ele, nenhuma outra tela abre.
+60. **Dez códigos de recuperação**, de uso único, mostrados uma vez. Gerar novos cancela os anteriores.
+61. **Trocar de celular** exige a senha e um código. O aparelho antigo vale até o novo ser confirmado.
+62. **Perdeu o celular e os códigos:** a administração redefine, nunca o próprio. Gerar nova senha não apaga o segundo fator: são dois botões e dois registros na auditoria.
+63. **Limite de códigos:** 10 errados por conta em 15 minutos, de qualquer origem. Só chega ao código quem acertou a senha.

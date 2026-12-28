@@ -22,7 +22,7 @@ Abra http://localhost:8090, clique em **Entrar com a Microsoft** e escolha uma p
 | Tadeu Sem Acesso | Fora do programa: vê a recusa |
 
 - Conta root: usuário `root`, senha `root`, com troca obrigatória no primeiro acesso. Se perder a nova senha: `scripts/local.sh root`.
-- Empresa sem login corporativo: crie outra cópia com `PCT_LOCAL_SEM_SSO=1` e outras portas (exemplo em `scripts/ataque-web.py`). Os usuários são cadastrados em Colaboradores.
+- Empresa sem login corporativo: crie outra cópia com `PCT_LOCAL_SEM_SSO=1` e outras portas (exemplo em `scripts/ataque-web.py`). Os usuários são cadastrados em Colaboradores e, no primeiro acesso, precisam de um aplicativo autenticador no celular.
 - E-mails que o sistema "enviou": http://localhost:8091. Eles só saem de segunda a sexta, das 8h às 18h, depois de ativados em Configurações.
 - Desligar: `scripts/local.sh parar`. Apagar tudo e recomeçar: `scripts/local.sh apagar`.
 

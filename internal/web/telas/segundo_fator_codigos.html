@@ -1,0 +1,6 @@
+{{define "conteudo"}}<h1>{{.Titulo}}</h1>
+<p class="aviso" role="status">{{.T "fator.pronta"}}</p>
+<div class="cartao estreito"><p>{{.T "fator.codigos_explica"}}</p>
+<ul class="limpa recuperacao">{{range .D}}<li><code>{{.}}</code></li>{{end}}</ul>
+<p class="falha">{{.T "fator.so_agora"}}</p></div>
+<p><a class="botao" href="/">{{.T "fator.guardei"}}</a></p>{{end}}

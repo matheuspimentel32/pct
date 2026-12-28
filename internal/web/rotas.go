@@ -64,9 +64,9 @@ func (s *Servidor) atender(rota Rota) http.HandlerFunc {
 				}
 				return
 			}
-			// senha inicial ou provisória: só dá para trocar a senha ou sair
-			if conta.TrocarSenha && r.URL.Path != "/senha" && r.URL.Path != "/sair" {
-				http.Redirect(w, r, "/senha", http.StatusSeeOther)
+			// falta o código, a senha é provisória ou falta cadastrar o segundo fator: só dá para resolver isso ou sair
+			if f := conta.falta(); f != "" && r.URL.Path != f && r.URL.Path != "/sair" {
+				http.Redirect(w, r, f, http.StatusSeeOther)
 				return
 			}
 			if rota.Perm != logada && !p.Pode(rota.Perm) {

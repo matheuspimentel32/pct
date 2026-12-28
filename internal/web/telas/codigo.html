@@ -1,0 +1,7 @@
+{{define "conteudo"}}<h1>{{.Titulo}}</h1>
+<form method="post" class="cartao entrar">{{template "csrf" .}}
+<p>{{.T "fator.pede"}}</p>
+<label>{{.T "fator.codigo"}}<input name="codigo" autocomplete="one-time-code" maxlength="20" required autofocus spellcheck="false" autocapitalize="characters"></label>
+<button>{{.T "entrar.botao"}}</button></form>
+<p class="nota">{{.T "fator.sem_celular"}}</p>
+{{template "sair" .}}{{end}}
