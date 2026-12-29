@@ -83,7 +83,13 @@ func (p *Pedido) mostrarCadastro(t Treino, novo bool) error {
 	if err != nil {
 		return err
 	}
-	return p.mostrar("cadastro", p.T("cadastro.titulo"), map[string]any{"T": t, "Novo": novo, "Temas": ot, "Departamentos": areas, "Para": para, "Pessoas": pessoas, "Aba": "editar"})
+	usado := true
+	if !novo {
+		if usado, err = valor[bool](p.ctx, p.s.Banco, sqlTreinoUsado, t.ID); err != nil {
+			return err
+		}
+	}
+	return p.mostrar("cadastro", p.T("cadastro.titulo"), map[string]any{"T": t, "Novo": novo, "PodeExcluir": !usado, "Temas": ot, "Departamentos": areas, "Para": para, "Pessoas": pessoas, "Aba": "editar"})
 }
 
 func (p *Pedido) telaTreinoNovo() error {

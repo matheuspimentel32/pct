@@ -15,6 +15,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 var errNaoExiste = errors.New("não existe")
@@ -146,7 +147,16 @@ func (p *Pedido) tx(f func(tx pgx.Tx) error) error {
 	if codigoSQL(err) == "PCT01" {
 		return recusar("erro.proprio")
 	}
+	if paiExcluido(err) {
+		return errNaoExiste
+	}
 	return err
+}
+
+// paiExcluido reconhece a gravação que perdeu a vez: o treinamento ou a campanha foi excluído enquanto ela esperava.
+func paiExcluido(err error) bool {
+	var e *pgconn.PgError
+	return errors.As(err, &e) && e.Code == "23503" && (strings.HasSuffix(e.ConstraintName, "_treino_id_fkey") || strings.HasSuffix(e.ConstraintName, "_campanha_id_fkey"))
 }
 
 // id lê um número do caminho. Número inválido é tratado como registro inexistente.

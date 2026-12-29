@@ -78,6 +78,7 @@ Quatro perfis, cada um somando ao anterior o que lhe cabe:
 - Só o Administrador define se o treinamento vale para o Security Champions.
 - O relatório de cada treinamento pode ser visto e exportado por ano.
 - Categoria pode ser excluída, digitando "confirmar". Os treinamentos dela passam para outra, escolhida na hora.
+- Treinamento sem conclusão, andamento nem aviso pode ser excluído, digitando "confirmar". Com registros, só desativado. A mesma regra vale para campanha de phishing sem resultados.
 
 **Security Champions**
 - Lançamentos nunca são apagados: correção é estorno e novo lançamento. Mudar o valor de uma regra não altera pontos já registrados.
@@ -167,3 +168,5 @@ Quatro perfis, cada um somando ao anterior o que lhe cabe:
 68. **Fora do público-alvo (regra do dono):** vale o público do dia em que a participação é registrada. Pontos lançados antes da regra ficam.
 69. **Nome repetido (regra do dono):** recusado em campanhas e em treinamentos, disponíveis ou não. Acento, maiúscula e espaço não diferenciam. Os que já repetiam ficam e podem ser editados. Nome de pessoa pode repetir.
 70. **Treinamento desativado (regra do dono):** continua no total de concluídos de quem concluiu e está no público-alvo, mesmo depois da validade. Não aparece na lista nem nos relatórios.
+71. **Registro que impede a exclusão:** presença excluída e resultado substituído também contam. Abrir o PDF ou assistir ao vídeo conta como andamento, inclusive para quem criou o treinamento, se estiver no público-alvo.
+72. **Importação sem nenhum registro gravado** não impede a exclusão. A confirmação dela continua na auditoria.

@@ -103,6 +103,9 @@ func TestPermissoesDaAplicacao(t *testing.T) {
 		`UPDATE auditoria SET acao='x'`, `DELETE FROM auditoria`, `TRUNCATE auditoria`,
 		`INSERT INTO papel_permissoes VALUES ('colaborador','acesso.gerir')`, `UPDATE grupos SET papel='administrador'`,
 		`DELETE FROM versoes`, `DELETE FROM pessoas`,
+		// a migração 013 deixa excluir treinamento e campanha, mas nenhum registro de alguém
+		`DELETE FROM conclusoes`, `DELETE FROM andamentos`, `DELETE FROM tentativas`, `DELETE FROM respostas`, `DELETE FROM avisos`,
+		`DELETE FROM resultados`, `DELETE FROM lancamentos`, `DELETE FROM arquivos`, `TRUNCATE treinos CASCADE`, `UPDATE campanhas SET nome='x'`,
 	} {
 		_, err := b.Exec(ctx, sql)
 		if err == nil || !strings.Contains(err.Error(), "SQLSTATE 42501") {

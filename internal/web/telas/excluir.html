@@ -1,0 +1,6 @@
+{{define "conteudo"}}<p class="trilha"><a href="{{.D.Volta}}">← {{.T (print .D.Tipo ".titulo")}}</a></p>
+<h1>{{.Titulo}}</h1>
+<h2>{{.D.Nome}}</h2>
+{{if .D.Usado}}<p>{{.T (print .D.Tipo ".tem_registros")}}</p>{{else}}<form method="post" class="cartao estreito">{{template "csrf" .}}<p>{{.T (print .D.Tipo ".excluir_explica")}}</p>
+<label>{{.T "tema.digite"}}<input name="confirmacao" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="20" required></label><p class="nota">{{.T "tema.sem_volta"}}</p>
+<p class="acoes"><button class="perigo">{{.Titulo}}</button><a class="botao sec" href="{{.D.Volta}}">{{.T "geral.cancelar"}}</a></p></form>{{end}}{{end}}

@@ -83,11 +83,15 @@ func (p *Pedido) telaCampanha() error {
 	if err := p.auditar(p.s.Banco, "campanha.ver", alvo("campanha", c.ID), "ok"); err != nil {
 		return err
 	}
+	usada, err := valor[bool](p.ctx, p.s.Banco, sqlCampanhaUsada, c.ID)
+	if err != nil {
+		return err
+	}
 	quantos := map[string]int{}
 	for _, x := range l {
 		quantos[x.Resultado]++
 	}
-	return p.mostrar("campanha", p.T("campanha.titulo"), map[string]any{"C": c, "Quantos": quantos, "Linhas": l, "Pessoas": ps, "Resultados": regras.Situacoes, "Futura": c.Data.After(p.Hoje)})
+	return p.mostrar("campanha", p.T("campanha.titulo"), map[string]any{"C": c, "Quantos": quantos, "Linhas": l, "Pessoas": ps, "Resultados": regras.Situacoes, "Futura": c.Data.After(p.Hoje), "PodeExcluir": !usada})
 }
 
 // resultadoPhishing é o que será gravado para uma pessoa.

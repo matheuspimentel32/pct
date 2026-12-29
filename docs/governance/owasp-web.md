@@ -65,6 +65,10 @@ O script agora roda nos dois modos: **882 ataques com login corporativo e 894 se
 
 `scripts/ataque-web.py --banco-fora`, com login corporativo: **890 ataques, nenhum passou**. O modo sem login corporativo não foi repetido, porque o acesso não mudou.
 
+## Repetição em 2026-12-29, exclusão sem registros
+
+`scripts/ataque-web.py --banco-fora` nos dois modos: **904 ataques com login corporativo e 1.158 sem ele, nenhum passou**. As quatro rotas novas entram na conta. Risco novo: o usuário do banco passa a poder apagar treinamentos, questões, prévias e campanhas; conclusões, andamentos, resultados, avisos e pontos continuam sem essa permissão.
+
 ## Riscos abertos
 
 - **Conta root:** acesso total só com senha, sem MFA, por decisão do dono. Um administrador pode redefinir essa senha e usá-la para decidir sobre si mesmo; fica na auditoria.
