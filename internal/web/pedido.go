@@ -227,6 +227,18 @@ func (p *Pedido) data(campo string) (time.Time, error) {
 }
 
 // dataPassada recusa dia futuro.
+// nomeLivre recusa um nome já usado na tabela, sem diferenciar acento, maiúscula nem espaço repetido. A trava segura envios simultâneos.
+func (p *Pedido) nomeLivre(tx pgx.Tx, sqlNomes, nome string) error {
+	if _, err := tx.Exec(p.ctx, `SELECT pg_advisory_xact_lock(727007)`); err != nil {
+		return err
+	}
+	usado, err := valor[bool](p.ctx, tx, `SELECT EXISTS (SELECT 1 FROM (`+sqlNomes+`) x(nome) WHERE regexp_replace(simples(x.nome), '\s+', ' ', 'g') = regexp_replace(simples($1), '\s+', ' ', 'g'))`, nome)
+	if err == nil && usado {
+		err = recusar("erro.nome_repetido")
+	}
+	return err
+}
+
 func (p *Pedido) dataPassada(campo string) (time.Time, error) {
 	d, err := p.data(campo)
 	if err == nil && d.After(p.Hoje) {

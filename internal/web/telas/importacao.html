@@ -4,6 +4,6 @@
 <p>{{.T "importar.resumo" .D.Boas (len .D.Linhas)}}</p>
 {{template "ignoradas" .}}
 <div class="tabela"><table><thead><tr><th>{{.T "geral.nome_campo"}}</th><th>{{.T "importar.resultado"}}</th></tr></thead><tbody>
-{{range .D.Linhas}}<tr><td>{{if .PessoaID}}{{.Nome}}{{else}}{{.Email}}{{end}}<small>{{if eq $.D.I.Tipo "teams"}}{{$.T "importar.detalhe_teams" .Minutos}}{{else}}{{$.T "importar.detalhe_notas" .Acertos .Total}}{{end}}</small>{{if .Fora}}<small>{{$.T "presenca.fora"}}</small>{{end}}</td>
+{{range .D.Linhas}}<tr><td>{{if .PessoaID}}{{.Nome}}{{else}}{{.Email}}{{end}}<small>{{if eq $.D.I.Tipo "teams"}}{{$.T "importar.detalhe_teams" .Minutos}}{{else}}{{$.T "importar.detalhe_notas" .Acertos .Total}}{{end}}</small>{{if .Fora}}<small>{{$.T "presenca.fora_sem_pontos"}}</small>{{end}}</td>
 <td><span class="selo {{if not .PessoaID}}erro{{else if .Propria}}pendente{{else if .Valida}}ok{{else}}pendente{{end}}">{{if not .PessoaID}}{{$.T "importar.sem_cadastro"}}{{else if .Propria}}{{$.T "importar.propria"}}{{else if .Valida}}{{$.T "importar.conclui"}}{{else if eq $.D.I.Tipo "teams"}}{{$.T "importar.pouco_tempo"}}{{else}}{{$.T "importar.abaixo"}}{{end}}</span></td></tr>{{end}}</tbody></table></div>
 <form method="post" class="cartao estreito">{{template "csrf" .}}<label>{{.T "presenca.quando"}}<input type="date" name="quando" value="{{.ISO .D.Quando}}" max="{{.ISO .Hoje}}" required></label><p class="nota">{{.T "importar.confirmar_explica"}}</p><button>{{.T "importar.confirmar"}}</button></form>{{end}}

@@ -67,7 +67,7 @@ func TestRootFazTudo(t *testing.T) {
 		root.ver(c).deu(t, 422).tem(t, "não pertence a um colaborador")
 	}
 	// com uma pessoa só no público, a root não pode ser tomada por ela
-	so := a.treino(root, "", "", "publico", "pessoas", "pessoa", "3")
+	so := a.treino(root, "", "", "titulo", "Só do Caio", "publico", "pessoas", "pessoa", "3")
 	a.perguntas(root, so)
 	for _, t2 := range []int{id, so} {
 		u := fmt.Sprintf("/treinos/%d", t2)

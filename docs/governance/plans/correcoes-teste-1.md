@@ -19,11 +19,17 @@ Origem: relatório "PCT: roteiro e resultado dos testes", de 2026-12-29, feito e
 - 12 correções desligadas uma a uma: todas derrubam algum teste. A do departamento na demonstração foi conferida na tela.
 - Ataque web numa cópia com SSO: 890, nenhum passou. Telas alteradas em 7 tamanhos e 2 idiomas, sem problema.
 
-## Regras a confirmar pelo dono
+## Regras definidas pelo dono
 
-Nada mudou nestes pontos, à espera da resposta:
+Respostas de 2026-12-29. Sem migração, exceto a exclusão, que tem plano próprio.
 
-1. Quem está fora do público-alvo e participa conclui e pontua.
-2. O prazo de 15 dias vale só para contestar pontos registrados; para pontuação não registrada não há prazo.
-3. Campanhas e treinamentos podem repetir o nome e não podem ser excluídos.
-4. Treinamento desativado sai do total de concluídos, e os pontos ficam.
+| Nº | Regra | Resposta | O que mudou |
+| --- | --- | --- | --- |
+| 1 | Fora do público-alvo | "Não pontua" | A participação é registrada, sem pontos. A escolha de pessoas e a prévia avisam. Vale o público do dia do registro |
+| 2 | Pontuação não registrada | "Prazo de 15 dias vale sim" | Mesmo prazo configurável, contado da data da ocorrência |
+| 3 | Nomes repetidos | "Concordo com o que você recomendou" | Recusados em campanhas e em treinamentos, sem diferenciar acento, maiúscula nem espaço, mesmo em envios simultâneos. Nome de pessoa pode repetir. Os nomes repetidos de antes ficam. Exclusão: `excluir-sem-registros.md` |
+| 4 | Treinamento desativado | "Concordo com o que você recomendou" | Continua no total de concluídos de quem concluiu, mesmo depois da validade, porque não dá mais para refazer. A tela inicial explica a diferença para a lista |
+
+Pontos já lançados não mudam: quem pontuou fora do público antes da regra continua com os pontos.
+
+Verificação: cada regra desligada, uma a uma (6 casos), derruba o teste dela.

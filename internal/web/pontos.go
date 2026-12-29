@@ -110,10 +110,13 @@ func (p *Pedido) estornarSe(tx pgx.Tx, pessoa int64, coluna string, id int64) er
 	return p.estornar(tx, pessoa, l)
 }
 
-// pontuarTreino dá pontos uma vez por renovação. Registrar a mesma pessoa em dois dias da mesma validade não soma.
+// pontuarTreino dá pontos uma vez por renovação, só a quem está no público-alvo. Registrar a mesma pessoa em dois dias da mesma validade não soma.
 func (p *Pedido) pontuarTreino(tx pgx.Tx, id int64, c conclusao) error {
 	if !c.valida || !c.treino.Champions {
 		return nil
+	}
+	if dentro, err := valor[bool](p.ctx, tx, `SELECT EXISTS (SELECT 1 FROM publico WHERE treino_id=$1 AND pessoa_id=$2)`, c.treino.ID, c.pessoa); err != nil || !dentro {
+		return err
 	}
 	if err := p.travarPontos(tx, c.pessoa); err != nil {
 		return err

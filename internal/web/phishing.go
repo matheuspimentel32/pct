@@ -43,7 +43,10 @@ func (p *Pedido) criarCampanha() error {
 	}
 	var id int64
 	err = p.tx(func(tx pgx.Tx) error {
-		var err error
+		err := p.nomeLivre(tx, `SELECT nome FROM campanhas`, nome)
+		if err != nil {
+			return err
+		}
 		if id, err = valor[int64](p.ctx, tx, `INSERT INTO campanhas (nome, data, conta_id) VALUES ($1,$2,$3) RETURNING id`, nome, data, p.conta.ID); err != nil {
 			return err
 		}

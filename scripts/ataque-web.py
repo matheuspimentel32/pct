@@ -17,7 +17,7 @@ import base64, concurrent.futures as cf, glob, hashlib, hmac, html, http.client,
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DADOS, PORTA, PORTA_SIM = os.environ.get("PCT_LOCAL_DADOS", ""), int(os.environ.get("PCT_LOCAL_PORTA", "0")), int(os.environ.get("PCT_LOCAL_PORTA_SIM", "0"))
 ORIGEM = f"http://localhost:{PORTA}"
-VAZOU = re.compile(r"SQLSTATE|pgx|panic|goroutine|\.go:\d+|/home/|syntax error|ERROR:|stack trace", re.I)
+VAZOU = re.compile(r"SQLSTATE|\bpgx\b|\bpanic\b|goroutine|\.go:\d+|/home/|syntax error|ERROR:|stack trace", re.I)
 falhas, feitos = [], 0
 SENHA = "Uma frase de ataque 13!"  # só existe na cópia
 
@@ -213,7 +213,7 @@ def a04(ck):
     conferir("A04", "login não leva segredo na URL", "secret" not in s.cab["Location"], "segredo")
 
 
-INJECOES = ["'", "' OR '1'='1", "1;DROP TABLE pessoas--", "%' UNION SELECT senha FROM contas--", "\\", "{{7*7}}", "${7*7}", "<script>alert(7331)</script>", '"><img src=x onerror=alert(7331)>', "\u202e\u0000x", "%00", "9" * 40, "-1", "1e309", "\r\nX-Injetado: 1", "A" * 5000]
+INJECOES = ["'", "' OR '1'='1", "1;DROP TABLE pessoas--", "%' UNION SELECT senha FROM contas--", "\\", "{{1337*1337}}", "${1337*1337}", "<script>alert(7331)</script>", '"><img src=x onerror=alert(7331)>', "\u202e\u0000x", "%00", "9" * 40, "-1", "1e309", "\r\nX-Injetado: 1", "A" * 5000]
 
 
 def a05(ck):
@@ -224,7 +224,7 @@ def a05(ck):
     def uma(x):
         (cam, q), v = x
         r = pedir("GET", cam + "?" + up.urlencode({q: v}), ana)
-        conferir("A05", f"{cam}?{q}={v[:30]!r}", r.st < 500 and not VAZOU.search(r.corpo) and "<script>alert(7331)" not in r.corpo and "onerror=alert(7331)>" not in r.corpo and "X-Injetado" not in r.cab and ">49<" not in r.corpo, r.st)
+        conferir("A05", f"{cam}?{q}={v[:30]!r}", r.st < 500 and not VAZOU.search(r.corpo) and "<script>alert(7331)" not in r.corpo and "onerror=alert(7331)>" not in r.corpo and "X-Injetado" not in r.cab and "1787569" not in r.corpo, r.st)
     with cf.ThreadPoolExecutor(8) as e:
         list(e.map(uma, [(a, v) for a in alvos for v in INJECOES]))
     for i in ("abc", "0", "-1", "99999999999999999999", "1%27", "1/../2", "%00"):

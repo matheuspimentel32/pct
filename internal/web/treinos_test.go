@@ -388,7 +388,7 @@ func TestImportacoes(t *testing.T) {
 	a.entrarComo(2, "conteudo").ver(imp).deu(t, 404)
 
 	bia = a.entrarComo(2, "conteudo")
-	outro := a.treino(bia, "", "")
+	outro := a.treino(bia, "", "", "titulo", "Notas")
 	a.perguntas(bia, outro)
 	g = fmt.Sprintf("/gestao/treinos/%d", outro)
 	imp = bia.subir(g+"/notas", "n.csv", "email,acertos,total\ncaio@exemplo.test,3,4\nduda@exemplo.test,2,4").cab.Get("Location")
