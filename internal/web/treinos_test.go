@@ -200,6 +200,8 @@ func TestCaminhoComVideo(t *testing.T) {
 	if len(r.corpo) != 10 || r.cab.Get("Content-Type") != "video/mp4" {
 		t.Error("trecho do vídeo:", len(r.corpo), r.cab)
 	}
+	// o botão leva a outro endereço: com o mesmo, o navegador só rola a tela e a declaração não aparece
+	caio.ver(u).tem(t, `href="`+u+`?etapa=`, `#declaracao"`).naoTem(t, `href="`+u+`#`, `id="declaracao"`)
 	prog := func(pos string) resposta { return caio.enviar(u+"/progresso", "pos", pos) }
 	prog("100").deu(t, 200).tem(t, `"visto":0,"ok":false`)
 	prog("100").deu(t, 200).tem(t, `"visto":0,"ok":false`) // nenhum tempo passou
@@ -217,6 +219,7 @@ func TestCaminhoComVideo(t *testing.T) {
 	}
 	a.andar(5 * time.Second)
 	prog("93").tem(t, `"ok":true`)
+	caio.ver(u).tem(t, `id="declaracao"`)
 	caio.seguir(u+"/declarar", declaracaoDe(a)...).tem(t, "Treinamento concluído", "Concluído em 26/12/2026 (Online)")
 	if a.txt(`SELECT declaracao FROM andamentos`) != a.txt(`SELECT declaracao FROM configuracao`) {
 		t.Error("o texto aceito não ficou guardado")
@@ -321,6 +324,13 @@ func TestPresencaERelatorio(t *testing.T) {
 	}
 	bia.seguir(u, "pessoa", "3", "quando", "2026-12-27", "justificativa", "x").tem(t, "não pode ser futura")
 	bia.seguir(u, "pessoa", "3", "quando", "2026-12-20").tem(t, "campos obrigatórios")
+	turma := a.txt(`SELECT data::text FROM treinos WHERE id=$1`, id)
+	a.exec(`UPDATE treinos SET data='2026-12-19' WHERE id=$1`, id)
+	bia.seguir(u, "pessoa", "3", "quando", "2026-12-18", "justificativa", "x").tem(t, "anterior à data da turma (19/12/2026)")
+	if a.conta(`SELECT count(*) FROM conclusoes`) != 0 {
+		t.Error("a presença de antes da turma foi registrada")
+	}
+	a.exec(`UPDATE treinos SET data=$2::text::date WHERE id=$1`, id, turma)
 	bia.seguir(u, "pessoa", "3", "pessoa", "6", "pessoa", "3", "quando", "2026-12-20", "justificativa", "Lista <b>").tem(t, "Registros novos: 2. Já existentes: 1", "Lista &lt;b&gt;", "Fora do público-alvo")
 	caio.ver("/treinos").naoTem(t, "pendente</small>")
 	rel := fmt.Sprintf("/relatorios/%d", id)
@@ -384,6 +394,22 @@ func TestImportacoes(t *testing.T) {
 	imp = bia.subir(g+"/notas", "n.csv", "email,acertos,total\ncaio@exemplo.test,3,4\nduda@exemplo.test,2,4").cab.Get("Location")
 	bia.ver(imp).tem(t, "1 de 2 pessoas", "Abaixo do mínimo")
 	bia.seguir(imp, "quando", "2026-12-20").tem(t, "Registros novos: 1", "3 de 4 acertos")
+
+	// o que não foi entendido aparece na prévia, com a linha e o motivo, e não vira registro
+	antes := a.conta(`SELECT count(*) FROM conclusoes`)
+	imp = bia.subir(g+"/importar", "t.csv", "email,duracao\ncaio@exemplo.test,60m\nduda@exemplo.test,abc\nfabio@exemplo.test,-50\n<b>,60m").cab.Get("Location")
+	bia.ver(imp).tem(t, "1 de 1 pessoas", "3 linhas do arquivo não foram entendidas", "<td>3<small>duda@exemplo.test</small></td><td>Duração ausente", "<td>4<small>fabio@exemplo.test", "<td>5<small>&lt;b&gt;</small></td><td>E-mail ausente")
+	a.exec(`UPDATE treinos SET data='2026-12-19' WHERE id=$1`, outro)
+	bia.seguir(imp, "quando", "2026-12-18").tem(t, "anterior à data da turma (19/12/2026)", "3 linhas do arquivo")
+	bia.seguir(imp, "quando", "2026-12-21").tem(t, "Registros novos: 1")
+	if n := a.conta(`SELECT count(*) FROM conclusoes`) - antes; n != 1 {
+		t.Error("registros:", n)
+	}
+	imp = bia.subir(g+"/notas", "n.csv", "email,acertos,total\ncaio@exemplo.test,3,4\nduda@exemplo.test,9,5").cab.Get("Location")
+	bia.ver(imp).tem(t, "1 linha do arquivo não foi entendida", "<td>3<small>duda@exemplo.test</small></td><td>Acertos ou total inválidos")
+	bia.seguir(imp, "quando", "2026-12-18").tem(t, "Registros novos: 1") // nota antiga pode ser de antes da turma
+	bia.subir(g+"/notas", "n.csv", "email,acertos,total\ncaio@exemplo.test,3,4")
+	bia.ver(fmt.Sprintf("%s/importacoes/%d", g, a.conta(`SELECT max(id) FROM importacoes`))).naoTem(t, "Linhas ignoradas")
 }
 
 func TestQuestoesETemas(t *testing.T) {

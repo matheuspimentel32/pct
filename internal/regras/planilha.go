@@ -106,8 +106,8 @@ func colunaDe(ref string) int {
 }
 
 // lerAba devolve as linhas de uma aba. Linhas vazias seguidas viram uma só.
-func lerAba(f *zip.File, textos []string, resta *int64) ([][]string, error) {
-	var l [][]string
+func lerAba(f *zip.File, textos []string, resta *int64) ([]linha, error) {
+	var l []linha
 	var atual []string
 	ultima, cheias := 0, 0
 	fechar := func() error {
@@ -115,9 +115,9 @@ func lerAba(f *zip.File, textos []string, resta *int64) ([][]string, error) {
 			if cheias++; cheias > maxLinhas+1000 {
 				return errGrande
 			}
-			l = append(l, atual)
-		} else if len(l) > 0 && len(l[len(l)-1]) > 0 {
-			l = append(l, nil)
+			l = append(l, linha{ultima, atual})
+		} else if len(l) > 0 && len(l[len(l)-1].C) > 0 {
+			l = append(l, linha{})
 		}
 		atual = nil
 		return nil
@@ -128,8 +128,8 @@ func lerAba(f *zip.File, textos []string, resta *int64) ([][]string, error) {
 				return err
 			}
 			n, _ := strconv.Atoi(atributo(e, "r"))
-			if n > ultima+1 && len(l) > 0 && len(l[len(l)-1]) > 0 {
-				l = append(l, nil) // o Excel não grava as linhas vazias
+			if n > ultima+1 && len(l) > 0 && len(l[len(l)-1].C) > 0 {
+				l = append(l, linha{}) // o Excel não grava as linhas vazias
 			}
 			ultima = max(n, ultima+1)
 			return nil
@@ -174,7 +174,7 @@ func lerAba(f *zip.File, textos []string, resta *int64) ([][]string, error) {
 }
 
 // abas abre um .xlsx e devolve as linhas de cada aba, na ordem dos arquivos.
-func abas(b []byte) ([][][]string, error) {
+func abas(b []byte) ([][]linha, error) {
 	z, err := zip.NewReader(bytes.NewReader(b), int64(len(b)))
 	if err != nil || len(z.File) > maxPartes {
 		return nil, ErrCSV
@@ -209,7 +209,7 @@ func abas(b []byte) ([][][]string, error) {
 		}
 		return strings.Compare(a.Name, b.Name)
 	})
-	var r [][][]string
+	var r [][]linha
 	for _, f := range fs {
 		l, err := lerAba(f, textos, &resta)
 		if err != nil {

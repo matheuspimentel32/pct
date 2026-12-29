@@ -186,8 +186,12 @@ func limparTexto(v string, max int, obrigatorio bool) (string, error) {
 	return v, nil
 }
 
+// numero lê um campo com faixa. A versão é um campo oculto: quando falta, o problema é o formulário, não o que a pessoa digitou.
 func (p *Pedido) numero(campo string, min, max int) (int, error) {
 	n, err := strconv.Atoi(strings.TrimSpace(p.form.Get(campo)))
+	if (err != nil || n < min || n > max) && campo == "versao" {
+		return 0, recusar("erro.formulario")
+	}
 	if err != nil || n < min || n > max {
 		return 0, recusar("erro.numero", min, max)
 	}

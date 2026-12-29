@@ -121,7 +121,7 @@ func (p *Pedido) criarUsuario() error {
 	}
 	var admissao *time.Time
 	if p.form.Get("admissao") != "" {
-		a, err := p.data("admissao")
+		a, err := p.dataPassada("admissao")
 		if err != nil {
 			return voltaPara(err, volta)
 		}

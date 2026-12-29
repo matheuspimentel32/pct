@@ -4,6 +4,6 @@
 <label>{{.T "geral.nome_campo"}}<input name="nome" maxlength="200" required></label>
 <label>{{.T "pessoa.email"}}<input name="email" type="email" maxlength="254" required spellcheck="false" autocapitalize="none"></label><p class="nota">{{.T "usuario.email_explica"}}</p>
 <label>{{.T "geral.departamento"}}<select name="area"><option value="">{{.T "geral.selecione"}}</option>{{range .D.Areas}}{{if .Ativa}}<option value="{{.ID}}">{{.Nome}}</option>{{end}}{{end}}</select></label>
-<label>{{.T "pessoa.admissao"}} {{.T "geral.opcional"}}<input type="date" name="admissao"></label>
+<label>{{.T "pessoa.admissao"}} {{.T "geral.opcional"}}<input type="date" name="admissao" max="{{.ISO .Hoje}}"></label>
 <fieldset><legend>{{.T "usuario.perfis"}}</legend>{{range .D.Perfis}}<label class="caixa"><input type="checkbox" name="perfil" value="{{.}}"{{if eq . "colaboradores"}} checked{{end}}>{{$.T (print "perfil." .)}}</label>{{end}}</fieldset>
 <p class="nota">{{.T "usuario.senha_explica"}}</p><p class="acoes"><button>{{.T "usuario.criar"}}</button><a class="botao sec" href="/pessoas">{{.T "geral.cancelar"}}</a></p></form>{{end}}

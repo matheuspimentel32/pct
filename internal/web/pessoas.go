@@ -174,6 +174,10 @@ func (p *Pedido) salvarPessoa() error {
 		if antes.Versao != versao {
 			return recusar("erro.versao")
 		}
+		// a data futura que veio do Entra não impede salvar o resto da ficha
+		if adm != nil && adm.After(p.Hoje) && (antes.Admissao == nil || !adm.Equal(*antes.Admissao)) {
+			return recusar("erro.futuro")
+		}
 		if _, err := tx.Exec(p.ctx, `UPDATE pessoas SET admissao=$2, situacao=$3, ranking=$4, versao=versao+1 WHERE id=$1`, id, adm, sit, rk); err != nil {
 			return err
 		}

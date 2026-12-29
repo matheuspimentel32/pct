@@ -240,6 +240,12 @@ func (p *Pedido) telaPontosPessoa() error {
 	return p.mostrar("pontos", p.T("pontos.de"), map[string]any{"Periodo": x, "Linhas": l, "Total": total, "Pessoa": pes, "Propria": id == p.conta.PessoaID})
 }
 
+// foraDosCiclos diz se os pontos lançados nesta data ficam sem ranking: nenhum ciclo tem o dia em que eles contam.
+func (p *Pedido) foraDosCiclos(tx pgx.Tx, fato time.Time) (bool, error) {
+	return valor[bool](p.ctx, tx, `SELECT NOT EXISTS (SELECT 1 FROM ciclos WHERE competencia($1,$2) BETWEEN inicio AND fim)`, fato, p.Hoje)
+}
+
+// ajustarPontos recusa o mesmo valor, data e motivo para a mesma pessoa: protege do envio repetido.
 func (p *Pedido) ajustarPontos() error {
 	id, err := p.id("id")
 	if err != nil {
@@ -266,7 +272,26 @@ func (p *Pedido) ajustarPontos() error {
 	if _, err := p.pessoa(id); err != nil {
 		return err
 	}
-	return p.seguido(p.tx(func(tx pgx.Tx) error {
+	aviso := "pontos.lancado"
+	err = p.tx(func(tx pgx.Tx) error {
+		if err := p.travarPontos(tx, id); err != nil {
+			return err
+		}
+		ja, err := valor[bool](p.ctx, tx, `SELECT EXISTS (SELECT 1 FROM lancamentos l WHERE pessoa_id=$1 AND origem='ajuste' AND valor=$2 AND fato=$3 AND motivo=$4 AND `+sqlVigente+`)`, id, v, fato, motivo)
+		if err != nil {
+			return err
+		}
+		if ja {
+			return recusar("pontos.repetido")
+		}
+		fora, err := p.foraDosCiclos(tx, fato)
+		if err != nil {
+			return err
+		}
+		if fora {
+			aviso = "pontos.lancado_fora"
+		}
 		return p.lancar(tx, lancamento{pessoa: id, valor: v, fato: fato, origem: "ajuste", motivo: motivo})
-	}), p.r.URL.Path, "pontos.lancado")
+	})
+	return p.seguido(err, p.r.URL.Path, aviso)
 }

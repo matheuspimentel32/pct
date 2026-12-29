@@ -22,6 +22,29 @@ var (
 
 const maxLinhas = 20000
 
+// linha guarda o número que ela tem no arquivo, para a tela dizer qual foi ignorada.
+type linha struct {
+	N int
+	C []string
+}
+
+// Ignorada é uma linha do arquivo que não pôde ser aproveitada.
+type Ignorada struct {
+	Linha  int    `json:"l"`
+	Email  string `json:"e,omitempty"`
+	Motivo string `json:"m"`
+}
+
+// Motivos de uma linha ignorada.
+const (
+	SemEmail    = "email"
+	SemDuracao  = "duracao"
+	SemNota     = "nota"
+	SemResposta = "resposta"
+)
+
+func ignorar(l linha, motivo string) Ignorada { return Ignorada{l.N, curto(l.C[0]), motivo} }
+
 // textoDe converte o arquivo para UTF-8. O relatório do Teams vem em UTF-16 e o Excel antigo salva em Latin-1.
 func textoDe(b []byte) string {
 	par := func(f func(a, b byte) uint16) string {
@@ -77,16 +100,16 @@ func (m leitura) posicoes(cab []string) []int {
 }
 
 // recortar deixa só as colunas pedidas, na ordem pedida.
-func recortar(dados [][]string, pos []int) [][]string {
-	saida := make([][]string, 0, len(dados))
+func recortar(dados []linha, pos []int) []linha {
+	saida := make([]linha, 0, len(dados))
 	for _, d := range dados {
-		linha := make([]string, len(pos))
+		l := linha{d.N, make([]string, len(pos))}
 		for c, p := range pos {
-			if p >= 0 && p < len(d) {
-				linha[c] = strings.TrimSpace(d[p])
+			if p >= 0 && p < len(d.C) {
+				l.C[c] = strings.TrimSpace(d.C[p])
 			}
 		}
-		saida = append(saida, linha)
+		saida = append(saida, l)
 	}
 	return saida
 }
@@ -110,7 +133,7 @@ func corpo[T any](m leitura, l []T, vazia func(T) bool) ([]T, error) {
 }
 
 // tabela acha a linha de títulos, em Excel ou CSV, e devolve as linhas da primeira tabela que tem todas as colunas pedidas.
-func (m leitura) tabela(b []byte) ([][]string, error) {
+func (m leitura) tabela(b []byte) ([]linha, error) {
 	switch {
 	case ehAntigo(b):
 		return nil, ErrAntigo
@@ -120,15 +143,15 @@ func (m leitura) tabela(b []byte) ([][]string, error) {
 	return m.doCSV(b)
 }
 
-func (m leitura) doExcel(b []byte) ([][]string, error) {
+func (m leitura) doExcel(b []byte) ([]linha, error) {
 	l, err := abas(b)
 	if err != nil {
 		return nil, err
 	}
 	for _, aba := range l {
 		for i, cab := range aba {
-			if pos := m.posicoes(cab); pos != nil {
-				dados, err := corpo(m, aba[i+1:], func(x []string) bool { return len(x) == 0 })
+			if pos := m.posicoes(cab.C); pos != nil {
+				dados, err := corpo(m, aba[i+1:], func(x linha) bool { return len(x.C) == 0 })
 				return recortar(dados, pos), err
 			}
 		}
@@ -136,7 +159,7 @@ func (m leitura) doExcel(b []byte) ([][]string, error) {
 	return nil, ErrColunas
 }
 
-func (m leitura) doCSV(b []byte) ([][]string, error) {
+func (m leitura) doCSV(b []byte) ([]linha, error) {
 	t := strings.ReplaceAll(textoDe(b), "\r\n", "\n")
 	if strings.ContainsRune(t, 0) {
 		return nil, ErrCSV
@@ -150,35 +173,58 @@ func (m leitura) doCSV(b []byte) ([][]string, error) {
 				break
 			}
 		}
-		cab, err := ler(l, sep)
+		cab, err := ler([]string{l}, sep)
 		if err != nil || len(cab) != 1 {
 			continue
 		}
-		pos := m.posicoes(cab[0])
+		pos := m.posicoes(cab[0].C)
 		if pos == nil {
 			continue
 		}
-		textos, err := corpo(m, linhas[i+1:], func(x string) bool { return strings.TrimSpace(strings.Trim(x, string(sep))) == "" })
+		type numerada struct {
+			n int
+			s string
+		}
+		resto := make([]numerada, 0, len(linhas)-i-1)
+		for k, s := range linhas[i+1:] {
+			resto = append(resto, numerada{i + 2 + k, s})
+		}
+		cheias, err := corpo(m, resto, func(x numerada) bool { return strings.TrimSpace(strings.Trim(x.s, string(sep))) == "" })
 		if err != nil {
 			return nil, err
 		}
-		dados, err := ler(strings.Join(textos, "\n"), sep)
+		textos := make([]string, len(cheias))
+		for k, x := range cheias {
+			textos[k] = x.s
+		}
+		dados, err := ler(textos, sep)
 		if err != nil {
 			return nil, ErrCSV
+		}
+		for k := range dados {
+			dados[k].N = cheias[dados[k].N-1].n // de volta ao número no arquivo, contando as vazias
 		}
 		return recortar(dados, pos), nil
 	}
 	return nil, ErrColunas
 }
 
-func ler(s string, sep rune) ([][]string, error) {
-	r := csv.NewReader(strings.NewReader(s))
+// ler separa as colunas. Um texto entre aspas pode ocupar várias linhas: vale o número da primeira.
+func ler(textos []string, sep rune) ([]linha, error) {
+	r := csv.NewReader(strings.NewReader(strings.Join(textos, "\n")))
 	r.Comma, r.FieldsPerRecord, r.LazyQuotes = sep, -1, true
-	l, err := r.ReadAll()
-	if err == io.EOF {
-		err = nil
+	var l []linha
+	for {
+		c, err := r.Read()
+		if err == io.EOF {
+			return l, nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		n, _ := r.FieldPos(0)
+		l = append(l, linha{n, c})
 	}
-	return l, err
 }
 
 var (
@@ -230,21 +276,27 @@ var emailOK = regexp.MustCompile(`^[^\s@<>",;]+@[^\s@<>",;]+$`)
 // EmailValido confere só o formato e o tamanho.
 func EmailValido(e string) bool { return len(e) <= 254 && emailOK.MatchString(e) }
 
-// PresencasTeams soma as entradas de cada pessoa.
-func PresencasTeams(b []byte) ([]Presenca, error) {
+// PresencasTeams soma as entradas de cada pessoa e diz quais linhas ficaram de fora.
+func PresencasTeams(b []byte) ([]Presenca, []Ignorada, error) {
 	l, err := leitura{ateVazia: true, colunas: [][]string{
 		{"email", "endereco de email", "email address", "participant id", "id do participante"},
 		{"duration", "duracao", "inmeeting duration", "duracao da reuniao", "duracao na reuniao", "duracao em reuniao"},
 	}}.tabela(b)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	soma := map[string]int{}
 	var ordem []string
+	var fora []Ignorada
 	for _, x := range l {
-		e := strings.ToLower(x[0])
-		s, ok := SegundosDe(x[1])
-		if !emailOK.MatchString(e) || !ok {
+		e := strings.ToLower(x.C[0])
+		s, ok := SegundosDe(x.C[1])
+		if !EmailValido(e) {
+			fora = append(fora, ignorar(x, SemEmail))
+			continue
+		}
+		if !ok {
+			fora = append(fora, ignorar(x, SemDuracao))
 			continue
 		}
 		if _, tem := soma[e]; !tem {
@@ -253,13 +305,13 @@ func PresencasTeams(b []byte) ([]Presenca, error) {
 		soma[e] += s
 	}
 	if len(ordem) == 0 {
-		return nil, ErrVazio
+		return nil, fora, ErrVazio
 	}
 	r := make([]Presenca, len(ordem))
 	for i, e := range ordem {
 		r[i] = Presenca{e, soma[e]}
 	}
-	return r, nil
+	return r, fora, nil
 }
 
 // Nota é um resultado antigo do Forms ou SharePoint.
@@ -270,22 +322,28 @@ type Nota struct {
 }
 
 // Notas lê as colunas e-mail, acertos e total. Se a pessoa aparece mais de uma vez, vale o melhor resultado.
-func Notas(b []byte) ([]Nota, error) {
+func Notas(b []byte) ([]Nota, []Ignorada, error) {
 	l, err := leitura{colunas: [][]string{
 		{"email", "endereco de email", "email address"},
 		{"acertos", "pontos", "correct", "correct answers", "score", "points"},
 		{"total", "total de questoes", "maximo", "total points", "questions"},
 	}}.tabela(b)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	pos := map[string]int{}
 	var r []Nota
+	var fora []Ignorada
 	for _, x := range l {
-		e := strings.ToLower(x[0])
-		a, err1 := strconv.Atoi(x[1])
-		t, err2 := strconv.Atoi(x[2])
-		if !emailOK.MatchString(e) || err1 != nil || err2 != nil || t < 1 || t > 1000 || a < 0 || a > t {
+		e := strings.ToLower(x.C[0])
+		a, err1 := strconv.Atoi(x.C[1])
+		t, err2 := strconv.Atoi(x.C[2])
+		if !EmailValido(e) {
+			fora = append(fora, ignorar(x, SemEmail))
+			continue
+		}
+		if err1 != nil || err2 != nil || t < 1 || t > 1000 || a < 0 || a > t {
+			fora = append(fora, ignorar(x, SemNota))
 			continue
 		}
 		if i, tem := pos[e]; tem {
@@ -298,9 +356,9 @@ func Notas(b []byte) ([]Nota, error) {
 		r = append(r, Nota{e, a, t})
 	}
 	if len(r) == 0 {
-		return nil, ErrVazio
+		return nil, fora, ErrVazio
 	}
-	return r, nil
+	return r, fora, nil
 }
 
 // CelulaSegura impede que a planilha execute o texto como fórmula.

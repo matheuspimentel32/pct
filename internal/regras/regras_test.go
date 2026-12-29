@@ -3,6 +3,7 @@ package regras
 import (
 	"bytes"
 	"encoding/binary"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -96,8 +97,8 @@ func FuzzCSV(f *testing.F) {
 	f.Add([]byte("email,duration\na@b,1h"))
 	f.Add([]byte{0xff, 0xfe, 'a'})
 	f.Fuzz(func(t *testing.T, b []byte) {
-		_, _ = PresencasTeams(b)
-		_, _ = Notas(b)
+		_, _, _ = PresencasTeams(b)
+		_, _, _ = Notas(b)
 		_, _ = ResultadosPhishing(b)
 	})
 }
@@ -112,13 +113,13 @@ func TestTeams(t *testing.T) {
 		u = append(u, byte(c), byte(c>>8))
 	}
 	for n, b := range map[string][]byte{"utf-16": u, "utf-8": []byte(novo), "windows": []byte("\xef\xbb\xbf" + string(bytes.ReplaceAll([]byte(novo), []byte("\n"), []byte("\r\n"))))} {
-		l, err := PresencasTeams(b)
-		if err != nil || len(l) != 2 || l[0] != (Presenca{"ana@exemplo.test", 2410}) || l[1].Segundos != 3720 {
-			t.Error(n, l, err)
+		l, fora, err := PresencasTeams(b)
+		if err != nil || len(l) != 2 || l[0] != (Presenca{"ana@exemplo.test", 2410}) || l[1].Segundos != 3720 || len(fora) != 1 || fora[0] != (Ignorada{9, "", SemEmail}) {
+			t.Error(n, l, fora, err)
 		}
 	}
 	antigo := "Nome Completo;Hora de Ingresso;Hora de Saída;Duração;E-mail;Função\nAna;x;x;10 min;ana@exemplo.test;Participante\nAna;x;x;00:15:30;Ana@exemplo.test;Participante\n"
-	if l, err := PresencasTeams([]byte(antigo)); err != nil || len(l) != 1 || l[0].Segundos != 1530 {
+	if l, _, err := PresencasTeams([]byte(antigo)); err != nil || len(l) != 1 || l[0].Segundos != 1530 {
 		t.Error("entradas somadas:", l, err)
 	}
 	for s, certo := range map[string]int{"1h 5m 3s": 3903, "45 min": 2700, "3s": 3, "1:30": 5400, "1 hora e 2 minutos": 3720} {
@@ -131,21 +132,33 @@ func TestTeams(t *testing.T) {
 			t.Errorf("%q deveria ser recusado", s)
 		}
 	}
-	if _, err := PresencasTeams([]byte("a,b\n1,2")); err != ErrColunas {
+	if _, _, err := PresencasTeams([]byte("a,b\n1,2")); err != ErrColunas {
 		t.Error(err)
 	}
-	if _, err := PresencasTeams([]byte("email,duracao\n=cmd,2m")); err != ErrVazio {
+	if _, _, err := PresencasTeams([]byte("email,duracao\n=cmd,2m")); err != ErrVazio {
 		t.Error(err)
 	}
-	if _, err := PresencasTeams([]byte("PK\x03\x04\x00\x00")); err != ErrCSV {
+	csv := "\nemail,duracao,obs\nana@x.test,40m,\"a\nb\"\nbia@x.test,abc,\ncaio@x.test,-50,\n"
+	if _, fora, err := PresencasTeams([]byte(csv)); err != nil || fmt.Sprint(fora) != "[{5 bia@x.test duracao} {6 caio@x.test duracao}]" {
+		t.Error("o número é o da linha no arquivo:", fora, err)
+	}
+	if _, _, err := PresencasTeams([]byte("PK\x03\x04\x00\x00")); err != ErrCSV {
 		t.Error("planilha estragada:", err)
 	}
 }
 
 func TestNotas(t *testing.T) {
-	l, err := Notas([]byte("E-mail,Acertos,Total\nana@exemplo.test,3,4\nANA@exemplo.test,4,4\nana@exemplo.test,1,4\nbeto@exemplo.test,5,4\ncaio@exemplo.test,0,4\n"))
-	if err != nil || len(l) != 2 || l[0] != (Nota{"ana@exemplo.test", 4, 4}) {
-		t.Error(l, err)
+	l, fora, err := Notas([]byte("E-mail,Acertos,Total\nana@exemplo.test,3,4\nANA@exemplo.test,4,4\nana@exemplo.test,1,4\nbeto@exemplo.test,5,4\ncaio@exemplo.test,0,4\n"))
+	if err != nil || len(l) != 2 || l[0] != (Nota{"ana@exemplo.test", 4, 4}) || len(fora) != 1 || fora[0] != (Ignorada{5, "beto@exemplo.test", SemNota}) {
+		t.Error(l, fora, err)
+	}
+}
+
+// Linha vazia no meio e texto em várias linhas não desencontram a numeração.
+func TestNumeroDaLinha(t *testing.T) {
+	_, fora, err := Notas([]byte("email,acertos,total,obs\nana@x.test,1,4,\"a\nb\"\n\nbia@x.test,9,5,\nsem,1,4,\n"))
+	if err != nil || fmt.Sprint(fora) != "[{5 bia@x.test nota} {6 sem email}]" {
+		t.Error(fora, err)
 	}
 }
 

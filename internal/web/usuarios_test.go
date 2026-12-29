@@ -71,7 +71,7 @@ func TestUsuarioLocal(t *testing.T) {
 		}
 		return l
 	}
-	for _, x := range [][3]string{{"nome", "", "Preencha"}, {"email", "sem-arroba", "e-mail válido"}, {"email", "a@b\r\nBcc: x@y.test", ""}, {"area", "999", "inválid"}, {"admissao", "2025-02-31", ""},
+	for _, x := range [][3]string{{"nome", "", "Preencha"}, {"email", "sem-arroba", "e-mail válido"}, {"email", "a@b\r\nBcc: x@y.test", ""}, {"area", "999", "inválid"}, {"admissao", "2025-02-31", ""}, {"admissao", "2030-01-01", "não pode ser futura"},
 		{"perfil", "emergencia", "inválid"}, {"perfil", "", "inválid"}} {
 		r := root.seguir("/pessoas", trocar(x[0], x[1])...).deu(t, 200)
 		if a.conta(`SELECT count(*) FROM pessoas`) != 0 {

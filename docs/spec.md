@@ -159,3 +159,7 @@ Quatro perfis, cada um somando ao anterior o que lhe cabe:
 61. **Trocar de celular** exige a senha e um código. O aparelho antigo vale até o novo ser confirmado.
 62. **Perdeu o celular e os códigos:** a administração redefine, nunca o próprio. Gerar nova senha não apaga o segundo fator: são dois botões e dois registros na auditoria.
 63. **Limite de códigos:** 10 errados por conta em 15 minutos, de qualquer origem. Só chega ao código quem acertou a senha.
+64. **Ranking (pedido do dono):** Segurança da Informação e Diretoria não participam. Os pontos delas ficam no histórico. Departamento novo participa até a administração desmarcar.
+65. **Data da presença** não pode ser anterior à data da turma. Vale para o registro manual e para o Teams, não para notas antigas.
+66. **Pontos fora dos ciclos** são aceitos, com aviso: ficam no histórico e não entram no ranking.
+67. **Ajuste repetido:** mesma pessoa, pontos, data e motivo é recusado. Para lançar outro igual de propósito, basta mudar o motivo.

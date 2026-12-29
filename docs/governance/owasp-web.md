@@ -61,6 +61,10 @@ O script agora roda nos dois modos: **882 ataques com login corporativo e 894 se
 - Troca de aparelho com senha errada e redefinição sobre si mesmo: recusadas nos testes em Go (`segundo_fator_test.go`).
 - 29 travas desligadas uma a uma: 26 derrubam algum teste e 3 são redundantes com outra trava (`plans/segundo-fator.md`).
 
+## Repetição em 2026-12-29, correções do primeiro teste
+
+`scripts/ataque-web.py --banco-fora`, com login corporativo: **890 ataques, nenhum passou**. O modo sem login corporativo não foi repetido, porque o acesso não mudou.
+
 ## Riscos abertos
 
 - **Conta root:** acesso total só com senha, sem MFA, por decisão do dono. Um administrador pode redefinir essa senha e usá-la para decidir sobre si mesmo; fica na auditoria.
