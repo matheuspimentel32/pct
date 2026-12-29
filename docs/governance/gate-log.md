@@ -5,9 +5,9 @@
 Reescrever ao fechar cada funcionalidade. A sessão nova lê esta seção e o plano da funcionalidade; as tabelas abaixo são histórico.
 
 - **Gate:** G0 aprovado; primeira entrega (funcionalidades 1 a 13) na `main` pelo pull request 1. **A pré-aprovação dos Gates 1 a 4 terminou:** daqui em diante, cada mudança pede aprovação
-- **Pronto:** funcionalidades 1 a 14, as 8 correções do primeiro teste do dono, as 4 regras que ele definiu (`plans/correcoes-teste-1.md`) e a exclusão de campanha e treinamento sem registros (`plans/excluir-sem-registros.md`). Da 14 em diante, tudo está só na `desenvolvimento`. A exclusão tem o Gate 4 aprovado; a 14, as correções e as regras ainda não. Depois, um pull request
-- **Aberto com o dono:** o Gate 4 da 14, das correções e das regras, e as suposições de `spec.md` ainda sem resposta. Ele autorizou o merge sem testar nem revisar os diffs
-- **Próximo passo:** o que o dono pedir. Para uso real, `checklist-g5.md`, a começar pela revisão humana do código de acesso
+- **Pronto:** funcionalidades 1 a 14, as 8 correções do primeiro teste do dono, as 4 regras que ele definiu (`plans/correcoes-teste-1.md`) e a exclusão de campanha e treinamento sem registros (`plans/excluir-sem-registros.md`). Da 14 em diante, tudo está só na `desenvolvimento`, com o Gate 4 aprovado e sem teste do dono, num pull request aberto para a `main`
+- **Aberto com o dono:** o merge do pull request, que ele pediu para não fazer agora, e as suposições de `spec.md` ainda sem resposta
+- **Próximo passo:** o merge, só quando o dono pedir. Depois, o que ele pedir. Para uso real, `checklist-g5.md`, a começar pela revisão humana do código de acesso
 - **Ambiente:** ramo `desenvolvimento`, Go 1.26.12 fixado em `go.mod`; verificação completa em `scripts/verificar.sh`
 
 ## Decisões
@@ -29,6 +29,7 @@ Uma linha curta por decisão (até uns 300 caracteres; o detalhe fica no plano).
 | 2026-12-29 | G1 | Quatro regras: fora do público-alvo não pontua, prazo também sem registro, nomes sem repetição, desativado conta como concluído | Aprovado. Nas regras 3 e 4, "Concordo com o que você recomendou". A exclusão espera o Gate 3 | Resposta de 2026-12-29, `plans/correcoes-teste-1.md` | matheuspimentel32 |
 | 2026-12-29 | G1, G3 | Excluir campanha e treinamento sem registros, migração 013 | Aprovado: "Aprovo os Gates 1 e 3. Programe a exclusão." | `plans/excluir-sem-registros.md` | matheuspimentel32 |
 | 2026-12-29 | G4 | Excluir campanha e treinamento sem registros | Aprovado, sem teste pelo dono: "Eu aprovo a exclusão, pode fazer o commit. [...] tá com você os testes" | `plans/excluir-sem-registros.md` | matheuspimentel32 |
+| 2026-12-29 | G4 | Funcionalidade 14 (segundo fator), oito correções e quatro regras | Aprovado, sem teste pelo dono: "Aprovo o Gate 4 da funcionalidade 14, das correções e das regras, sem teste meu." Abrir o pull request, sem merge | `plans/segundo-fator.md`, `plans/correcoes-teste-1.md`; commits 64e148b, f807844, bdb1252 | matheuspimentel32 |
 | 2026-12-28 | G1, G3 | Segundo fator obrigatório para usuários locais, migração 012 | Aprovado, com ajuste: "Aprovo sem a root". Risco aceito: a root continua só com senha | `plans/segundo-fator.md` | matheuspimentel32 |
 | 2026-12-27 | G4 | Merge do pull request 1 na `main` | Aprovado, sem teste nem revisão de diff pelo dono ("Vou confiar em você"). Vale para projeto de teste com dados sintéticos; não libera o Gate 5. Encerra a pré-aprovação dos Gates 1 a 4 | Pull request 1 | matheuspimentel32 |
 
