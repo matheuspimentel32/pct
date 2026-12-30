@@ -24,7 +24,6 @@ type Regras struct {
 	PontosInformou         int
 	PontosInformouReportou int
 	PrazoContestar         int
-	RankingCompleto        bool
 	JanelaRenovacao        int
 	DiasPreliminar         int
 }
@@ -33,7 +32,7 @@ func (p *Pedido) regras(c Consultor) (Regras, error) {
 	return um[Regras](p.ctx, c, sqlRegras)
 }
 
-const sqlRegras = `SELECT pontos_treino, pontos_questionario, pontos_reportou, pontos_ignorou, pontos_clicou, pontos_clicou_reportou, pontos_informou, pontos_informou_reportou, prazo_contestar, ranking_completo, janela_renovacao, dias_preliminar FROM configuracao`
+const sqlRegras = `SELECT pontos_treino, pontos_questionario, pontos_reportou, pontos_ignorou, pontos_clicou, pontos_clicou_reportou, pontos_informou, pontos_informou_reportou, prazo_contestar, janela_renovacao, dias_preliminar FROM configuracao`
 
 // Phishing devolve os pontos de um resultado de campanha.
 func (r Regras) Phishing(resultado string) int {

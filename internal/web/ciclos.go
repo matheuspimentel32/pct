@@ -240,20 +240,14 @@ func (p *Pedido) excluirCiclo() error {
 	}), "/gestao/ciclos", "geral.excluido")
 }
 
-// salvarRegrasDoRanking cuida dos prazos e de quem vê o ranking completo.
+// salvarRegrasDoRanking cuida dos prazos do ciclo.
 func (p *Pedido) salvarRegrasDoRanking() error {
 	return p.seguido(voltaPara(p.tx(func(tx pgx.Tx) error {
 		r, err := um[Regras](p.ctx, tx, sqlRegras+` FOR UPDATE`)
 		if err != nil {
 			return err
 		}
-		var m mudancas
-		completo := p.marcado("completo")
-		m.campo("completo", r.RankingCompleto, completo)
-		if _, err := tx.Exec(p.ctx, `UPDATE configuracao SET ranking_completo=$1`, completo); err != nil {
-			return err
-		}
-		return p.mudarRegras(tx, []campoRegra{{"prazo", "prazo_contestar", r.PrazoContestar}, {"preliminar", "dias_preliminar", r.DiasPreliminar}}, 1, 90, m)
+		return p.mudarRegras(tx, []campoRegra{{"prazo", "prazo_contestar", r.PrazoContestar}, {"preliminar", "dias_preliminar", r.DiasPreliminar}}, 1, 90)
 	}), "/gestao/ciclos"), "/gestao/ciclos", "geral.salvo")
 }
 

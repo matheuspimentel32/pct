@@ -70,7 +70,8 @@ func (p *Pedido) telaAcoes() error {
 }
 
 // mudarRegras grava os valores de configuração que mudaram. A auditoria guarda o antigo e o novo.
-func (p *Pedido) mudarRegras(tx pgx.Tx, campos []campoRegra, min, max int, mudou []string) error {
+func (p *Pedido) mudarRegras(tx pgx.Tx, campos []campoRegra, min, max int) error {
+	var mudou []string
 	for _, c := range campos {
 		v, err := p.numero(c.Campo, min, max)
 		if err != nil {
@@ -94,7 +95,7 @@ func (p *Pedido) salvarPontos() error {
 		if err != nil {
 			return err
 		}
-		return p.mudarRegras(tx, camposRegra(r), -1000, 1000, nil)
+		return p.mudarRegras(tx, camposRegra(r), -1000, 1000)
 	}), "/gestao/acoes"), "/gestao/acoes", "geral.salvo")
 }
 

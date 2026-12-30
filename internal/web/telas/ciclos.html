@@ -7,5 +7,4 @@
 <p class="acoes">{{if ne $s "futuro"}}<a class="botao sec" href="/ranking?ciclo={{.ID}}">{{$.T "ranking.titulo"}}</a>{{end}}{{if not .EncerradoEm}}<a class="botao sec" href="/gestao/ciclos/{{.ID}}">{{$.T "geral.editar"}}</a>{{end}}</p></article>{{end}}</section>{{else}}<p class="vazio">{{.T "ciclos.nenhum"}}</p>{{end}}
 <h2>{{.T "ciclos.regras"}}</h2><form method="post" action="/gestao/ciclos/regras" class="cartao estreito">{{template "csrf" .}}
 <label>{{.T "regras.preliminar"}}<input type="number" name="preliminar" min="1" max="90" value="{{.D.R.DiasPreliminar}}" required></label><p class="nota">{{.T "regras.preliminar_explica"}}</p>
-<label>{{.T "regras.prazo"}}<input type="number" name="prazo" min="1" max="90" value="{{.D.R.PrazoContestar}}" required></label>
-<label class="caixa"><input type="checkbox" name="completo" value="sim"{{if .D.R.RankingCompleto}} checked{{end}}>{{.T "regras.completo"}}</label><p class="nota">{{.T "regras.completo_explica"}}</p><button>{{.T "geral.salvar"}}</button></form>{{end}}
+<label>{{.T "regras.prazo"}}<input type="number" name="prazo" min="1" max="90" value="{{.D.R.PrazoContestar}}" required></label><button>{{.T "geral.salvar"}}</button></form>{{end}}

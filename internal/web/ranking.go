@@ -5,7 +5,7 @@ import (
 	"time"
 )
 
-// posicoesVisiveis é o que todo participante enxerga, além da própria posição.
+// posicoesVisiveis é o que todos enxergam. Empatados na última aparecem todos.
 const posicoesVisiveis = 10
 
 // diasNovo é o tempo de casa em que a pessoa aparece com o selo "novo".
@@ -56,14 +56,14 @@ func (p *Pedido) telaRanking() error {
 	if err != nil {
 		return err
 	}
-	r, err := p.regras(p.s.Banco)
-	if err != nil {
-		return err
+	total, completo := len(l), p.Pode("ranking.completo")
+	var minha *linhaRanking
+	if i := slices.IndexFunc(l, func(i linhaRanking) bool { return i.Eu }); i >= 0 {
+		eu := l[i]
+		minha = &eu
 	}
-	total, dentro := len(l), slices.ContainsFunc(l, func(i linhaRanking) bool { return i.Eu })
-	completo := p.Pode("ranking.completo")
-	if !completo && !r.RankingCompleto {
-		l = slices.DeleteFunc(l, func(i linhaRanking) bool { return i.Posicao > posicoesVisiveis && !i.Eu })
+	if !completo { // as demais posições não saem do servidor
+		l = slices.DeleteFunc(l, func(i linhaRanking) bool { return i.Posicao > posicoesVisiveis })
 	}
-	return p.mostrar("ranking", p.T("ranking.titulo"), map[string]any{"Periodo": x, "Linhas": l, "Total": total, "Dentro": dentro, "Situacao": x.Ciclo.Situacao(p.Hoje), "Completo": completo, "Todos": r.RankingCompleto, "Gerir": p.Pode("champions.gerir")})
+	return p.mostrar("ranking", p.T("ranking.titulo"), map[string]any{"Periodo": x, "Linhas": l, "Total": total, "Minha": minha, "Situacao": x.Ciclo.Situacao(p.Hoje), "Completo": completo, "Visiveis": posicoesVisiveis, "Gerir": p.Pode("champions.gerir")})
 }

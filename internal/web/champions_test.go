@@ -308,6 +308,43 @@ func TestContestacoes(t *testing.T) {
 	duda.seguir("/contestacoes", "lancamento", l, "motivo", "x").tem(t, "não pode ser contestado")
 }
 
+// Só quem tem a permissão recebe do servidor o que passa da 10ª posição. A opção antiga, mesmo ligada no banco, não libera nada.
+func TestRankingPorPerfil(t *testing.T) {
+	a := escola(t)
+	ana := a.entrarComo(1, "administrador")
+	a.exec(`UPDATE configuracao SET ranking_completo=true`)
+	a.exec(`INSERT INTO ciclos (nome, inicio, fim) VALUES ('2026','2026-01-01','2026-12-31')`)
+	a.exec(`INSERT INTO pessoas (id, nome, email, area_id, admissao) SELECT 100+n, 'Pessoa '||n, 'p'||n||'@exemplo.test', 902, '2020-01-01' FROM generate_series(1,12) n`)
+	a.exec(`INSERT INTO lancamentos (pessoa_id, valor, fato, competencia, origem, motivo, conta_id, criado_em) SELECT 100+n, 100-least(n,10), '2026-12-10', '2026-12-10', 'ajuste', 'x', (SELECT id FROM contas WHERE pessoa_id=1), now() FROM generate_series(1,12) n`)
+	a.exec(`INSERT INTO lancamentos (pessoa_id, valor, fato, competencia, origem, motivo, conta_id, criado_em) VALUES (3, 1, '2026-12-10', '2026-12-10', 'ajuste', 'x', (SELECT id FROM contas WHERE pessoa_id=1), now())`)
+	ana.ver("/gestao/ciclos").naoTem(t, "ranking completo", `name="completo"`)
+	ana.seguir("/gestao/ciclos/regras", "prazo", "15", "preliminar", "20", "completo", "sim").tem(t, "Alterações salvas")
+	if s := a.txt(`SELECT detalhe FROM auditoria WHERE acao='regras.salvar'`); s != "preliminar: 15 > 20" {
+		t.Error("auditoria:", s)
+	}
+	for _, caminho := range []string{"/ranking", "/ranking?mes=202612", "/ranking?completo=sim"} {
+		for pessoa, grupo := range map[int64]string{3: "colaboradores", 2: "conteudo"} {
+			r := a.entrarComo(pessoa, grupo).ver(caminho).tem(t, "Pessoa 10<", "Pessoa 11<", "Pessoa 12<", "A sua posição", "18 participantes")
+			r.naoTem(t, "Duda Colab", "Fábio Outro", "Ana Adm", "lista completa")
+			if n := strings.Count(r.corpo, "<tr"); n != 1+12 {
+				t.Error(grupo, caminho, "linhas:", n)
+			}
+		}
+		for pessoa, grupo := range map[int64]string{5: "visualizador", 1: "administrador"} {
+			r := a.entrarComo(pessoa, grupo).ver(caminho).tem(t, "Duda Colab", "Fábio Outro", "lista completa", `class="eu"`)
+			r.naoTem(t, "A sua posição")
+			if n := strings.Count(r.corpo, "<tr"); n != 1+18 {
+				t.Error(grupo, caminho, "linhas:", n)
+			}
+		}
+	}
+	// quem está entre os dez aparece na própria lista, sem repetir; quem não participa não tem posição
+	a.exec(`INSERT INTO lancamentos (pessoa_id, valor, fato, competencia, origem, motivo, conta_id, criado_em) VALUES (3, 200, '2026-12-10', '2026-12-10', 'ajuste', 'x', (SELECT id FROM contas WHERE pessoa_id=1), now())`)
+	a.entrarComo(3, "colaboradores").ver("/ranking").tem(t, `class="eu"`, "Caio Colab").naoTem(t, "A sua posição", "Pessoa 12<")
+	a.exec(`UPDATE pessoas SET ranking='fora' WHERE id=3`)
+	a.entrarComo(3, "colaboradores").ver("/ranking").tem(t, "Você não participa").naoTem(t, "A sua posição", "Caio Colab")
+}
+
 func TestRankingECiclos(t *testing.T) {
 	a := escola(t)
 	a.exec(`INSERT INTO pessoas (id, nome, email, area_id, admissao) SELECT 100+n, 'Pessoa '||n, 'p'||n||'@exemplo.test', 902, '2020-01-01' FROM generate_series(1,12) n`)
@@ -347,9 +384,9 @@ func TestRankingECiclos(t *testing.T) {
 	ciclo("1º trimestre de 2027", "2027-01-15", "2027-03-31").tem(t, "Futuro")
 	dois := a.conta(`SELECT max(id) FROM ciclos`)
 
-	r := caio.ver("/ranking").tem(t, "Pessoa 1 <", "novo", `class="eu"`, "Caio Colab", "18 participantes", "dez primeiras posições e a sua", "2º").naoTem(t, "1º trimestre", "preliminar", "Todo o histórico")
-	r.naoTem(t, "Pessoa 12", "Duda Colab", "/gestao/pessoas")
-	if n := strings.Count(r.corpo, "<tr"); n != 1+11+1 { // título, 11 pessoas até a 10ª posição (empate) e a própria
+	r := caio.ver("/ranking").tem(t, "Pessoa 1 <", "novo", "A sua posição", "Só você vê esta posição", "<dd>13º</dd>", "18 participantes", "dez primeiras posições.", "2º").naoTem(t, "1º trimestre", "preliminar", "Todo o histórico")
+	r.naoTem(t, "Pessoa 12", "Duda Colab", "/gestao/pessoas", `class="eu"`)
+	if n := strings.Count(r.corpo, "<tr"); n != 1+11 { // título e 11 pessoas até a 10ª posição (empate); a própria fica fora da lista
 		t.Error("linhas visíveis:", n)
 	}
 	edu.ver("/ranking").tem(t, "Pessoa 12", "Duda Colab").naoTem(t, "/gestao/pessoas")
@@ -364,11 +401,7 @@ func TestRankingECiclos(t *testing.T) {
 	a.exec(`UPDATE pessoas SET ranking='fora' WHERE id=102`)
 	edu.ver("/ranking").tem(t, "16 participantes").naoTem(t, "Pessoa 1<", "Pessoa 2<")
 	a.exec(`UPDATE pessoas SET ranking='area' WHERE id=102`)
-	ana.seguir("/gestao/ciclos/regras", "prazo", "15", "preliminar", "15", "completo", "sim").tem(t, "Alterações salvas")
-	if s := a.txt(`SELECT detalhe FROM auditoria WHERE acao='regras.salvar'`); s != "completo: não > sim" {
-		t.Error("auditoria:", s)
-	}
-	caio.ver("/ranking").tem(t, "Pessoa 12", "lista completa")
+	ana.seguir("/gestao/ciclos/regras", "prazo", "15", "preliminar", "15").tem(t, "Alterações salvas")
 
 	// acabou o último dia: o resultado é preliminar, e o que se decide do período ainda conta nele
 	ctx := context.Background()
@@ -384,7 +417,8 @@ func TestRankingECiclos(t *testing.T) {
 	ana.ver("/gestao/ciclos").tem(t, "Preliminar", "Decida os reportes e as contestações até 15/01/2027", "Contestações abertas</dt><dd>1</dd>", "Reportes sem decisão</dt><dd>2</dd>")
 	ana.decidir(rep, "validado", "4", "")
 	ponto(3, 7, "2026-12-30")
-	caio.ver(ver+"&mes=202612").tem(t, `<td class="num">7</td>`, `<td class="num">20</td>`)
+	caio.ver(ver+"&mes=202612").tem(t, "<dd>7</dd>").naoTem(t, `<td class="num">20</td>`)
+	ana.ver(ver+"&mes=202612").tem(t, `<td class="num">7</td>`, `<td class="num">20</td>`)
 	a.andar(20 * time.Minute) // virou o dia 16
 	a.s.rodada(ctx)
 	a.s.rodada(ctx)

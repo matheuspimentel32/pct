@@ -85,7 +85,7 @@ Quatro perfis, cada um somando ao anterior o que lhe cabe:
 - Todos os valores ficam em "Ações e pontos": treinamento, questionário, seis situações de phishing, tipos de reporte e ações criadas pela administração, que ela mesma lança para cada pessoa.
 - Reporte: entra em análise e termina validado, recusado ou duplicado. Recusado e duplicado exigem resposta. Sair de validado estorna. Cada tipo tem pontos e limite mensal.
 - Só a primeira tentativa do questionário, com 100% de acertos, dá pontos.
-- Ranking: dez primeiras posições e a própria. Empate divide a posição. Participação por departamento, com exceção por pessoa.
+- Ranking: o Colaborador e o Administrador de Conteúdo veem as dez primeiras posições; a própria, se estiver fora delas, aparece separada, só para a pessoa. O Visualizador e o Administrador veem a lista completa. Não há opção que mude isso. Empate divide a posição. Participação por departamento, com exceção por pessoa.
 - Contestação em até 15 dias do registro (configurável), uma por lançamento. Sem registro de pontos, o prazo conta da data da ocorrência.
 - Quem está fora do público-alvo pode ter a participação registrada, mas não pontua.
 - Ciclos têm nome e datas livres e não se sobrepõem. Na data final o ciclo para de contar e o ranking fica preliminar; depois de 15 dias (configurável) fecha sozinho e fica fixo. Pontos decididos depois disso entram na data da decisão.
