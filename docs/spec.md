@@ -243,3 +243,4 @@ Quatro perfis, cada um somando ao anterior o que lhe cabe:
 75. **Contestação de um ponto** conta no ciclo do ponto contestado, para a pendência e para o ajuste.
 76. **A root** também fecha e reabre ciclos, porque tem todas as permissões.
 77. **Verificação da auditoria:** diária e pelo botão. Encontrada uma divergência, o alerta fica na tela inicial até uma verificação sem divergência; não há como "aceitar" uma. Sem verificação por três dias, a tela também avisa.
+78. **Pacote de evidências:** cada item entra pela data em que aconteceu, dentro do período pedido. Os treinamentos pendentes são os do dia em que o pacote é gerado. Quem tem `pessoas.gerir` também pode gerar o próprio pacote; a geração fica na auditoria com o SHA-256 do ZIP.

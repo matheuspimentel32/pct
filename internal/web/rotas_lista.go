@@ -34,6 +34,7 @@ func Rotas() []Rota {
 		{Metodo: "POST", Caminho: "/pessoas/{id}/segundo-fator", Perm: "acesso.gerir", fn: (*Pedido).redefinirFator},
 		{Metodo: "POST", Caminho: "/pessoas/{id}/perfis", Perm: "acesso.gerir", fn: (*Pedido).salvarPerfis},
 		{Metodo: "POST", Caminho: "/pessoas/{id}", Perm: "pessoas.gerir", fn: (*Pedido).salvarPessoa},
+		{Metodo: "POST", Caminho: "/pessoas/{id}/evidencias", Perm: "pessoas.gerir", fn: (*Pedido).gerarEvidencias},
 		{Metodo: "POST", Caminho: "/sincronizar", Perm: "pessoas.gerir", fn: (*Pedido).sincronizarAgora},
 		{Metodo: "GET", Caminho: "/areas", Perm: "pessoas.gerir", fn: (*Pedido).telaAreas},
 		{Metodo: "GET", Caminho: "/areas/nova", Perm: "pessoas.gerir", fn: (*Pedido).telaAreaNova},
