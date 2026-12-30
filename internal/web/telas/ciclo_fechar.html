@@ -1,0 +1,12 @@
+{{define "conteudo"}}<p class="trilha"><a href="/gestao/ciclos">← {{.T "ciclos.titulo"}}</a></p>
+<h1>{{.Titulo}}</h1>
+{{$c := .D.C}}<h2>{{$c.Nome}}</h2><p>{{.T "ciclos.de_ate" (.Data $c.Inicio) (.Data $c.Fim)}} {{.T "ciclos.sera_versao" (.Soma $c.Versao 1)}}</p>
+<dl class="ficha"><div><dt>{{.T "ciclos.participantes"}}</dt><dd>{{.D.Participantes}}</dd></div><div><dt>{{.T "ciclos.registros"}}</dt><dd>{{.D.N.Registros}}</dd></div><div><dt>{{.T "ciclos.estornos"}}</dt><dd>{{.D.N.Estornos}}</dd></div><div><dt>{{.T "ciclos.soma"}}</dt><dd>{{.D.N.Pontos}}</dd></div></dl>
+{{with .D.Primeiros}}<h2>{{$.T "ciclos.primeiros"}}</h2><ul class="itens">{{range .}}<li class="linha"><span>{{$.Ordinal .Posicao}} {{.Nome}}<small>{{.Departamento}}</small></span><strong>{{.Pontos}}</strong></li>{{end}}</ul>{{end}}
+<p><a href="/ranking?ciclo={{$c.ID}}">{{.T "ciclos.ver_ranking"}}</a></p>
+{{if .D.Pendencias}}<h2>{{.T "ciclos.pendencias" (len .D.Pendencias)}}</h2><p class="falha">{{.T "ciclos.pendencias_explica"}}</p>
+<ul class="itens" data-lista>{{range .D.Pendencias}}<li><a href="{{if eq .Tipo "reporte"}}/reportes/{{.ID}}{{else}}/contestacoes?numero={{.ID}}{{end}}">{{$.T (print "alvo." .Tipo)}} #{{.ID}}<small>{{.Autor}}, {{$.Data .Dia}}</small></a></li>{{end}}</ul>
+{{else}}<form method="post" class="cartao estreito">{{template "csrf" .}}<p>{{.T "ciclos.fechar_explica"}}</p>
+<label>{{.T "ciclos.observacao"}}<textarea name="observacao" maxlength="2000" required></textarea></label>
+<label>{{.T "ciclos.digite_fechar"}}<input name="confirmacao" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="20" required></label>
+<p class="acoes"><button>{{.T "ciclos.fechar"}}</button><a class="botao sec" href="/gestao/ciclos">{{.T "geral.cancelar"}}</a></p></form>{{end}}{{end}}

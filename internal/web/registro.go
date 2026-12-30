@@ -107,7 +107,7 @@ func gravidade(acao, resultado string) int {
 		return 6
 	case (strings.HasPrefix(acao, "login.") || acao == "fator.conferir") && resultado != "ok":
 		return 6
-	case resultado == "falha", strings.HasPrefix(acao, "sso."), acao == "pessoa.alterar", acao == "relatorio.exportar", acao == "sistema.parar":
+	case resultado == "falha", strings.HasPrefix(acao, "sso."), acao == "pessoa.alterar", acao == "relatorio.exportar", strings.HasPrefix(acao, "ciclo.") && acao != "ciclo.salvar", acao == "sistema.parar":
 		return 5
 	}
 	return 3

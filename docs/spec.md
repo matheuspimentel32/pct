@@ -45,7 +45,7 @@ Data: 2026-12-27. Dono: matheuspimentel32.
 | SIEM | "A minha empresa usa QRadar, mas pode ser compatível com Splunk, com Sentinel, com o do GCP." Sem e-mail: "só precisa que os logs vão para o SIEM" |
 | Auditoria | Seguir o guia de logs da OWASP: quem fez, de qual IP e com informação suficiente |
 | Treinamento por ano | O treinamento é o mesmo; o relatório precisa de opção para ver 2025, 2026, 2027. "Isso é só para coleta do relatório" |
-| Fim do ciclo | A: na data final para de contar, mostra o ranking como preliminar e fecha sozinho após 15 dias, prazo para decidir o que está aberto |
+| Fim do ciclo (substituída em 2026-12-30: fechamento manual) | A: na data final para de contar, mostra o ranking como preliminar e fecha sozinho após 15 dias, prazo para decidir o que está aberto |
 | Ciclos | Nome e datas livres: 2026 anual, 2027 semestral, 2028 talvez trimestral |
 | Pontuação | "Vamos juntar tudo em uma tela, ações e pontos", com possibilidade de criar ações |
 | Phishing | "Todas essas situações serão parametrizadas", inclusive clicou e reportou. Excel com nome, e-mail, departamento, localização, gestor, recebeu, clicou, submeteu dados e reportou |
@@ -56,6 +56,72 @@ Data: 2026-12-27. Dono: matheuspimentel32.
 Pedido do dono, sem alteração:
 
 > Eu quero um outro ajuste. Eu sei que eu falei que a aplicação seria por SSO, mas eu quero a possibilidade de cadastro de usuários dentro da própria ferramenta. E quando habilitar o SSO, esses usuários seriam desativados, né? Eles não funcionariam mais. Mas eu quero que para uma empresa que não tem SSO, que não tem essa configuração ativa, quero que seja criado usuários dentro do próprio sistema, tá? E quando ativar o SSO, esses usuários não vão mais funcionar.
+
+## Seis itens: ranking, ciclo, trilha, evidências, antivírus e painel (2026-12-30)
+
+Pedido do dono, sem alteração. Desenho, SQL e decisões D1 a D4 em `docs/governance/plans/ciclo-trilha-evidencias-antivirus-painel.md`.
+
+> Implemente no PCT os seis itens abaixo. Antes de codar, analise o que já existe, reaproveite e me apresente um plano curto. Siga a governança do projeto: PostgreSQL, mínimo de dependências, dados fictícios, PT-BR e EN-US, layout responsivo. Toda permissão deve ser validada no servidor, não só na tela.
+>
+> 1. RANKING
+> - O Colaborador e o Administrador de Conteúdo veem somente as 10 primeiras posições. Empatados na 10ª posição aparecem todos.
+> - A própria posição, se estiver fora das 10, aparece só para a pessoa, separada da lista.
+> - O Administrador vê o ranking completo. Manter o acesso atual do Visualizador.
+> - Remover a opção "Exibir o ranking completo a todos os colaboradores".
+> - O servidor não deve enviar as demais posições a quem não pode vê-las.
+>
+> 2. FECHAMENTO FORMAL DO CICLO
+> - Estados: Futuro, Em andamento, Resultado preliminar, Aguardando fechamento, Fechado.
+> - O fim do prazo preliminar não torna mais o ciclo definitivo: ele passa a "Aguardando fechamento".
+> - Somente o Administrador fecha, com resumo na tela, observação obrigatória e confirmação digitada.
+> - Bloquear o fechamento se houver reporte sem decisão ou contestação aberta do ciclo, listando as pendências.
+> - Ao fechar, gravar uma cópia imutável: participantes, posições, pontos, valores das ações, regras do ciclo, quem fechou e quando.
+> - Ciclo fechado não recebe nem estorna pontos e não pode ser editado nem excluído. Lançamentos posteriores ficam só no histórico, com aviso.
+> - Reabrir exige Administrador e justificativa. O fechamento anterior é preservado, e o novo gera outra versão.
+> - Permitir exportar o resultado fechado em CSV.
+>
+> 3. TRILHA DE AUDITORIA PROTEGIDA
+> - O usuário de banco da aplicação só pode inserir e consultar a auditoria, sem ser dono da tabela. As migrações usam outro usuário.
+> - Bloquear também no banco UPDATE, DELETE e TRUNCATE nessa tabela.
+> - Encadear os registros por hash, cada um incluindo o hash do anterior, tratando gravações simultâneas.
+> - Criar a ação "Verificar integridade" para o Administrador, indicando o primeiro registro divergente, e uma verificação diária automática com alerta na tela inicial.
+> - Preservar os registros atuais e iniciar o encadeamento a partir deles.
+> - Documentar que o superusuário do banco ainda pode contornar os bloqueios, e que a cópia no SIEM é a proteção complementar.
+>
+> 4. PACOTE DE EVIDÊNCIAS POR COLABORADOR
+> - O Administrador escolhe o colaborador e as datas inicial e final, e baixa um ZIP.
+> - Conteúdo: dados cadastrais, treinamentos concluídos e pendentes, presenças, texto e data das declarações aceitas, notas e tentativas, versão do material, pontos e estornos, resultados de phishing, reportes e contestações com as decisões.
+> - Formato: um resumo em HTML pronto para impressão, arquivos CSV e uma lista com o hash SHA-256 de cada arquivo.
+> - Proteger os CSV contra fórmulas. Não incluir os anexos dos reportes, apenas nome e hash.
+> - Registrar na auditoria quem gerou, de quem e o período. Não manter o ZIP no servidor após o download.
+>
+> 5. ANTIVÍRUS COM CLAMAV
+> - Verificar todo arquivo enviado: anexos de reporte, vídeos, PDFs, planilhas e logo.
+> - Usar o serviço clamd na rede interna, sem exposição externa, e manter as assinaturas atualizadas.
+> - O arquivo fica em área temporária e só é armazenado, processado ou disponibilizado depois de aprovado.
+> - Se houver ameaça: bloquear, apagar o temporário, mostrar "Arquivo bloqueado: possível ameaça detectada. Fale com a equipe de Segurança." e registrar na auditoria pessoa, arquivo, hash e ameaça.
+> - Se o antivírus estiver indisponível, der erro ou exceder o limite: recusar o envio com mensagem clara e alertar o Administrador. Nunca aceitar sem verificação.
+> - Compatibilizar os limites do ClamAV com os do PCT (vídeo de até 500 MB) e mostrar "Verificando arquivo" durante a análise.
+> - Mostrar ao Administrador a situação do serviço e a data das assinaturas.
+> - Verificar também os arquivos já armazenados.
+>
+> 6. PAINEL EXECUTIVO NA TELA INICIAL
+> - Visível somente ao Administrador, acima das pendências pessoais dele. Os demais perfis mantêm a tela atual.
+> - Mostrar: percentual de conclusão dos obrigatórios, conclusão por departamento, atrasados, e evolução de cliques, dados informados e reportes de phishing entre campanhas, em percentual de quem recebeu.
+> - Mostrar também reportes sem decisão, contestações abertas e situação do ciclo.
+> - Filtros por período e departamento. Cada indicador leva à lista correspondente.
+> - Exibir o critério de cálculo de cada indicador e tratar a ausência de dados.
+>
+> FORA DO ESCOPO: visão do gestor, trilhas automáticas, dupla aprovação e qualquer item não citado. Não implemente.
+>
+> ENTREGA
+> - Implementar um item por vez, com migração reversível quando possível e testes automatizados de sucesso, erro e permissão.
+> - Testar o antivírus com o arquivo padrão EICAR, nunca com malware real.
+> - Testar a tentativa de alterar e excluir registros de auditoria direto no banco com o usuário da aplicação.
+> - Executar os testes de regressão e atualizar a documentação.
+> - Ao final, listar o que mudou, o que ficou pendente e as decisões tomadas.
+>
+> Além disso, tire também essa mensagem da tela de login do PCT
 
 ## Escopo
 
@@ -88,7 +154,9 @@ Quatro perfis, cada um somando ao anterior o que lhe cabe:
 - Ranking: o Colaborador e o Administrador de Conteúdo veem as dez primeiras posições; a própria, se estiver fora delas, aparece separada, só para a pessoa. O Visualizador e o Administrador veem a lista completa. Não há opção que mude isso. Empate divide a posição. Participação por departamento, com exceção por pessoa.
 - Contestação em até 15 dias do registro (configurável), uma por lançamento. Sem registro de pontos, o prazo conta da data da ocorrência.
 - Quem está fora do público-alvo pode ter a participação registrada, mas não pontua.
-- Ciclos têm nome e datas livres e não se sobrepõem. Na data final o ciclo para de contar e o ranking fica preliminar; depois de 15 dias (configurável) fecha sozinho e fica fixo. Pontos decididos depois disso entram na data da decisão.
+- Ciclos têm nome e datas livres e não se sobrepõem. Situações: Futuro, Em andamento, Resultado preliminar (15 dias depois da data final, configurável), Aguardando fechamento e Fechado. Nada fecha sozinho.
+- Só o Administrador fecha, em "Aguardando fechamento", sem reporte em análise nem contestação aberta do ciclo, com observação e a palavra "confirmar". Cada fechamento grava uma versão imutável: resultado, valores das ações, regras, quem e quando. Sai em CSV.
+- Pontos e estornos que chegam depois do fechamento ficam na data do fato, só no histórico, com aviso. Reabrir pede justificativa, preserva a versão anterior e faz esses pontos contarem na seguinte.
 - Campanha de phishing: planilha Excel ou CSV com nome, e-mail, departamento, localização, gestor, recebeu, clicou, submeteu dados e reportou. O sistema fornece o modelo.
 
 **Acesso e sistema**
@@ -128,7 +196,7 @@ Quatro perfis, cada um somando ao anterior o que lhe cabe:
 28. **Limite de 20 reportes por pessoa em 24 horas**, para a fila e o disco não serem enchidos.
 29. **Anexo** precisa ter extensão que combine com o conteúdo (PNG, JPG, PDF ou TXT), só abre por download, e a leitura por administrador fica na auditoria.
 30. **Reporte registrado por um administrador em nome de alguém** pode ser decidido por ele mesmo; o próprio reporte, não. (Respondida: sim.)
-31. **Reportes e contestações sem decisão** não impedem o ciclo de fechar na data. Se forem decididos depois, os pontos entram na data da decisão.
+31. **Reportes e contestações sem decisão** impedem o fechamento do ciclo. Se chegarem depois dele, os pontos ficam só no histórico.
 32. **Avisos reunidos:** cada pessoa recebe um e-mail por vez, com todos os avisos do momento, e cada aviso sai uma vez por renovação.
 33. **Falha no envio:** até cinco tentativas, com espera de 1, 2, 4 e 8 horas. Quem conclui o treinamento antes do envio não é avisado.
 34. **Sincronização a cada hora** (respondida), todos os dias. Se falhar, tenta de novo na hora seguinte. O administrador também pode sincronizar na hora, em Colaboradores.
@@ -145,8 +213,8 @@ Quatro perfis, cada um somando ao anterior o que lhe cabe:
 45. **Situações novas de phishing:** "clicou e reportou" e "informou dados e reportou" começam em 5 pontos. Todas as seis são configuráveis.
 46. **Ação repetida:** quem já tem a mesma ação, na mesma data e com a mesma descrição, não pontua de novo. Assim um clique duplo não soma duas vezes. Ninguém lança ação a favor de si mesmo.
 47. **Registros antigos** só tinham o mês. Na migração 010 eles ficam no dia 1.
-48. **Reduzir os dias de ranking preliminar** pode fechar na hora um ciclo que já passou do novo prazo.
-49. **Ciclo:** até cerca de três anos. Não pode ser criado já vencido, e ciclo definitivo não muda.
+48. **Reduzir os dias de ranking preliminar** pode levar um ciclo já terminado a "Aguardando fechamento" na hora. Não fecha nada.
+49. **Ciclo:** até cerca de três anos. Pode ser cadastrado depois de terminado, porque só aguarda o fechamento. O que já foi fechado uma vez não muda nome nem datas e não é excluído, mesmo reaberto.
 50. **Voltar as migrações 009 e 010** é recusado quando há dados que a versão anterior não saberia guardar.
 51. **Usuário local entra com o e-mail** e uma senha com a mesma regra da root (14 caracteres, com maiúsculas, minúsculas, números e especiais). Só a administração e a root cadastram, definem perfis e geram senha. Não há cadastro pela própria pessoa.
 52. **Senha provisória:** gerada pelo sistema, aparece uma única vez na tela de quem cadastrou, vale 7 dias e só serve para definir a senha. Não vai por e-mail, porque sem o login corporativo o PCT não envia e-mail.
@@ -170,3 +238,7 @@ Quatro perfis, cada um somando ao anterior o que lhe cabe:
 70. **Treinamento desativado (regra do dono):** continua no total de concluídos de quem concluiu e está no público-alvo, mesmo depois da validade. Não aparece na lista nem nos relatórios.
 71. **Registro que impede a exclusão:** presença excluída e resultado substituído também contam. Abrir o PDF ou assistir ao vídeo conta como andamento, inclusive para quem criou o treinamento, se estiver no público-alvo.
 72. **Importação sem nenhum registro gravado** não impede a exclusão. A confirmação dela continua na auditoria.
+73. **Ciclos definitivos antes desta versão** viram a versão 1, "fechado pelo sistema", com nome e departamento do dia da migração e sem cópia das regras, que não foram guardadas.
+74. **Quem saiu da empresa** não aparece no ranking da tela, mas está na cópia e no CSV, que são só do Administrador.
+75. **Contestação de um ponto** conta no ciclo do ponto contestado, para a pendência e para o ajuste.
+76. **A root** também fecha e reabre ciclos, porque tem todas as permissões.

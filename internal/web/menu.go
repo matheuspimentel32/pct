@@ -126,6 +126,9 @@ func (p *Pedido) prepararTela(t *Tela) error {
 				t.Falha = p.T(a.Chave, a.Args...)
 			} else {
 				t.Aviso = p.T(a.Chave, a.Args...)
+				if a.Tardio {
+					t.Aviso += " " + p.T("pontos.tardio_aviso")
+				}
 			}
 		}
 	}

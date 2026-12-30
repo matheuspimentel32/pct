@@ -37,7 +37,7 @@ func (p *Pedido) telaContestacoes() error {
 	gerir := p.Pode("champions.gerir")
 	l, err := lista[Contestacao](p.ctx, p.s.Banco, `SELECT c.id, c.pessoa_id, p.nome AS autor, c.lancamento_id, c.fato, c.motivo, c.estado, c.resposta, c.criada_em,
 		(SELECT valor FROM lancamentos l WHERE l.contestacao_id=c.id AND l.estorno_de IS NULL) AS ajuste
-		FROM contestacoes c JOIN pessoas p ON p.id=c.pessoa_id WHERE ($1 OR c.pessoa_id=$2) AND ($3='' OR c.estado=$3) ORDER BY c.id DESC`, gerir, p.conta.PessoaID, estado)
+		FROM contestacoes c JOIN pessoas p ON p.id=c.pessoa_id WHERE ($1 OR c.pessoa_id=$2) AND ($3='' OR c.estado=$3) AND ($4=0 OR c.id=$4) ORDER BY c.id DESC`, gerir, p.conta.PessoaID, estado, p.qid("numero"))
 	if err != nil {
 		return err
 	}
@@ -59,7 +59,7 @@ func (p *Pedido) telaContestacoes() error {
 			}
 		}
 	}
-	return p.mostrar("contestacoes", p.T("contestacoes.titulo"), map[string]any{"Linhas": l, "Estado": estado, "Estados": estadosContestacao, "Gerir": gerir})
+	return p.mostrar("contestacoes", p.T("contestacoes.titulo"), map[string]any{"Linhas": l, "Estado": estado, "Estados": estadosContestacao, "Gerir": gerir, "Numero": p.qid("numero")})
 }
 
 // contestaveis são os próprios lançamentos dentro do prazo e ainda não contestados.
@@ -157,11 +157,12 @@ func (p *Pedido) decidirContestacao() error {
 			}
 		}
 		return p.tx(func(tx pgx.Tx) error {
+			// o ajuste conta no mesmo ciclo do ponto contestado
 			c, err := um[struct {
 				PessoaID int64
 				Fato     time.Time
 				Estado   string
-			}](p.ctx, tx, `SELECT pessoa_id, fato, estado FROM contestacoes WHERE id=$1 FOR UPDATE`, id)
+			}](p.ctx, tx, `SELECT c.pessoa_id, coalesce((SELECT competencia FROM lancamentos l WHERE l.id=c.lancamento_id), c.fato) AS fato, c.estado FROM contestacoes c WHERE id=$1 FOR UPDATE`, id)
 			if err != nil {
 				return err
 			}

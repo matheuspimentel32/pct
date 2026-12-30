@@ -1,7 +1,6 @@
 package web
 
 import (
-	"context"
 	"fmt"
 	"slices"
 	"strings"
@@ -15,26 +14,44 @@ type Ciclo struct {
 	ID          int64
 	Nome        string
 	Inicio, Fim time.Time // os dois dias contam
-	EncerradoEm *time.Time
-	Preliminar  int // dias entre o fim e o resultado definitivo
+	Preliminar  int       // dias entre o fim e a espera pelo fechamento
+	Versao      int       // do último fechamento, ainda que reaberto; zero: nunca foi fechado
+
+	// só com o ciclo fechado
+	FechamentoID *int64
+	FechadoEm    *time.Time
 }
 
-const sqlCiclos = `SELECT c.id, c.nome, c.inicio, c.fim, c.encerrado_em, g.dias_preliminar AS preliminar FROM ciclos c CROSS JOIN configuracao g`
+const sqlCiclos = `SELECT c.id, c.nome, c.inicio, c.fim, g.dias_preliminar AS preliminar, coalesce(f.versao,0) AS versao, CASE WHEN o.fechamento_id IS NULL THEN f.id END AS fechamento_id, CASE WHEN o.fechamento_id IS NULL THEN f.fechado_em END AS fechado_em
+	FROM ciclos c CROSS JOIN configuracao g LEFT JOIN LATERAL (SELECT id, versao, fechado_em FROM ciclo_fechamentos WHERE ciclo_id=c.id ORDER BY versao DESC LIMIT 1) f ON true LEFT JOIN ciclo_reaberturas o ON o.fechamento_id=f.id`
 
-// Prazo é o último dia para decidir o que está aberto. No dia seguinte o resultado fica definitivo.
+// Situações do ciclo. Só o fechamento é gravado; as outras saem das datas.
+const (
+	cicloFuturo     = "futuro"
+	cicloAndamento  = "andamento"
+	cicloPreliminar = "preliminar"
+	cicloAguardando = "aguardando"
+	cicloFechado    = "fechado"
+)
+
+// Prazo é o último dia para decidir o que está aberto. No dia seguinte o ciclo aguarda o fechamento.
 func (c Ciclo) Prazo() time.Time { return c.Fim.AddDate(0, 0, c.Preliminar) }
 
 // Situacao diz em que ponto o ciclo está.
 func (c Ciclo) Situacao(hoje time.Time) string {
 	switch {
-	case c.EncerradoEm != nil:
-		return "definitivo"
+	case c.FechamentoID != nil:
+		return cicloFechado
+	case c.Versao > 0: // reaberto
+		return cicloAguardando
 	case hoje.Before(c.Inicio):
-		return "futuro"
-	case hoje.After(c.Fim):
-		return "preliminar"
+		return cicloFuturo
+	case !hoje.After(c.Fim):
+		return cicloAndamento
+	case !hoje.After(c.Prazo()):
+		return cicloPreliminar
 	}
-	return "andamento"
+	return cicloAguardando
 }
 
 // mesCiclo é um mês do ciclo, cortado nas datas dele. Valor é AAAAMM.
@@ -112,8 +129,8 @@ type cicloResumo struct {
 func (p *Pedido) telaCiclos() error {
 	l, err := lista[cicloResumo](p.ctx, p.s.Banco, `SELECT c.*,
 		(SELECT count(*) FROM lancamentos l WHERE l.competencia BETWEEN c.inicio AND c.fim)::int AS registros,
-		(SELECT count(*) FROM contestacoes x LEFT JOIN lancamentos l ON l.id=x.lancamento_id WHERE x.estado='aberta' AND coalesce(l.competencia, x.fato) BETWEEN c.inicio AND c.fim)::int AS abertas,
-		(SELECT count(*) FROM reportes r WHERE r.estado='em_analise' AND r.ocorrido BETWEEN c.inicio AND c.fim)::int AS sem_decisao
+		(SELECT count(*) FROM (`+sqlPendencias+`) n WHERE n.tipo='contestacao' AND n.dia BETWEEN c.inicio AND c.fim)::int AS abertas,
+		(SELECT count(*) FROM (`+sqlPendencias+`) n WHERE n.tipo='reporte' AND n.dia BETWEEN c.inicio AND c.fim)::int AS sem_decisao
 		FROM (`+sqlCiclos+`) c ORDER BY c.inicio DESC`)
 	if err != nil {
 		return err
@@ -134,13 +151,13 @@ func (p *Pedido) telaCicloNovo() error {
 	return p.mostrar("ciclo", p.T("ciclos.novo"), Ciclo{Inicio: ini, Fim: ini.AddDate(0, 6, -1)})
 }
 
-// cicloAberto lê o ciclo da rota. O definitivo não pode ser alterado nem excluído.
+// cicloAberto lê o ciclo da rota. O que já foi fechado uma vez não pode ser alterado nem excluído, mesmo reaberto.
 func (p *Pedido) cicloAberto() (Ciclo, error) {
-	id, err := p.id("id")
-	if err != nil {
-		return Ciclo{}, err
+	c, err := p.cicloDaRota()
+	if err == nil && c.Versao > 0 {
+		return c, errNaoExiste
 	}
-	return um[Ciclo](p.ctx, p.s.Banco, sqlCiclos+` WHERE c.id=$1 AND c.encerrado_em IS NULL`, id)
+	return c, err
 }
 
 func (p *Pedido) telaCiclo() error {
@@ -186,19 +203,11 @@ func (p *Pedido) salvarCiclo() error {
 			return recusar("ciclos.datas")
 		}
 		return p.tx(func(tx pgx.Tx) error {
-			r, err := p.regras(tx)
-			if err != nil {
-				return err
-			}
-			// um ciclo que já nasce vencido ficaria definitivo em seguida, sem tempo de corrigir
-			if fim.AddDate(0, 0, r.DiasPreliminar).Before(p.Hoje) {
-				return recusar("ciclos.vencido", p.Data(p.Hoje.AddDate(0, 0, -r.DiasPreliminar)))
-			}
 			var antes Ciclo
 			if id == 0 {
 				id, err = valor[int64](p.ctx, tx, `INSERT INTO ciclos (nome, inicio, fim, conta_id) VALUES ($1,$2,$3,$4) RETURNING id`, nome, ini, fim, p.conta.ID)
 			} else {
-				if antes, err = um[Ciclo](p.ctx, tx, sqlCiclos+` WHERE c.id=$1 AND c.encerrado_em IS NULL FOR UPDATE OF c`, id); err != nil {
+				if antes, err = um[Ciclo](p.ctx, tx, sqlCiclos+` WHERE c.id=$1 AND f.id IS NULL FOR UPDATE OF c`, id); err != nil {
 					return err
 				}
 				_, err = tx.Exec(p.ctx, `UPDATE ciclos SET nome=$2, inicio=$3, fim=$4 WHERE id=$1`, id, nome, ini, fim)
@@ -232,7 +241,7 @@ func (p *Pedido) excluirCiclo() error {
 		return err
 	}
 	return p.seguido(p.tx(func(tx pgx.Tx) error {
-		nome, err := valor[string](p.ctx, tx, `DELETE FROM ciclos WHERE id=$1 AND encerrado_em IS NULL RETURNING nome`, id)
+		nome, err := valor[string](p.ctx, tx, `DELETE FROM ciclos WHERE id=$1 AND NOT EXISTS (SELECT 1 FROM ciclo_fechamentos WHERE ciclo_id=$1) RETURNING nome`, id)
 		if err != nil {
 			return err
 		}
@@ -255,36 +264,4 @@ func (p *Pedido) salvarRegrasDoRanking() error {
 func (p *Pedido) confirmou() bool {
 	c := strings.ToLower(strings.TrimSpace(p.form.Get("confirmacao")))
 	return c == "confirmar" || c == "confirm"
-}
-
-// encerrarCiclos torna definitivo o ciclo cujo prazo passou. A trava exclusiva espera os lançamentos em curso e barra os seguintes.
-func (s *Servidor) encerrarCiclos(ctx context.Context) error {
-	hoje := diaDe(s.Agora())
-	vencidos := sqlCiclos + ` WHERE c.encerrado_em IS NULL AND c.fim + g.dias_preliminar < $1 ORDER BY c.inicio`
-	if l, err := lista[Ciclo](ctx, s.Banco, vencidos, hoje); err != nil || len(l) == 0 {
-		return err // na maior parte do tempo não há o que fazer, e a trava nem é pedida
-	}
-	return pgx.BeginFunc(ctx, s.Banco, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(727005)`); err != nil {
-			return err
-		}
-		l, err := lista[Ciclo](ctx, tx, vencidos+` FOR UPDATE OF c`, hoje) // outra instância pode ter encerrado enquanto esta esperava
-		if err != nil {
-			return err
-		}
-		for _, c := range l {
-			for _, m := range append([]mesCiclo{{0, c.Inicio, c.Fim.AddDate(0, 0, 1)}}, c.meses()...) {
-				if _, err := tx.Exec(ctx, `INSERT INTO ciclo_ranking (ciclo_id, mes, pessoa_id, posicao, pontos) SELECT $3,$4, r.pessoa_id, r.posicao, r.pontos FROM (`+sqlRanking+`) r`, m.Ini, m.Fim, c.ID, m.Valor); err != nil {
-					return err
-				}
-			}
-			if _, err := tx.Exec(ctx, `UPDATE ciclos SET encerrado_em=$2 WHERE id=$1`, c.ID, s.Agora()); err != nil {
-				return err
-			}
-			if err := auditar(ctx, tx, nil, "ciclo.encerrar", alvo("ciclo", c.ID), "ok", "nome: "+c.Nome); err != nil {
-				return err
-			}
-		}
-		return nil
-	})
 }

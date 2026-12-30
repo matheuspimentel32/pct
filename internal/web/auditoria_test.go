@@ -19,7 +19,7 @@ import (
 // Toda ação auditada tem nome nos dicionários, e todo nome corresponde a uma ação.
 func TestAcoesTemNome(t *testing.T) {
 	acao := regexp.MustCompile(`(?:\bacao(?:, ip)? :?= |[aA]uditar(?:Como)?\([^"\n]*|eventoAvulso\(|lerReporte\()"([a-z]+(?:\.[a-z]+)?)"`)
-	usadas := map[string]bool{}
+	usadas := map[string]bool{"ciclo.encerrar": true} // só em registros antigos: o ciclo deixou de fechar sozinho
 	fontes, _ := filepath.Glob("*.go")
 	for _, f := range fontes {
 		if strings.HasSuffix(f, "_test.go") {

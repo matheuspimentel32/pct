@@ -120,6 +120,11 @@ func Rotas() []Rota {
 		{Metodo: "GET", Caminho: "/gestao/ciclos/{id}", Perm: "champions.gerir", fn: (*Pedido).telaCiclo},
 		{Metodo: "GET", Caminho: "/gestao/ciclos/{id}/excluir", Perm: "champions.gerir", fn: (*Pedido).telaExcluirCiclo},
 		{Metodo: "POST", Caminho: "/gestao/ciclos/{id}/excluir", Perm: "champions.gerir", fn: (*Pedido).excluirCiclo},
+		{Metodo: "GET", Caminho: "/gestao/ciclos/{id}/fechar", Perm: "champions.gerir", fn: (*Pedido).telaFecharCiclo},
+		{Metodo: "POST", Caminho: "/gestao/ciclos/{id}/fechar", Perm: "champions.gerir", fn: (*Pedido).fecharCiclo},
+		{Metodo: "GET", Caminho: "/gestao/ciclos/{id}/fechamentos", Perm: "champions.gerir", fn: (*Pedido).telaFechamentos},
+		{Metodo: "GET", Caminho: "/gestao/ciclos/{id}/fechamentos/{versao}/csv", Perm: "champions.gerir", fn: (*Pedido).baixarFechamento},
+		{Metodo: "POST", Caminho: "/gestao/ciclos/{id}/reabrir", Perm: "champions.gerir", fn: (*Pedido).reabrirCiclo},
 		// Sistema
 		{Metodo: "GET", Caminho: "/gestao/avisos", Perm: "sistema.gerir", fn: (*Pedido).telaAvisos},
 		{Metodo: "POST", Caminho: "/gestao/avisos", Perm: "sistema.gerir", fn: (*Pedido).salvarAvisos},

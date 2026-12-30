@@ -48,8 +48,9 @@ func bancoNovo(t *testing.T) (*pgxpool.Pool, *pgx.Conn) {
 	t.Cleanup(func() { dono.Close(ctx) })
 	// as migrações se recusam a voltar com pontos, ciclos e senhas de pessoas: apaga os do teste anterior
 	if _, err := dono.Exec(ctx, `DO $$ BEGIN IF to_regclass('pct.lancamentos') IS NOT NULL THEN
-		ALTER TABLE lancamentos DISABLE TRIGGER USER; ALTER TABLE contestacoes DISABLE TRIGGER USER; ALTER TABLE ciclo_ranking DISABLE TRIGGER USER; ALTER TABLE ciclos DISABLE TRIGGER USER;
-		UPDATE contestacoes SET lancamento_id=NULL; DELETE FROM lancamentos; DELETE FROM ciclo_ranking; DELETE FROM ciclos;
+		ALTER TABLE lancamentos DISABLE TRIGGER USER; ALTER TABLE contestacoes DISABLE TRIGGER USER; ALTER TABLE ciclos DISABLE TRIGGER USER;
+		ALTER TABLE ciclo_fechamentos DISABLE TRIGGER USER; ALTER TABLE ciclo_reaberturas DISABLE TRIGGER USER; ALTER TABLE ciclo_resultados DISABLE TRIGGER USER; DELETE FROM ciclo_resultados; DELETE FROM ciclo_reaberturas; DELETE FROM ciclo_fechamentos;
+		UPDATE contestacoes SET lancamento_id=NULL; DELETE FROM lancamentos; DELETE FROM ciclos;
 		UPDATE contas SET senha=NULL, senha_estado=NULL, provisoria_ate=NULL WHERE pessoa_id IS NOT NULL; END IF; END $$`); err != nil {
 		t.Fatal(err)
 	}

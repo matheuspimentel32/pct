@@ -51,7 +51,7 @@ type lancamento struct {
 	online                                                    bool // a própria pessoa concluiu; ninguém registrou por ela
 }
 
-// travarPontos vem antes de qualquer leitura que decide um lançamento. Espera um encerramento em curso e faz fila por pessoa.
+// travarPontos vem antes de qualquer leitura que decide um lançamento. Espera um fechamento em curso e faz fila por pessoa.
 func (p *Pedido) travarPontos(tx pgx.Tx, pessoa int64) error {
 	if _, err := tx.Exec(p.ctx, `SELECT pg_advisory_xact_lock_shared(727005)`); err != nil {
 		return err
@@ -60,7 +60,15 @@ func (p *Pedido) travarPontos(tx pgx.Tx, pessoa int64) error {
 	return err
 }
 
-// lancar grava pontos no dia do fato, ou no dia de hoje se o ciclo do fato já é definitivo.
+// sqlNoFechado avisa que o ponto acabou de entrar num ciclo fechado: fica só no histórico.
+const sqlNoFechado = `EXISTS (SELECT 1 FROM ciclos c WHERE l.competencia BETWEEN c.inicio AND c.fim AND ciclo_fechado(c.id))`
+
+type gravado struct {
+	ID     int64
+	Tardio bool
+}
+
+// lancar grava pontos no dia do fato. Se o ciclo dele já está fechado, o resultado não muda e quem registrou é avisado.
 func (p *Pedido) lancar(tx pgx.Tx, l lancamento) error {
 	if err := p.travarPontos(tx, l.pessoa); err != nil {
 		return err
@@ -69,13 +77,14 @@ func (p *Pedido) lancar(tx pgx.Tx, l lancamento) error {
 	if l.online {
 		conta = nil
 	}
-	id, err := valor[int64](p.ctx, tx, `INSERT INTO lancamentos (pessoa_id, valor, fato, competencia, origem, conclusao_id, tentativa_id, resultado_id, reporte_id, tipo_id, contestacao_id, motivo, conta_id, criado_em)
-		VALUES ($1,$2,$3,competencia($3,$4),$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING id`,
+	n, err := um[gravado](p.ctx, tx, `INSERT INTO lancamentos AS l (pessoa_id, valor, fato, competencia, origem, conclusao_id, tentativa_id, resultado_id, reporte_id, tipo_id, contestacao_id, motivo, conta_id, criado_em)
+		VALUES ($1,$2,$3,competencia($3,$4),$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING id, `+sqlNoFechado+` AS tardio`,
 		l.pessoa, l.valor, l.fato, p.Hoje, l.origem, l.conclusao, l.tentativa, l.resultado, l.reporte, l.tipo, l.contestac, l.motivo, conta, p.Agora)
 	if err != nil {
 		return err
 	}
-	return p.auditar(tx, "pontos.lancar", fmt.Sprintf("lancamento:%d pessoa:%d", id, l.pessoa), "ok")
+	p.tardio = p.tardio || n.Tardio
+	return p.auditar(tx, "pontos.lancar", fmt.Sprintf("lancamento:%d pessoa:%d", n.ID, l.pessoa), "ok")
 }
 
 const sqlVigente = `l.estorno_de IS NULL AND NOT EXISTS (SELECT 1 FROM lancamentos e WHERE e.estorno_de=l.id)`
@@ -85,13 +94,14 @@ func (p *Pedido) estornar(tx pgx.Tx, pessoa, id int64) error {
 	if err := p.travarPontos(tx, pessoa); err != nil {
 		return err
 	}
-	novo, err := valor[int64](p.ctx, tx, `INSERT INTO lancamentos (pessoa_id, valor, fato, competencia, origem, estorno_de, conclusao_id, tentativa_id, resultado_id, reporte_id, tipo_id, contestacao_id, motivo, conta_id, criado_em)
+	n, err := um[gravado](p.ctx, tx, `INSERT INTO lancamentos AS l (pessoa_id, valor, fato, competencia, origem, estorno_de, conclusao_id, tentativa_id, resultado_id, reporte_id, tipo_id, contestacao_id, motivo, conta_id, criado_em)
 		SELECT pessoa_id, -valor, fato, competencia(competencia, $2), origem, id, conclusao_id, tentativa_id, resultado_id, reporte_id, tipo_id, contestacao_id, motivo, $3, $4
-		FROM lancamentos l WHERE id=$1 AND `+sqlVigente+` RETURNING id`, id, p.Hoje, p.conta.ID, p.Agora)
+		FROM lancamentos l WHERE id=$1 AND `+sqlVigente+` RETURNING id, `+sqlNoFechado+` AS tardio`, id, p.Hoje, p.conta.ID, p.Agora)
 	if err != nil {
 		return err
 	}
-	return p.auditar(tx, "pontos.estornar", fmt.Sprintf("lancamento:%d estorno:%d pessoa:%d", id, novo, pessoa), "ok")
+	p.tardio = p.tardio || n.Tardio
+	return p.auditar(tx, "pontos.estornar", fmt.Sprintf("lancamento:%d estorno:%d pessoa:%d", id, n.ID, pessoa), "ok")
 }
 
 // estornarSe estorna o lançamento vigente ligado a um registro, se houver. A coluna vem sempre do código.
@@ -159,6 +169,7 @@ type Ponto struct {
 	TipoEn      *string
 	Contestacao *int64
 	Contestavel bool
+	Tardio      bool // chegou depois do fechamento do ciclo
 }
 
 // Rotulo diz de onde vieram os pontos.
@@ -193,7 +204,7 @@ func (x Ponto) Detalhe(l Idioma) string {
 // $1 é o instante e $2 o prazo em dias. Resultado de contestação e lançamento estornado não podem ser contestados.
 const sqlPontos = `SELECT l.id, l.valor, l.competencia, l.criado_em, (SELECT coalesce(q.nome, k.login) FROM contas k LEFT JOIN pessoas q ON q.id=k.pessoa_id WHERE k.id=l.conta_id) AS conta, l.origem, l.estorno_de IS NOT NULL AS estorno, l.motivo, r.resultado, t.titulo AS treino, k.nome AS campanha,
 	l.reporte_id, y.nome AS tipo, y.nome_en AS tipo_en, l.contestacao_id AS contestacao,
-	(` + sqlVigente + ` AND l.origem <> 'contestacao' AND NOT EXISTS (SELECT 1 FROM contestacoes x WHERE x.lancamento_id=l.id) AND l.criado_em > $1::timestamptz - make_interval(days => $2)) AS contestavel
+	(` + sqlVigente + ` AND l.origem <> 'contestacao' AND NOT EXISTS (SELECT 1 FROM contestacoes x WHERE x.lancamento_id=l.id) AND l.criado_em > $1::timestamptz - make_interval(days => $2)) AS contestavel, ` + sqlTardio + ` AS tardio
 	FROM lancamentos l LEFT JOIN resultados r ON r.id=l.resultado_id LEFT JOIN campanhas k ON k.id=r.campanha_id LEFT JOIN tentativas n ON n.id=l.tentativa_id LEFT JOIN andamentos d ON d.id=n.andamento_id
 	LEFT JOIN conclusoes c ON c.id=l.conclusao_id LEFT JOIN treinos t ON t.id=coalesce(c.treino_id, d.treino_id) LEFT JOIN tipos_reporte y ON y.id=l.tipo_id`
 
@@ -210,7 +221,9 @@ func (p *Pedido) pontosDe(pessoa int64) (periodo, []Ponto, int, error) {
 	l, err := lista[Ponto](p.ctx, p.s.Banco, sqlPontos+` WHERE l.pessoa_id=$3 AND l.competencia >= $4 AND l.competencia < $5 ORDER BY l.id DESC`, p.Agora, r.PrazoContestar, pessoa, ini, fim)
 	total := 0
 	for _, i := range l {
-		total += i.Valor
+		if x.Ciclo == nil || !i.Tardio { // o total do ciclo é o que vale no resultado dele
+			total += i.Valor
+		}
 	}
 	return x, l, total, err
 }
