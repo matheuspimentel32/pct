@@ -8,6 +8,7 @@
 #   scripts/local.sh ensaio      faz backup, restaura em outro banco e compara
 #   scripts/local.sh apagar      desliga e apaga os dados locais
 #
+# O ClamAV sobe junto, com as assinaturas oficiais: usa cerca de 1 GB de memória. PCT_LOCAL_ANTIVIRUS=minima usa uma base que só reconhece o EICAR.
 # PCT_LOCAL_SEM_SSO=1, na primeira vez, cria a demonstração de uma empresa sem login corporativo.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -32,7 +33,7 @@ parar_programa() { # só mata o processo se ele for mesmo o programa que este sc
   fi
   rm -f "$f"
 }
-parar() { parar_programa pct; parar_programa simulador; if banco_ligado; then "$bin/pg_ctl" -D "$D/pg/dados" -m fast -w stop >/dev/null; fi; }
+parar() { parar_programa pct; parar_programa simulador; if [ -d "$D/clamav" ]; then scripts/governanca/clamav.sh stop "$D/clamav"; fi; if banco_ligado; then "$bin/pg_ctl" -D "$D/pg/dados" -m fast -w stop >/dev/null; fi; }
 
 certificado() { # refeito quando falta menos de um dia para vencer
   openssl x509 -checkend 86400 -noout -in "$D/tls/server.crt" >/dev/null 2>&1 && return 0
@@ -99,9 +100,11 @@ subir() {
   . "$D/local.env"
   export PCT_ENDERECO="127.0.0.1:$PORTA" PCT_URL="http://$NOME:$PORTA" PCT_SIMULADOR_ENDERECO="127.0.0.1:$PORTA_SIM" PCT_ENTRA_URL="http://localhost:$PORTA_SIM" PCT_GRAPH_URL="http://localhost:$PORTA_SIM"
   "$D/bin/pct" migrar
+  # sem o antivírus o PCT funciona, mas recusa todo arquivo
+  echo "preparando o antivírus..."; if scripts/governanca/clamav.sh start "$D/clamav" "${PCT_LOCAL_ANTIVIRUS:-oficial}"; then . "$D/clamav/env.sh"; else echo "sem antivírus: os envios de arquivo serão recusados" >&2; fi
   [ -f "$D/semeado" ] || { PCT_SIMULADOR_SEM_SSO="${PCT_LOCAL_SEM_SSO:-}" "$D/bin/simulador" semear; echo "${PCT_LOCAL_SEM_SSO:+sem-sso}" > "$D/semeado"; echo "dados fictícios gravados"; }
   # cada programa recebe só o que usa
-  env -u PCT_MIGRAR_DB_URL -u PCT_DB_URL -u PCT_CHAVE setsid "$D/bin/simulador" servir >"$D/simulador.txt" 2>&1 < /dev/null & echo $! > "$D/simulador.pid"
+  env -u PCT_MIGRAR_DB_URL -u PCT_DB_URL -u PCT_CHAVE -u PCT_ANTIVIRUS setsid "$D/bin/simulador" servir >"$D/simulador.txt" 2>&1 < /dev/null & echo $! > "$D/simulador.pid"
   esperar "$PORTA_SIM/"
   env -u PCT_MIGRAR_DB_URL -u PCT_SIMULADOR_SEGREDO setsid "$D/bin/pct" servir >"$D/pct.txt" 2>&1 < /dev/null & echo $! > "$D/pct.pid"
   esperar "$PORTA/saude"
@@ -152,6 +155,6 @@ ensaio) ensaio ;;
 apagar)
   [ -d "$D/pg" ] || { echo "nada a apagar"; exit 0; }
   read -rp "Apagar os dados locais em $D? Digite apagar: " r; [ "$r" = apagar ] || { echo "nada foi apagado"; exit 1; }
-  parar; rm -rf "$D/pg" "$D/tls" "$D/bin" "$D/arquivos" "$D/local.env" "$D/pgpass" "$D/semeado" "$D/pct.txt" "$D/simulador.txt"; echo "apagado" ;;
+  parar; rm -rf "$D/pg" "$D/tls" "$D/bin" "$D/arquivos" "$D/clamav" "$D/local.env" "$D/pgpass" "$D/semeado" "$D/pct.txt" "$D/simulador.txt"; echo "apagado" ;;
 *) sed -n '2,12p' "$0" >&2; exit 2 ;;
 esac

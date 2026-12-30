@@ -27,6 +27,8 @@ type Reporte struct {
 	Descricao string
 	AnexoID   *int64
 	Anexo     *string
+	AnexoOk   bool   // verificado pelo antivírus
+	Ameaca    string // o anexo foi retirado ou retido
 	Estado    string
 	Resposta  string
 	Versao    int
@@ -34,7 +36,7 @@ type Reporte struct {
 }
 
 const sqlReportes = `SELECT r.id, r.pessoa_id, p.nome AS autor, r.registrado_por IS NOT NULL AS por_admin, r.tipo_id, t.nome AS tipo, t.nome_en AS tipo_en, r.outro, r.ocorrido, r.descricao,
-	r.anexo_id, a.nome AS anexo, r.estado, r.resposta, r.versao, r.criado_em
+	r.anexo_id, a.nome AS anexo, coalesce(a.verificado_em IS NOT NULL AND a.ameaca='', false) AS anexo_ok, coalesce(a.ameaca,'') AS ameaca, r.estado, r.resposta, r.versao, r.criado_em
 	FROM reportes r JOIN pessoas p ON p.id=r.pessoa_id JOIN tipos_reporte t ON t.id=r.tipo_id LEFT JOIN arquivos a ON a.id=r.anexo_id`
 
 var estadosReporte = []string{"em_analise", "validado", "recusado", "duplicado"}

@@ -49,8 +49,10 @@ type Treino struct {
 	VideoID     *int64
 	Video       *string
 	Segundos    *int
+	VideoOk     bool // verificado pelo antivírus
 	PdfID       *int64
 	Pdf         *string
+	PdfOk       bool
 	Material    int
 	QAtivo      bool
 	QMinimo     int
@@ -98,7 +100,7 @@ func (t Treino) Online() bool {
 func (t Treino) TemQuestoes() bool { return t.QAtivo && t.Questoes > 0 }
 
 const sqlTreinos = `SELECT t.id, t.titulo, t.descricao, t.tema_id, m.nome AS tema, m.nome_en AS tema_en, m.pai_id, pai.nome AS pai, pai.nome_en AS pai_en, t.nivel, t.prazo, t.validade,
-	t.data, t.duracao, t.area_id, a.nome AS area, t.publico, t.champions, t.so_presenca, t.ativo, t.video_id, v.nome AS video, v.segundos, t.pdf_id, d.nome AS pdf, t.material,
+	t.data, t.duracao, t.area_id, a.nome AS area, t.publico, t.champions, t.so_presenca, t.ativo, t.video_id, v.nome AS video, v.segundos, coalesce(v.verificado_em IS NOT NULL AND v.ameaca='', false) AS video_ok, t.pdf_id, d.nome AS pdf, coalesce(d.verificado_em IS NOT NULL AND d.ameaca='', false) AS pdf_ok, t.material,
 	t.q_ativo, t.q_minimo, t.q_tentativas, t.versao, (SELECT count(*) FROM questoes q WHERE q.treino_id=t.id AND q.ativa) AS questoes,
 	array(SELECT x.nome FROM treino_areas ta JOIN areas x ON x.id=ta.area_id WHERE ta.treino_id=t.id ORDER BY simples(x.nome)) AS areas,
 	(SELECT count(*) FROM treino_pessoas tp WHERE tp.treino_id=t.id) AS pessoas

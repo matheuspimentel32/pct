@@ -41,6 +41,7 @@ type recebido struct {
 }
 
 // receber lê um formulário com arquivo. O CSRF vem antes do arquivo e é conferido antes de gravar qualquer byte.
+// O arquivo só volta daqui depois de aprovado pelo antivírus.
 // limites diz os tipos aceitos e o tamanho máximo de cada um; o tipo "memoria" lê sem gravar.
 func (p *Pedido) receber(campo string, limites map[string]int64) (rec *recebido, err error) {
 	var maior int64
@@ -147,7 +148,7 @@ func (p *Pedido) gravarArquivo(r io.Reader, nome string, limites map[string]int6
 	if n == 0 {
 		return nil, recusar("erro.arquivo_vazio")
 	}
-	r = io.MultiReader(bytes.NewReader(ini[:n]), r)
+	r, nome = io.MultiReader(bytes.NewReader(ini[:n]), r), nomeLimpo(nome)
 	if lim, ok := limites["memoria"]; ok {
 		b, err := io.ReadAll(io.LimitReader(r, lim+1))
 		if err != nil {
@@ -156,19 +157,24 @@ func (p *Pedido) gravarArquivo(r io.Reader, nome string, limites map[string]int6
 		if int64(len(b)) > lim {
 			return nil, recusar("erro.arquivo_grande", lim/mega)
 		}
-		return &recebido{nome: nomeLimpo(nome), tamanho: int64(len(b)), bytes: b}, nil
+		sha := sha256.Sum256(b)
+		if err := p.aprovar(nome, sha[:], bytes.NewReader(b)); err != nil {
+			return nil, err
+		}
+		return &recebido{nome: nome, tamanho: int64(len(b)), sha: sha[:], bytes: b}, nil
 	}
 	tipo := tipoDe(ini[:n])
 	lim, ok := limites[tipo]
-	if nome = nomeLimpo(nome); !ok || !extensaoCombina(nome, tipo) {
+	if !ok || !extensaoCombina(nome, tipo) {
 		return nil, recusar("erro.arquivo_tipo")
 	}
 	x := &recebido{nome: nome, tipo: tipo, chave: strings.ToLower(rand.Text())}
-	f, err := p.s.raiz.OpenFile(x.chave, os.O_CREATE|os.O_EXCL|os.O_RDWR, 0o600)
+	espera := pastaQuarentena + "/" + x.chave
+	f, err := p.s.raiz.OpenFile(espera, os.O_CREATE|os.O_EXCL|os.O_RDWR, 0o600)
 	if err != nil {
 		return nil, err
 	}
-	defer func() { _ = f.Close() }()
+	defer func() { _ = f.Close(); p.s.apagarArquivo(espera) }() // aprovado, já não está mais ali
 	h := sha256.New()
 	x.tamanho, err = io.Copy(io.MultiWriter(f, h), io.LimitReader(r, lim+1))
 	if err != nil {
@@ -181,6 +187,9 @@ func (p *Pedido) gravarArquivo(r io.Reader, nome string, limites map[string]int6
 		return x, recusar("erro.arquivo_grande", lim/mega)
 	}
 	x.sha = h.Sum(nil)
+	if err := p.aprovar(nome, x.sha, io.NewSectionReader(f, 0, x.tamanho)); err != nil {
+		return x, err
+	}
 	switch tipo {
 	case tipoVideo:
 		s, err := regras.DuracaoMP4(f, x.tamanho)
@@ -197,7 +206,10 @@ func (p *Pedido) gravarArquivo(r io.Reader, nome string, limites map[string]int6
 			return x, recusar("erro.arquivo_tipo")
 		}
 	}
-	return x, f.Sync()
+	if err := f.Sync(); err != nil {
+		return x, err
+	}
+	return x, p.s.raiz.Rename(espera, x.chave)
 }
 
 // descartar apaga do disco um arquivo que não chegou a ser registrado.
@@ -218,8 +230,8 @@ func (s *Servidor) apagarArquivo(chave string) {
 
 func (p *Pedido) registrarArquivo(tx pgx.Tx, x *recebido) (int64, error) {
 	var id int64
-	err := tx.QueryRow(p.ctx, `INSERT INTO arquivos (chave, nome, tipo, tamanho, sha256, segundos, conta_id) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id`,
-		x.chave, x.nome, x.tipo, x.tamanho, x.sha, x.segundos, p.conta.ID).Scan(&id)
+	err := tx.QueryRow(p.ctx, `INSERT INTO arquivos (chave, nome, tipo, tamanho, sha256, segundos, conta_id, verificado_em) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id`,
+		x.chave, x.nome, x.tipo, x.tamanho, x.sha, x.segundos, p.conta.ID, p.Agora).Scan(&id)
 	return id, err
 }
 
@@ -231,12 +243,15 @@ func aposentarArquivo(ctx context.Context, tx pgx.Tx, id *int64) (string, error)
 	return valor[string](ctx, tx, `UPDATE arquivos SET removido_em=now() WHERE id=$1 RETURNING chave`, *id)
 }
 
-// enviarArquivo entrega o conteúdo. Vídeo aceita pedidos por trecho, para o navegador avançar e voltar.
+// liberado é a condição para entregar um arquivo.
+const liberado = `verificado_em IS NOT NULL AND ameaca='' AND removido_em IS NULL`
+
+// enviarArquivo entrega o conteúdo já verificado. Vídeo aceita pedidos por trecho, para o navegador avançar e voltar.
 func (p *Pedido) enviarArquivo(id int64, baixar bool) error {
 	a, err := um[struct {
 		Chave, Nome, Tipo string
 		Tamanho           int64
-	}](p.ctx, p.s.Banco, `SELECT chave, nome, tipo, tamanho FROM arquivos WHERE id=$1 AND removido_em IS NULL`, id)
+	}](p.ctx, p.s.Banco, `SELECT chave, nome, tipo, tamanho FROM arquivos WHERE id=$1 AND `+liberado, id)
 	if err != nil {
 		return err
 	}

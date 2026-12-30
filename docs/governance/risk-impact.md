@@ -42,7 +42,8 @@ As suposições estão numeradas em `docs/spec.md`.
 | Ativar o SSO com e-mails diferentes separa a pessoa do histórico | Integridade | Média | Médio | Aviso na tela e confirmação; conferir os e-mails antes |
 | SIEM recebe dado pessoal | Privacidade | Média | Médio | Só o necessário (e-mail, IP, ação); sem segredos nem texto livre; TLS conferido |
 | Login mal configurado deixa todos de fora | Operação | Média | Alto | Rascunho, teste e ativação; conta root |
-| Arquivo malicioso enviado | OWASP A05 | Média | Alto | Tipo real conferido, tamanho, download como anexo, CSP |
+| Arquivo malicioso enviado | OWASP A05 | Média | Alto | ClamAV antes de guardar, sem exceção; tipo real conferido, tamanho, download como anexo, CSP |
+| Antivírus fora do ar para os envios | Operação | Média | Médio | Recusa com mensagem clara, alerta na tela inicial e no SIEM. O resto do sistema segue funcionando |
 | Pontos duplicados | Integridade | Média | Médio | Índices únicos e lançamentos imutáveis |
 | Pacote comprometido | OWASP A03 | Baixa | Alto | Três diretas, 14 dias de espera, `go.sum`, `govulncheck` |
 | IA altera zona proibida sem revisão humana | Agência excessiva | Média | Alto | Exceção registrada, testes de acesso, revisão no pull request |

@@ -244,3 +244,7 @@ Quatro perfis, cada um somando ao anterior o que lhe cabe:
 76. **A root** também fecha e reabre ciclos, porque tem todas as permissões.
 77. **Verificação da auditoria:** diária e pelo botão. Encontrada uma divergência, o alerta fica na tela inicial até uma verificação sem divergência; não há como "aceitar" uma. Sem verificação por três dias, a tela também avisa.
 78. **Pacote de evidências:** cada item entra pela data em que aconteceu, dentro do período pedido. Os treinamentos pendentes são os do dia em que o pacote é gerado. Quem tem `pessoas.gerir` também pode gerar o próprio pacote; a geração fica na auditoria com o SHA-256 do ZIP.
+79. **Arquivo com senha** é recusado, com orientação para enviar sem senha, porque não dá para verificar.
+80. **Alertas do antivírus na tela inicial:** serviço indisponível, assinaturas com mais de três dias ou sem data, arquivos recusados sem verificação nas últimas 24 horas e arquivos guardados apagados ou bloqueados nos últimos sete dias. O serviço é conferido a cada cinco minutos.
+81. **Ameaça em arquivo já guardado:** ele é apagado; ficam nome, hash e ameaça. O treinamento fica sem o material, e quem não concluiu recomeça. O que não dá para verificar fica guardado e bloqueado.
+82. **Arquivo verificado não é verificado de novo** quando saem assinaturas novas.

@@ -39,7 +39,7 @@ const sqlAuditoria = `SELECT a.id, a.quando, a.conta_id, coalesce(p.nome, c.logi
 // tabelasAlvo diz onde achar o nome de cada tipo de alvo. Os outros tipos aparecem só com o número.
 var tabelasAlvo = map[string]string{
 	"pessoa": `SELECT id, nome FROM pessoas`, "treino": `SELECT id, titulo AS nome FROM treinos`, "area": `SELECT id, nome FROM areas`,
-	"tema": `SELECT id, nome FROM temas`, "campanha": `SELECT id, nome FROM campanhas`, "tipo": `SELECT id, nome FROM tipos_reporte`, "ciclo": `SELECT id, nome FROM ciclos`,
+	"tema": `SELECT id, nome FROM temas`, "campanha": `SELECT id, nome FROM campanhas`, "tipo": `SELECT id, nome FROM tipos_reporte`, "ciclo": `SELECT id, nome FROM ciclos`, "arquivo": `SELECT id, nome FROM arquivos`,
 	"conta": `SELECT c.id, coalesce(p.nome, c.login) AS nome FROM contas c LEFT JOIN pessoas p ON p.id=c.pessoa_id`,
 }
 

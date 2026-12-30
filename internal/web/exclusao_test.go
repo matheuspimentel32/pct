@@ -202,17 +202,9 @@ func TestExcluirAoMesmoTempo(t *testing.T) {
 		t.Error("falha no log")
 	}
 	// nenhum arquivo solto: no disco só fica o que o banco ainda usa
-	d, err := a.s.raiz.Open(".")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer d.Close()
-	nomes, err := d.Readdirnames(-1)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if n := a.conta(`SELECT count(*) FROM arquivos WHERE removido_em IS NULL`); n != len(nomes) {
-		t.Error("arquivos no banco e no disco:", n, len(nomes))
+	nomes, espera := a.noDisco()
+	if n := a.conta(`SELECT count(*) FROM arquivos WHERE removido_em IS NULL`); n != len(nomes) || len(espera) != 0 {
+		t.Error("arquivos no banco e no disco:", n, len(nomes), espera)
 	}
 }
 

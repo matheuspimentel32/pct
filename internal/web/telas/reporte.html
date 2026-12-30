@@ -3,7 +3,7 @@
 {{$r := .D.R}}<h2>#{{$r.ID}} {{.Nome $r.Tipo $r.TipoEn}}</h2>
 <dl class="ficha"><div><dt>{{.T "geral.situacao"}}</dt><dd><span class="selo {{$r.Estado}}">{{.T (print "reporte.estado_" $r.Estado)}}</span></dd></div><div><dt>{{.T "reporte.autor"}}</dt><dd>{{$r.Autor}}{{if $r.PorAdmin}}<small>{{.T "reporte.por_admin"}}</small>{{end}}</dd></div>
 {{with $r.Outro}}<div><dt>{{$.T "reporte.especificado"}}</dt><dd>{{.}}</dd></div>{{end}}<div><dt>{{.T "geral.ocorrencia"}}</dt><dd>{{.Data $r.Ocorrido}}</dd></div><div><dt>{{.T "reporte.enviado_em"}}</dt><dd>{{.Hora $r.CriadoEm}}</dd></div>
-{{if $r.AnexoID}}<div><dt>{{.T "reporte.anexo"}}</dt><dd><a href="/reportes/{{$r.ID}}/anexo" download>{{$r.Anexo}}</a></dd></div>{{end}}</dl>
+{{if $r.AnexoID}}<div><dt>{{.T "reporte.anexo"}}</dt><dd>{{if $r.AnexoOk}}<a href="/reportes/{{$r.ID}}/anexo" download>{{$r.Anexo}}</a>{{else}}{{$r.Anexo}}<small>{{if $r.Ameaca}}{{.T "antivirus.anexo_bloqueado"}}{{else}}{{.T "antivirus.em_espera"}}{{end}}</small>{{end}}</dd></div>{{end}}</dl>
 <p class="texto">{{$r.Descricao}}</p>
 {{with $r.Resposta}}<h2>{{$.T "geral.resposta"}}</h2><p class="texto">{{.}}</p>{{end}}
 {{if and .D.Gerir .D.Propria}}<p class="nota">{{.T "geral.outro_decide"}}</p>{{else if .D.Gerir}}<form method="post" action="/reportes/{{$r.ID}}/decidir" class="cartao">{{template "csrf" .}}<h3>{{.T "reporte.decisao"}}</h3><input type="hidden" name="versao" value="{{$r.Versao}}">

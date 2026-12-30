@@ -1,0 +1,9 @@
+{{define "conteudo"}}{{template "voltar-gestao" .}}
+<h1>{{.T "antivirus.titulo"}}</h1>
+<p>{{.T "antivirus.explica"}}</p>{{$a := .D.A}}{{$n := .D.N}}
+{{if $a.FalhouEm}}<p class="falha">{{.T (print "antivirus.falha_" $a.Falha)}}</p>{{else if and $a.ConferidoEm .D.Velhas}}<p class="falha">{{if $a.AssinaturasEm}}{{.T "antivirus.alerta_velhas" (.Data $a.AssinaturasEm)}}{{else}}{{.T "antivirus.alerta_sem_data"}}{{end}}</p>{{end}}
+<dl class="ficha"><div><dt>{{.T "geral.situacao"}}</dt><dd>{{if $a.FalhouEm}}<span class="selo erro">{{.T "antivirus.fora"}}</span><small>{{.T "antivirus.desde" (.Hora $a.FalhouEm)}}</small>{{else if $a.ConferidoEm}}<span class="selo ok">{{.T "antivirus.no_ar"}}</span>{{else}}{{.T "antivirus.nunca"}}{{end}}</dd></div>
+<div><dt>{{.T "antivirus.assinaturas"}}</dt><dd>{{if $a.AssinaturasEm}}{{.Data $a.AssinaturasEm}}{{else}}{{.T "antivirus.sem_data"}}{{end}}</dd></div><div><dt>{{.T "antivirus.versao"}}</dt><dd>{{or $a.Versao "-"}}</dd></div><div><dt>{{.T "antivirus.conferido_em"}}</dt><dd>{{.Hora $a.ConferidoEm}}</dd></div></dl>
+<form method="post" action="/gestao/antivirus/conferir">{{template "csrf" .}}<button>{{.T "antivirus.conferir"}}</button></form>
+<h2>{{.T "antivirus.guardados"}}</h2><p class="nota">{{.T "antivirus.guardados_explica"}}</p>
+<dl class="ficha"><div><dt>{{.T "antivirus.verificados"}}</dt><dd>{{$n.Verificados}}</dd></div><div><dt>{{.T "antivirus.esperando"}}</dt><dd>{{$n.Esperando}}</dd></div><div><dt>{{.T "antivirus.retidos"}}</dt><dd>{{$n.Retidos}}{{if $n.Retidos}}<small><a href="/auditoria?acao=arquivo.reter">{{.T "antivirus.ver_auditoria"}}</a></small>{{end}}</dd></div><div><dt>{{.T "antivirus.retirados"}}</dt><dd>{{$n.Retirados}}{{if $n.Retirados}}<small><a href="/auditoria?acao=arquivo.retirar">{{.T "antivirus.ver_auditoria"}}</a></small>{{end}}</dd></div></dl>{{end}}

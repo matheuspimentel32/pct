@@ -136,6 +136,8 @@ func Rotas() []Rota {
 		{Metodo: "GET", Caminho: "/gestao/siem", Perm: "sistema.gerir", fn: (*Pedido).telaSIEM},
 		{Metodo: "POST", Caminho: "/gestao/siem", Perm: "sistema.gerir", fn: (*Pedido).salvarSIEM},
 		{Metodo: "POST", Caminho: "/gestao/siem/testar", Perm: "sistema.gerir", fn: (*Pedido).testarSIEM},
+		{Metodo: "GET", Caminho: "/gestao/antivirus", Perm: "sistema.gerir", fn: (*Pedido).telaAntivirus},
+		{Metodo: "POST", Caminho: "/gestao/antivirus/conferir", Perm: "sistema.gerir", fn: (*Pedido).verificarAntivirus},
 		{Metodo: "GET", Caminho: "/auditoria", Perm: "auditoria.ver", fn: (*Pedido).telaAuditoria},
 		{Metodo: "POST", Caminho: "/auditoria/verificar", Perm: "auditoria.ver", fn: (*Pedido).verificarAuditoria},
 	}

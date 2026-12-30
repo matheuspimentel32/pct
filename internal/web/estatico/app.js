@@ -190,7 +190,18 @@
     if (solto) solto.value = "";
     f.requestSubmit();
   });
-  document.addEventListener("submit", e => guardar(e.target));
+  // Envio com arquivo: a resposta só vem depois do antivírus. Avisa e não deixa enviar duas vezes.
+  function verificando(f) {
+    const texto = document.getElementById("verificando");
+    if (!texto || ![...f.querySelectorAll("[type=file]")].some(c => c.files.length)) return;
+    f.append(texto.content.firstElementChild.cloneNode(true));
+    const b = [...f.querySelectorAll("button")];
+    b.forEach(x => { x.disabled = true; });
+    f.setAttribute("aria-busy", "true");
+    // voltar no navegador devolve a tela como estava
+    addEventListener("pageshow", () => { f.removeAttribute("aria-busy"); f.querySelector(".verificando")?.remove(); b.forEach(x => { x.disabled = false; }); }, { once: true });
+  }
+  document.addEventListener("submit", e => { guardar(e.target); verificando(e.target); });
   document.addEventListener("pct:tela", preparar);
   preparar();
 })();

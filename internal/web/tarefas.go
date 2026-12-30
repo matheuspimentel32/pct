@@ -55,7 +55,7 @@ func (s *Servidor) rodada(ctx context.Context) {
 	for _, t := range []struct {
 		nome string
 		fn   func(context.Context) error
-	}{{"limpeza", s.limpar}, {"sincronização", s.sincronizarDaHora}, {"trilha", s.verificarDoDia}, {"avisos", func(c context.Context) error { _, err := s.avisar(c); return err }}} {
+	}{{"limpeza", s.limpar}, {"sincronização", s.sincronizarDaHora}, {"trilha", s.verificarDoDia}, {"antivírus", s.cuidarAntivirus}, {"avisos", func(c context.Context) error { _, err := s.avisar(c); return err }}} {
 		s.cuidar(ctx, t.nome, t.fn)
 	}
 }
@@ -73,10 +73,13 @@ func (s *Servidor) cuidar(ctx context.Context, nome string, fn func(context.Cont
 	}
 }
 
-// limpar apaga sessões vencidas e e-mails guardados em prévias que ninguém confirmou.
+// limpar apaga sessões vencidas, sobras de envio e e-mails guardados em prévias que ninguém confirmou.
 func (s *Servidor) limpar(ctx context.Context) error {
 	agora := s.Agora()
 	if _, err := s.Banco.Exec(ctx, `DELETE FROM sessoes WHERE criada_em < $1`, agora.Add(-prazoSessao)); err != nil {
+		return err
+	}
+	if err := s.limparQuarentena(); err != nil {
 		return err
 	}
 	_, err := s.Banco.Exec(ctx, `UPDATE importacoes SET linhas=NULL WHERE linhas IS NOT NULL AND criada_em < $1`, agora.Add(-prazoImportacao))

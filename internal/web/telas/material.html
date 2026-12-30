@@ -1,7 +1,7 @@
 {{define "conteudo"}}{{template "voltar-catalogo" .}}
 <h1>{{.T "material.titulo"}}</h1>
 {{$t := .D.T}}<h2>{{$t.Titulo}}</h2>{{template "abas" .}}
-{{if $t.VideoID}}<form class="linha material" method="post" action="/gestao/treinos/{{$t.ID}}/video/remover">{{template "csrf" .}}<span>{{$t.Video}}<small>{{.T "treino.video"}}</small></span><button class="sec">{{.T "geral.excluir"}}</button></form>{{end}}
-{{if $t.PdfID}}<form class="linha material" method="post" action="/gestao/treinos/{{$t.ID}}/pdf/remover">{{template "csrf" .}}<span>{{$t.Pdf}}<small>{{.T "treino.pdf"}}</small></span><button class="sec">{{.T "geral.excluir"}}</button></form>{{end}}
+{{if $t.VideoID}}<form class="linha material" method="post" action="/gestao/treinos/{{$t.ID}}/video/remover">{{template "csrf" .}}<span>{{$t.Video}}<small>{{.T "treino.video"}}</small>{{if not $t.VideoOk}}<small>{{.T "antivirus.em_espera"}}</small>{{end}}</span><button class="sec">{{.T "geral.excluir"}}</button></form>{{end}}
+{{if $t.PdfID}}<form class="linha material" method="post" action="/gestao/treinos/{{$t.ID}}/pdf/remover">{{template "csrf" .}}<span>{{$t.Pdf}}<small>{{.T "treino.pdf"}}</small>{{if not $t.PdfOk}}<small>{{.T "antivirus.em_espera"}}</small>{{end}}</span><button class="sec">{{.T "geral.excluir"}}</button></form>{{end}}
 {{if not (or $t.VideoID $t.PdfID)}}<p class="vazio">{{.T "material.vazio"}}</p>{{end}}
 <form method="post" enctype="multipart/form-data" class="cartao">{{template "csrf" .}}<label>{{.T "material.arquivo"}}<input type="file" name="arquivo" accept="video/mp4,application/pdf" required></label><p class="nota">{{.T "material.explica"}}</p><button>{{.T "geral.enviar"}}</button></form>{{end}}

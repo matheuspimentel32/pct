@@ -64,6 +64,7 @@ var gruposGestao = []GrupoMenu{
 		{"/gestao/aparencia", "aparencia", "sistema.gerir"},
 		{"/auditoria", "auditoria", "auditoria.ver"},
 		{"/gestao/siem", "siem", "sistema.gerir"},
+		{"/gestao/antivirus", "antivirus", "sistema.gerir"},
 	}},
 }
 

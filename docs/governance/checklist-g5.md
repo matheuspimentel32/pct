@@ -5,7 +5,7 @@ Lista viva. Tudo que for aceito só para o teste, ou adiado, entra aqui na hora,
 **Revisão humana**
 - [ ] Revisão por outra pessoa do código de autenticação, autorização e SQL: `internal/web/{sso,sessao,acesso,usuarios,segundo_fator,rotas,rotas_lista}.go`, `internal/entra`, `internal/seguranca`, `internal/banco/sql`
 - [ ] Exceção dos Gates 1 a 4 pré-aprovados (`gate-log.md`) revista no pull request
-- [ ] Suposições 1 a 70 de `spec.md` confirmadas. Já respondidas pelo dono: 1, 2, 11, 30 e 34
+- [ ] Suposições 1 a 82 de `spec.md` confirmadas. Já respondidas pelo dono: 1, 2, 11, 30 e 34
 - [ ] Dependências G2 confirmadas (`dependency-register.md`)
 
 **Microsoft**
@@ -26,7 +26,7 @@ Lista viva. Tudo que for aceito só para o teste, ou adiado, entra aqui na hora,
 - [ ] Envio ao SIEM real (QRadar) e alerta para `login.root`. Testado só com um SIEM fictício
 - [ ] Primeiro acesso da root feito com o endereço fechado para os demais, porque a senha inicial é conhecida
 - [ ] Guarda e rotação da `PCT_CHAVE`
-- [ ] Antivírus nos anexos
+- [ ] ClamAV instalado no servidor, com `implantacao/clamd.conf`, assinaturas atualizando e tempo do balanceador ajustado (`docs/aws.md`). Testado só neste computador
 
 **Dados pessoais, com Privacidade**
 - [ ] Usuários, logs, anexos e backups validados

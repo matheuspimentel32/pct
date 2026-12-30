@@ -258,7 +258,7 @@ func TestArquivosFalsos(t *testing.T) {
 	bia.subir(u, "x.pdf", pdfTeste).deu(t, 403)
 	bia.csrf = certo
 	bia.pedir("POST", u, "text/plain", strings.NewReader("csrf="+certo)).deu(t, 403)
-	if l, _ := os.ReadDir(a.s.Arquivos); len(l) != 0 {
+	if l, e := a.noDisco(); len(l)+len(e) != 0 {
 		t.Error("sobrou arquivo em disco:", len(l))
 	}
 	limitesMaterial[tipoPDF] = 1000
@@ -267,7 +267,7 @@ func TestArquivosFalsos(t *testing.T) {
 	bia.subirEVer(u, "x.pdf", pdfTeste).tem(t, "Material enviado")
 	bia.seguir(strings.Replace(u, "/video", "/pdf/remover", 1)).tem(t, "ainda não possui")
 	bia.enviar(strings.Replace(u, "/video", "/pdf/remover", 1)).deu(t, 404)
-	if l, _ := os.ReadDir(a.s.Arquivos); len(l) != 0 {
+	if l, e := a.noDisco(); len(l)+len(e) != 0 {
 		t.Error("o removido continua em disco")
 	}
 	if n := nomeLimpo("..\\..\\a\u202egnp.exe\x00"); n != "agnp.exe" {

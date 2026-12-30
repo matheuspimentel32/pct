@@ -27,6 +27,7 @@
 {{with .Falha}}<p class="falha" role="alert" data-refazer>{{.}}</p>{{end}}
 {{template "conteudo" .}}
 </main>
+{{if .Conta}}<template id="verificando"><p class="aviso verificando" role="status">{{.T "antivirus.verificando"}}</p></template>{{end}}
 <template id="mostrar-mais"><div class="mais"><span data-de="{{.T "geral.de"}}" role="status"></span><button type="button" class="sec">{{.T "geral.mostrar_mais"}}</button><label>{{.T "geral.quantidade"}}<select><option>15</option><option>30</option><option>50</option><option>100</option></select></label></div></template>
 </body>
 </html>{{end}}

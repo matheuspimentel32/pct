@@ -40,6 +40,7 @@ Um binário só, sem dependência do sistema: `CGO_ENABLED=0 go build -trimpath 
 | `PCT_CHAVE` | 32 bytes em base64 (`openssl rand -base64 32`). Cifra o segredo do SSO. Perdeu, precisa cadastrar o segredo de novo |
 | `PCT_URL` | Endereço público com `https://`. Liga cookie seguro e HSTS |
 | `PCT_ARQUIVOS` | Pasta de vídeos, PDFs e anexos, em disco cifrado |
+| `PCT_ANTIVIRUS` | Endereço do `clamd`: `unix:/run/clamav/clamd.ctl` ou `tcp:10.0.1.20:3310`. Vazio, **todo envio de arquivo é recusado** |
 | `PCT_ENDERECO` | Onde ouvir. Padrão `127.0.0.1:8090` |
 | `PCT_PROXIES` | Faixas de rede do balanceador, para o limite de login usar o endereço real de quem acessa |
 
@@ -48,8 +49,24 @@ Um binário só, sem dependência do sistema: `CGO_ENABLED=0 go build -trimpath 
 - HTTPS termina no balanceador, com redirecionamento de HTTP. O PCT não fica exposto direto.
 - Segredos no Secrets Manager, entregues como variável de ambiente. Nunca em imagem ou repositório.
 - Com mais de uma instância, `PCT_ARQUIVOS` precisa ser compartilhada (EFS cifrado). As tarefas em segundo plano já se coordenam pelo banco.
-- Saída de rede só para o banco, `login.microsoftonline.com` e `graph.microsoft.com`.
+- Saída de rede só para o banco, `login.microsoftonline.com` e `graph.microsoft.com`, e do `freshclam` para `database.clamav.net`.
 - `/saude` responde 200 com o banco no ar e 503 sem ele. O log sai em JSON na saída de erro.
+
+## Antivírus
+
+Todo arquivo enviado passa pelo ClamAV (`clamd`) antes de ser guardado. Sem resposta, com erro ou acima do limite, o PCT recusa.
+
+1. No mesmo servidor do PCT: `sudo apt install clamav-daemon clamav-freshclam`. O `freshclam` atualiza as assinaturas sozinho e precisa de saída para `database.clamav.net`.
+2. Juntar as opções de `implantacao/clamd.conf` ao `/etc/clamav/clamd.conf`, trocando as que já existirem. **`AlertExceedsMax yes` é obrigatória:** o padrão responde "limpo" ao arquivo grande demais, que não foi verificado.
+3. `sudo systemctl restart clamav-daemon` e apontar `PCT_ANTIVIRUS` para o socket (`LocalSocket` do mesmo arquivo). O usuário do PCT precisa poder usar o socket.
+4. Em **Configurações, Antivírus**, clicar em **Conferir agora**. A tela mostra a data das assinaturas e envia o EICAR, o arquivo de teste padrão, que não faz mal.
+
+- **O `clamd` não tem senha nem criptografia.** Prefira o socket local. Em outro servidor, só na rede interna, com o grupo de segurança aceitando apenas o PCT. O PCT recusa endereço público.
+- Reserve 2 GB de memória para ele: com as assinaturas oficiais ocupa cerca de 1 GB, e pode dobrar durante a atualização. O disco temporário guarda uma segunda cópia de cada vídeo durante a verificação.
+- **Tempo do balanceador:** a resposta de um vídeo de 500 MB só sai depois da verificação, que levou de 30 a 60 segundos neste computador e pode chegar a cinco minutos. O padrão do ALB, 60 segundos sem dados, corta o envio: use 360.
+- Arquivos guardados antes do antivírus ficam bloqueados e são verificados aos poucos, a partir do primeiro minuto.
+- Alertar no SIEM: `arquivo.bloquear` e `arquivo.retirar` (gravidade 9) e `antivirus.conferir` com resultado `falha` (8).
+- Antivírus reduz o risco, não elimina: ameaça nova pode passar. Os outros controles (tipo conferido, download como anexo, CSP) continuam valendo.
 
 ## Entra ID
 

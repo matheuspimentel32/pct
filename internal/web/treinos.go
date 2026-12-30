@@ -264,7 +264,7 @@ func (p *Pedido) verVideo() error {
 	if err != nil {
 		return err
 	}
-	if x.T.VideoID == nil {
+	if x.T.VideoID == nil || !x.T.VideoOk {
 		return errNaoExiste
 	}
 	return p.enviarArquivo(*x.T.VideoID, false)
@@ -280,7 +280,7 @@ func (p *Pedido) verPDF() error {
 	if err != nil {
 		return err
 	}
-	if x.T.PdfID == nil {
+	if x.T.PdfID == nil || !x.T.PdfOk { // sem isso, um arquivo que não abre liberaria a declaração
 		return errNaoExiste
 	}
 	if x.PodeOnline() && x.A.PdfEm == nil {
@@ -336,7 +336,7 @@ func (p *Pedido) progressoVideo() error {
 		if err != nil {
 			return err
 		}
-		if x.T.VideoID == nil || x.T.Segundos == nil {
+		if x.T.VideoID == nil || x.T.Segundos == nil || !x.T.VideoOk {
 			return errNaoExiste
 		}
 		saida.Visto = min(avancoVideo(x.A.VideoVisto, pos, x.A.VideoEm, p.Agora), float64(*x.T.Segundos))

@@ -18,6 +18,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"pct/internal/antivirus/falso"
 	"pct/internal/banco"
 	"pct/internal/seguranca"
 )
@@ -32,6 +33,7 @@ type ambiente struct {
 	mu    sync.Mutex
 	agora time.Time
 	log   *strings.Builder
+	av    *falso.Clamd
 }
 
 func (a *ambiente) relogio() time.Time { a.mu.Lock(); defer a.mu.Unlock(); return a.agora }
@@ -89,12 +91,15 @@ func novoAmbiente(t *testing.T) *ambiente {
 	cofre, _ := seguranca.NovoCofre(base64.StdEncoding.EncodeToString(make([]byte, 32)))
 	a := &ambiente{t: t, b: b, dono: dono, log: &strings.Builder{}}
 	a.em("2026-12-26 15:00")
-	a.s, err = Novo(Opcoes{Banco: b, Cofre: cofre, URL: "http://localhost", Arquivos: t.TempDir(), Agora: a.relogio, Log: slog.New(slog.NewTextHandler(&escritor{b: a.log}, nil))})
+	if a.av, err = falso.Novo(); err != nil {
+		t.Fatal(err)
+	}
+	a.s, err = Novo(Opcoes{Banco: b, Cofre: cofre, URL: "http://localhost", Arquivos: t.TempDir(), Antivirus: a.av.Endereco(), Agora: a.relogio, Log: slog.New(slog.NewTextHandler(&escritor{b: a.log}, nil))})
 	if err != nil {
 		t.Fatal(err)
 	}
 	a.h = httptest.NewServer(a.s)
-	t.Cleanup(func() { a.h.Close(); b.Close(); dono.Close(ctx) })
+	t.Cleanup(func() { a.h.Close(); a.av.Parar(); b.Close(); dono.Close(ctx) })
 	return a
 }
 

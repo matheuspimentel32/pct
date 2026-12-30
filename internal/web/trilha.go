@@ -196,5 +196,9 @@ func (p *Pedido) alertas() (l []alerta, err error) {
 			l = append(l, alerta{p.T("trilha.atrasada", p.Hora(v.Quando)), "/auditoria"})
 		}
 	}
+	if p.Pode("sistema.gerir") {
+		a, err := p.alertasAntivirus()
+		return append(l, a...), err
+	}
 	return l, nil
 }
