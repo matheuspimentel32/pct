@@ -4,10 +4,10 @@
 
 Reescrever ao fechar cada funcionalidade. A sessão nova lê esta seção e o plano da funcionalidade; as tabelas abaixo são histórico.
 
-- **Gate:** G0 aprovado; funcionalidades 1 a 14, correções, regras e exclusão na `main` pelos pull requests 1 e 2. Cada mudança pede aprovação
-- **Em andamento:** cinco ajustes pedidos em 2026-12-30 (pontos só de quem participa, datas do ciclo reaberto, tela Participantes, provas e base de demonstração nova), em `plans/participacao-e-datas.md`. Gates 1 e 3 aprovados; prontos e testados, com a demonstração recriada; falta o Gate 4 do dono, e nada foi enviado ao GitHub. Os seis itens anteriores têm Gate 4 e estão no pull request 3, sem merge
-- **Aberto com o dono:** o merge do pull request dos seis itens e as suposições de `spec.md` ainda sem resposta
-- **Próximo passo:** Gate 4 dos cinco ajustes e push na `desenvolvimento`, que entra no pull request 3; depois o merge, quando o dono pedir. Para uso real, `checklist-g5.md`, a começar pela revisão humana do código de acesso
+- **Gate:** G0 aprovado; funcionalidades 1 a 14, correções, regras, exclusão, seis itens e cinco ajustes na `main` pelos pull requests 1, 2 e 3. Cada mudança pede aprovação
+- **Em andamento:** nada
+- **Aberto com o dono:** as suposições de `spec.md` ainda sem resposta
+- **Próximo passo:** o que o dono pedir. Para uso real, `checklist-g5.md`, a começar pela revisão humana do código de acesso
 - **Ambiente:** ramo `desenvolvimento`, Go 1.26.12 fixado em `go.mod`; verificação completa em `scripts/verificar.sh`
 
 ## Decisões
@@ -37,6 +37,7 @@ Uma linha curta por decisão (até uns 300 caracteres; o detalhe fica no plano).
 | 2026-12-30 | G3 | Migrações 014, 015 e 016 | Aprovado, com o SQL do plano. A volta da 014 é recusada depois do primeiro fechamento formal | `plans/ciclo-trilha-evidencias-antivirus-painel.md` | matheuspimentel32 |
 | 2026-12-30 | G4 | Seis itens: ranking, ciclo, trilha, evidências, antivírus e painel | Aprovado, sem teste pelo dono: "Sim", com push na `desenvolvimento` e pull request novo, sem merge. Não libera o Gate 5 | Commits 1fa4d8b a 08751ee e fcabca1; `plans/ciclo-trilha-evidencias-antivirus-painel.md` | matheuspimentel32 |
 | 2026-12-30 | G1, G3 | Pontos só de quem participa, datas do ciclo reaberto, tela Participantes, migração 017, apagar e recriar a base da demonstração depois do backup | Aprovado: "Aprovo", com o desenho e o SQL do plano | `plans/participacao-e-datas.md` | matheuspimentel32 |
+| 2026-12-30 | G4 | Cinco ajustes (participação, datas do ciclo, Participantes, provas, demonstração), push e merge do pull request 3 na `main` | Aprovado: "Sim, eu aprovo. Pode fazer e depois faz o merge de tudo." Não libera o Gate 5 | Commits 56f6221 a 8f090c6; pull request 3 | matheuspimentel32 |
 | 2026-12-28 | G1, G3 | Segundo fator obrigatório para usuários locais, migração 012 | Aprovado, com ajuste: "Aprovo sem a root". Risco aceito: a root continua só com senha | `plans/segundo-fator.md` | matheuspimentel32 |
 | 2026-12-27 | G4 | Merge do pull request 1 na `main` | Aprovado, sem teste nem revisão de diff pelo dono ("Vou confiar em você"). Vale para projeto de teste com dados sintéticos; não libera o Gate 5. Encerra a pré-aprovação dos Gates 1 a 4 | Pull request 1 | matheuspimentel32 |
 

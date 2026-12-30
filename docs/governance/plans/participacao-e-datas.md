@@ -1,6 +1,6 @@
 # Plano: participação, datas do ciclo reaberto, tela Participantes e provas
 
-Origem: pedido do dono em 2026-12-30, com cinco itens. **Situação: Gates 1 e 3 aprovados em 2026-12-30; os cinco itens estão prontos e aguardam o Gate 4.** Backup anterior à recriação: `.dados/backup-antes-742b65f`, restaurado e conferido. Zonas proibidas: migração e regra de participação. Nenhuma permissão nova e nenhuma biblioteca nova.
+Origem: pedido do dono em 2026-12-30, com cinco itens. **Situação: Gates 1 e 3 aprovados em 2026-12-30; Gate 4 aprovado no mesmo dia.** Backup anterior à recriação: `.dados/backup-antes-742b65f`, restaurado e conferido. Zonas proibidas: migração e regra de participação. Nenhuma permissão nova e nenhuma biblioteca nova.
 
 ## Desenho
 
