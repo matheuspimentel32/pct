@@ -126,6 +126,7 @@ func Rotas() []Rota {
 		{Metodo: "POST", Caminho: "/gestao/ciclos/{id}/fechar", Perm: "champions.gerir", fn: (*Pedido).fecharCiclo},
 		{Metodo: "GET", Caminho: "/gestao/ciclos/{id}/fechamentos", Perm: "champions.gerir", fn: (*Pedido).telaFechamentos},
 		{Metodo: "GET", Caminho: "/gestao/ciclos/{id}/fechamentos/{versao}/csv", Perm: "champions.gerir", fn: (*Pedido).baixarFechamento},
+		{Metodo: "POST", Caminho: "/gestao/ciclos/{id}/datas", Perm: "champions.gerir", fn: (*Pedido).mudarDatas},
 		{Metodo: "POST", Caminho: "/gestao/ciclos/{id}/reabrir", Perm: "champions.gerir", fn: (*Pedido).reabrirCiclo},
 		// Sistema
 		{Metodo: "GET", Caminho: "/gestao/avisos", Perm: "sistema.gerir", fn: (*Pedido).telaAvisos},

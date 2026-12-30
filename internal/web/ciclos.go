@@ -35,15 +35,19 @@ const (
 )
 
 // Prazo é o último dia para decidir o que está aberto. No dia seguinte o ciclo aguarda o fechamento.
-func (c Ciclo) Prazo() time.Time { return c.Fim.AddDate(0, 0, c.Preliminar) }
+// O reaberto já teve o prazo preliminar: volta a aguardar assim que o último dia passa.
+func (c Ciclo) Prazo() time.Time {
+	if c.Versao > 0 {
+		return c.Fim
+	}
+	return c.Fim.AddDate(0, 0, c.Preliminar)
+}
 
 // Situacao diz em que ponto o ciclo está.
 func (c Ciclo) Situacao(hoje time.Time) string {
 	switch {
 	case c.FechamentoID != nil:
 		return cicloFechado
-	case c.Versao > 0: // reaberto
-		return cicloAguardando
 	case hoje.Before(c.Inicio):
 		return cicloFuturo
 	case !hoje.After(c.Fim):
@@ -151,7 +155,7 @@ func (p *Pedido) telaCicloNovo() error {
 	return p.mostrar("ciclo", p.T("ciclos.novo"), Ciclo{Inicio: ini, Fim: ini.AddDate(0, 6, -1)})
 }
 
-// cicloAberto lê o ciclo da rota. O que já foi fechado uma vez não pode ser alterado nem excluído, mesmo reaberto.
+// cicloAberto lê o ciclo da rota. O que já foi fechado uma vez não pode ser excluído nem alterado por aqui: reaberto, só as datas mudam, em mudarDatas.
 func (p *Pedido) cicloAberto() (Ciclo, error) {
 	c, err := p.cicloDaRota()
 	if err == nil && c.Versao > 0 {
@@ -176,6 +180,19 @@ func (p *Pedido) telaExcluirCiclo() error {
 	return p.mostrar("ciclo_excluir", p.T("ciclos.excluir"), c)
 }
 
+func (p *Pedido) datasDoCiclo() (ini, fim time.Time, err error) {
+	if ini, err = p.data("inicio"); err != nil {
+		return ini, fim, err
+	}
+	if fim, err = p.data("fim"); err != nil {
+		return ini, fim, err
+	}
+	if fim.Before(ini) || fim.Sub(ini) > 1100*dia {
+		return ini, fim, recusar("ciclos.datas")
+	}
+	return ini, fim, nil
+}
+
 func (p *Pedido) salvarCiclo() error {
 	var id int64
 	volta := "/gestao/ciclos/novo"
@@ -191,16 +208,9 @@ func (p *Pedido) salvarCiclo() error {
 		if err != nil {
 			return err
 		}
-		ini, err := p.data("inicio")
+		ini, fim, err := p.datasDoCiclo()
 		if err != nil {
 			return err
-		}
-		fim, err := p.data("fim")
-		if err != nil {
-			return err
-		}
-		if fim.Before(ini) || fim.Sub(ini) > 1100*dia {
-			return recusar("ciclos.datas")
 		}
 		return p.tx(func(tx pgx.Tx) error {
 			var antes Ciclo

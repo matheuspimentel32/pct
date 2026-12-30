@@ -110,6 +110,9 @@ func (p *Pedido) recusarFechamento(c Ciclo) error {
 	if c.FechamentoID != nil {
 		return voltaPara(recusar("ciclos.ja_fechado"), "/gestao/ciclos")
 	}
+	if c.Versao > 0 {
+		return voltaPara(recusar("ciclos.nao_terminou", p.Data(c.Fim)), "/gestao/ciclos")
+	}
 	return voltaPara(recusar("ciclos.nao_aguarda", p.Data(c.Prazo())), "/gestao/ciclos")
 }
 
@@ -185,6 +188,72 @@ func (p *Pedido) travarCiclo(tx pgx.Tx, id int64) (Ciclo, error) {
 	return um[Ciclo](p.ctx, tx, sqlCiclos+` WHERE c.id=$1`, id)
 }
 
+// mudarDatas corrige o período de um ciclo reaberto. As versões fechadas guardam as datas delas e não mudam.
+func (p *Pedido) mudarDatas() error {
+	c, err := p.cicloDaRota()
+	if err != nil {
+		return err
+	}
+	if c.Versao == 0 {
+		return voltaPara(recusar("ciclos.nao_reaberto"), "/gestao/ciclos")
+	}
+	id := c.ID
+	volta := fmt.Sprintf("/gestao/ciclos/%d/fechamentos", id)
+	return p.seguido(voltaPara(func() error {
+		ini, fim, err := p.datasDoCiclo()
+		if err != nil {
+			return err
+		}
+		motivo, err := p.texto("justificativa", 2000, true)
+		if err != nil {
+			return err
+		}
+		vistas, err := p.numero("mudancas", 0, 1<<30)
+		if err != nil {
+			return err
+		}
+		return p.tx(func(tx pgx.Tx) error {
+			c, err := p.travarCiclo(tx, id)
+			if err != nil {
+				return err
+			}
+			if c.FechamentoID != nil {
+				return recusar("ciclos.nao_reaberto")
+			}
+			feitas, err := valor[int](p.ctx, tx, `SELECT count(*)::int FROM ciclo_datas WHERE ciclo_id=$1`, id)
+			if err != nil {
+				return err
+			}
+			if feitas != vistas {
+				return recusar("erro.versao")
+			}
+			var m mudancas
+			m.campo("início", c.Inicio, ini)
+			m.campo("fim", c.Fim, fim)
+			if len(m) == 0 {
+				return recusar("ciclos.mesmas_datas")
+			}
+			if _, err := tx.Exec(p.ctx, `UPDATE ciclos SET inicio=$2, fim=$3 WHERE id=$1`, id, ini, fim); codigoSQL(err) == "23P01" {
+				return recusar("ciclos.sobrepoe")
+			} else if err != nil {
+				return err
+			}
+			if _, err := tx.Exec(p.ctx, `INSERT INTO ciclo_datas (ciclo_id, inicio_antes, fim_antes, inicio, fim, alterado_em, alterado_por, justificativa) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+				id, c.Inicio, c.Fim, ini, fim, p.s.Agora(), p.conta.ID, motivo); err != nil {
+				return err
+			}
+			return p.auditar(tx, "ciclo.datas", alvo("ciclo", id), "ok", fmt.Sprintf("nome: %s; %s", c.Nome, m.texto()))
+		})
+	}(), volta), volta, "ciclos.datas_mudaram")
+}
+
+// mudancaDeDatas é uma linha do histórico do período.
+type mudancaDeDatas struct {
+	InicioAntes, FimAntes, Inicio, Fim time.Time
+	AlteradoEm                         time.Time
+	AlteradoPor, Justificativa         string
+}
+
 // reabrirCiclo devolve o ciclo a "Aguardando fechamento". A versão fechada continua guardada, com a justificativa.
 func (p *Pedido) reabrirCiclo() error {
 	c, err := p.cicloDaRota()
@@ -253,7 +322,12 @@ func (p *Pedido) telaFechamentos() error {
 	if len(l) == 0 {
 		return errNaoExiste
 	}
-	return p.mostrar("ciclo_fechamentos", p.T("ciclos.fechamentos"), map[string]any{"C": c, "Situacao": c.Situacao(p.Hoje), "Linhas": l, "Usos": usosAcao})
+	datas, err := lista[mudancaDeDatas](p.ctx, p.s.Banco, `SELECT d.inicio_antes, d.fim_antes, d.inicio, d.fim, d.alterado_em, coalesce(q.nome, k.login) AS alterado_por, d.justificativa
+		FROM ciclo_datas d JOIN contas k ON k.id=d.alterado_por LEFT JOIN pessoas q ON q.id=k.pessoa_id WHERE d.ciclo_id=$1 ORDER BY d.id DESC`, c.ID)
+	if err != nil {
+		return err
+	}
+	return p.mostrar("ciclo_fechamentos", p.T("ciclos.fechamentos"), map[string]any{"C": c, "Situacao": c.Situacao(p.Hoje), "Linhas": l, "Usos": usosAcao, "Datas": datas})
 }
 
 // baixarFechamento entrega a cópia inteira, inclusive de quem já saiu. Por isso é só do Administrador.
