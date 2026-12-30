@@ -4,10 +4,10 @@
 
 Reescrever ao fechar cada funcionalidade. A sessão nova lê esta seção e o plano da funcionalidade; as tabelas abaixo são histórico.
 
-- **Gate:** G0 aprovado; primeira entrega (funcionalidades 1 a 13) na `main` pelo pull request 1. **A pré-aprovação dos Gates 1 a 4 terminou:** daqui em diante, cada mudança pede aprovação
-- **Pronto:** funcionalidades 1 a 14, as 8 correções do primeiro teste do dono, as 4 regras que ele definiu (`plans/correcoes-teste-1.md`) e a exclusão de campanha e treinamento sem registros (`plans/excluir-sem-registros.md`). Da 14 em diante, tudo está só na `desenvolvimento`, com o Gate 4 aprovado e sem teste do dono, num pull request aberto para a `main`
-- **Aberto com o dono:** o merge do pull request, que ele pediu para não fazer agora, e as suposições de `spec.md` ainda sem resposta
-- **Próximo passo:** o merge, só quando o dono pedir. Depois, o que ele pedir. Para uso real, `checklist-g5.md`, a começar pela revisão humana do código de acesso
+- **Gate:** G0 aprovado; funcionalidades 1 a 14, correções, regras e exclusão na `main` pelos pull requests 1 e 2. Cada mudança pede aprovação
+- **Em andamento:** seis itens pedidos em 2026-12-30 (ranking, fechamento do ciclo, trilha protegida, evidências, antivírus e painel), em `plans/ciclo-trilha-evidencias-antivirus-painel.md`. Gates 1, 2 e 3 aprovados; um Gate 4 no fim, com um commit local por item e push só depois dele
+- **Aberto com o dono:** instalar o ClamAV neste computador e as suposições de `spec.md` ainda sem resposta
+- **Próximo passo:** programar os itens na ordem do plano. Para uso real, `checklist-g5.md`, a começar pela revisão humana do código de acesso
 - **Ambiente:** ramo `desenvolvimento`, Go 1.26.12 fixado em `go.mod`; verificação completa em `scripts/verificar.sh`
 
 ## Decisões
@@ -31,6 +31,10 @@ Uma linha curta por decisão (até uns 300 caracteres; o detalhe fica no plano).
 | 2026-12-29 | G4 | Excluir campanha e treinamento sem registros | Aprovado, sem teste pelo dono: "Eu aprovo a exclusão, pode fazer o commit. [...] tá com você os testes" | `plans/excluir-sem-registros.md` | matheuspimentel32 |
 | 2026-12-29 | G4 | Funcionalidade 14 (segundo fator), oito correções e quatro regras | Aprovado, sem teste pelo dono: "Aprovo o Gate 4 da funcionalidade 14, das correções e das regras, sem teste meu." Abrir o pull request, sem merge | `plans/segundo-fator.md`, `plans/correcoes-teste-1.md`; commits 64e148b, f807844, bdb1252 | matheuspimentel32 |
 | 2026-12-30 | G1, G4 | Tirar da tela de login o aviso de ambiente de teste. Só texto: a autenticação não muda | Aprovado: "tire também essa mensagem da tela de login do PCT", com envio ao pull request 2. Sem teste pelo dono | `internal/web/telas/entrar.html` | matheuspimentel32 |
+| 2026-12-30 | G4 | Merge do pull request 2 na `main` | Aprovado, sem teste pelo dono: "Sim, eu aprovo". Não libera o Gate 5 | Pull request 2 | matheuspimentel32 |
+| 2026-12-30 | G1 | Seis itens: ranking, fechamento do ciclo, trilha, evidências, antivírus e painel | Aprovado, com a opção A em D1 a D4: fechar só em "Aguardando fechamento"; ao reabrir, os pontos posteriores contam; arquivo antigo bloqueado até ser verificado; um Gate 4 no fim | `plans/ciclo-trilha-evidencias-antivirus-painel.md` | matheuspimentel32 |
+| 2026-12-30 | G2 | ClamAV 1.5.5 (`clamd` e `freshclam`), serviço à parte | Aprovado | `plans/ciclo-trilha-evidencias-antivirus-painel.md`, `dependency-register.md` | matheuspimentel32 |
+| 2026-12-30 | G3 | Migrações 014, 015 e 016 | Aprovado, com o SQL do plano. A volta da 014 é recusada depois do primeiro fechamento formal | `plans/ciclo-trilha-evidencias-antivirus-painel.md` | matheuspimentel32 |
 | 2026-12-28 | G1, G3 | Segundo fator obrigatório para usuários locais, migração 012 | Aprovado, com ajuste: "Aprovo sem a root". Risco aceito: a root continua só com senha | `plans/segundo-fator.md` | matheuspimentel32 |
 | 2026-12-27 | G4 | Merge do pull request 1 na `main` | Aprovado, sem teste nem revisão de diff pelo dono ("Vou confiar em você"). Vale para projeto de teste com dados sintéticos; não libera o Gate 5. Encerra a pré-aprovação dos Gates 1 a 4 | Pull request 1 | matheuspimentel32 |
 

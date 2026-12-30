@@ -31,7 +31,7 @@ As suposições estão numeradas em `docs/spec.md`.
 | Risco | Origem | Probabilidade | Impacto | Controle previsto |
 | --- | --- | --- | --- | --- |
 | Colaborador vê dado de outra pessoa | OWASP A01 | Média | Alto | Regra no servidor, "sem acesso" igual a "não existe", teste de todas as rotas |
-| Resultado de phishing vaza pelo ranking | Privacidade | Média | Alto | Só dez posições e a própria; aviso na opção de ranking completo |
+| Resultado de phishing vaza pelo ranking | Privacidade | Média | Alto | O servidor envia só dez posições e a própria a quem não tem a permissão do ranking completo; a opção que liberava para todos saiu |
 | Administrador se favorece | Fraude | Média | Médio | Bloqueio no servidor e no banco |
 | Administrador redefine a senha da root e decide sobre si mesmo por ela | Fraude | Baixa | Médio | Aceito pelo dono; redefinição, entrada e decisões na auditoria; alerta no G5 |
 | Senha da root vaza e dá acesso total | OWASP A07 | Baixa | Alto | Limite de tentativas, sessão que expira (30 min parada, configurável), auditoria; cofre e MFA no G5 |
