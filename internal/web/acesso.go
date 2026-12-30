@@ -43,7 +43,7 @@ func (p *Pedido) mostrarEntrar(status int, chave string, args ...any) error {
 	if err != nil {
 		return err
 	}
-	return p.mostrarCom(status, "entrar", p.T("entrar.titulo"), map[string]any{"Falha": msg, "SSO": sso, "Local": !ativo, "Simulado": p.s.Simulado, "Volta": volta})
+	return p.mostrarCom(status, "entrar", p.T("entrar.titulo"), map[string]any{"Falha": msg, "SSO": sso, "Local": !ativo, "Volta": volta})
 }
 
 // quem é a conta encontrada pelo usuário digitado: a root pelo nome, as pessoas pelo e-mail.

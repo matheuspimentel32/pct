@@ -306,7 +306,6 @@
  "entrar.sem_acesso": "Your account does not have access to PCT. Contact the security team.",
  "entrar.sem_sso": "Microsoft sign-in is not available. Use your username and password.",
  "entrar.senha": "Password",
- "entrar.simulado": "Test environment: sign-in is simulated and people are fictional.",
  "entrar.titulo": "Sign in",
  "entrar.usuario": "Username",
  "entrar.usuario_email": "Username or email",

@@ -43,7 +43,7 @@ type Opcoes struct {
 	Log      *slog.Logger
 	EntraURL string // só muda em teste, para o simulador
 	GraphURL string
-	Simulado bool // mostra que o login é de teste
+	Simulado bool // login de teste: aceita um SIEM neste computador
 }
 
 // Servidor atende as páginas.

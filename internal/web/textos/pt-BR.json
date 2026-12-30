@@ -306,7 +306,6 @@
  "entrar.sem_acesso": "A sua conta não tem acesso ao PCT. Fale com a equipe de segurança.",
  "entrar.sem_sso": "O login com a Microsoft não está disponível. Entre com usuário e senha.",
  "entrar.senha": "Senha",
- "entrar.simulado": "Ambiente de teste: o login é simulado e as pessoas são fictícias.",
  "entrar.titulo": "Entrar",
  "entrar.usuario": "Usuário",
  "entrar.usuario_email": "Usuário ou e-mail",
