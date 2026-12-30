@@ -1,10 +1,10 @@
 {{define "menu"}}<nav aria-label="{{.T "geral.menu"}}">
 {{if .Menu.Gestao}}
-<a class="voltar" href="{{if .Conta.PessoaID}}/{{else}}/relatorios{{end}}">← {{.T "menu.voltar"}}</a>
+<a class="voltar" href="/">← {{.T "menu.voltar"}}</a>
 <a href="/gestao"{{if .Ativo "/gestao"}} aria-current="page"{{end}}>{{.T "gestao.titulo"}}</a>
 {{range .Menu.Grupos}}<p class="grupo">{{$.T (print "grupo." .Chave)}}</p>{{range .Itens}}<a href="{{.Endereco}}"{{if $.Ativo .Endereco}} aria-current="page"{{end}}>{{$.T (print .Chave ".titulo")}}</a>{{end}}{{end}}
 {{else}}
-{{if and (.Pode "participar") .Conta.PessoaID}}<a href="/"{{if .Ativo "/"}} aria-current="page"{{end}}>{{.T "inicio.titulo"}}</a>{{end}}
+{{if .TemInicio}}<a href="/"{{if .Ativo "/"}} aria-current="page"{{end}}>{{.T "inicio.titulo"}}</a>{{end}}
 {{if and (.Pode "participar") .Conta.PessoaID}}<a href="/treinos"{{if .Ativo "/treinos"}} aria-current="page"{{end}}>{{.T "treinos.titulo"}}</a>
 {{with .Menu.Obrigatorios}}<a class="sub" href="/treinos?nivel=obrigatorio&amp;situacao=pendente">{{$.T "menu.obrigatorios"}}<b class="conta forte{{if $.Menu.Atrasados}} atrasada{{end}}">{{.}}</b></a>{{end}}
 {{with .Menu.Recomendados}}<a class="sub" href="/treinos?nivel=recomendado&amp;situacao=pendente">{{$.T "menu.recomendados"}}<b class="conta">{{.}}</b></a>{{end}}{{end}}

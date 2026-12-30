@@ -130,7 +130,7 @@ Quatro perfis, cada um somando ao anterior o que lhe cabe:
 - **Colaborador:** início, treinamentos, questionário, reportes, ranking, pontuação e contestações próprias.
 - **Visualizador:** mais relatórios de conclusão e ranking completo, só leitura.
 - **Administrador de Conteúdo:** mais catálogo, categorias, declaração e relatórios.
-- **Administrador:** tudo, inclusive colaboradores, departamentos, ações e pontos, campanhas, ciclos, SSO, avisos, identidade visual, sessão, SIEM e auditoria.
+- **Administrador:** tudo, inclusive o painel na tela inicial, o fechamento do ciclo, o pacote de evidências, o antivírus, colaboradores, departamentos, ações e pontos, campanhas, ciclos, SSO, avisos, identidade visual, sessão, SIEM e auditoria.
 
 ## Regras lidas na demonstração
 
@@ -248,3 +248,9 @@ Quatro perfis, cada um somando ao anterior o que lhe cabe:
 80. **Alertas do antivírus na tela inicial:** serviço indisponível, assinaturas com mais de três dias ou sem data, arquivos recusados sem verificação nas últimas 24 horas e arquivos guardados apagados ou bloqueados nos últimos sete dias. O serviço é conferido a cada cinco minutos.
 81. **Ameaça em arquivo já guardado:** ele é apagado; ficam nome, hash e ameaça. O treinamento fica sem o material, e quem não concluiu recomeça. O que não dá para verificar fica guardado e bloqueado.
 82. **Arquivo verificado não é verificado de novo** quando saem assinaturas novas.
+83. **Painel na tela inicial** só para quem tem as permissões "Colaboradores" e "Security Champions", que hoje são do Administrador e da root. A root, que antes ia direto para Configurações, agora vê o painel em Início.
+84. **Conclusão dos obrigatórios:** a unidade é a pessoa em cada treinamento obrigatório disponível em que ela está no público-alvo. Sem período, conta quem está em dia hoje. Com período, conta quem concluiu dentro dele, e quem entrou depois do fim do período só entra se concluiu. Atrasados e situação do ciclo são sempre os de hoje.
+85. **Percentuais do painel:** inteiros, sem mostrar 100% a quem não chegou lá nem 0% a quem começou. Sem ninguém na conta, a tela diz "Sem dados", e não 0%.
+86. **Departamento no painel** é o atual da pessoa, inclusive em campanhas antigas. Há a opção "Sem departamento".
+87. **Phishing no painel:** percentual de quem recebeu. Quem informou dados também conta como quem clicou. Campanha sem resultado não aparece.
+88. **Cada número abre a sua lista com os mesmos filtros:** a de obrigatórios por pessoa é nova; reportes, contestações e campanha ganharam filtro de período e departamento, só para quem administra.

@@ -5,9 +5,9 @@
 Reescrever ao fechar cada funcionalidade. A sessão nova lê esta seção e o plano da funcionalidade; as tabelas abaixo são histórico.
 
 - **Gate:** G0 aprovado; funcionalidades 1 a 14, correções, regras e exclusão na `main` pelos pull requests 1 e 2. Cada mudança pede aprovação
-- **Em andamento:** seis itens pedidos em 2026-12-30 (ranking, fechamento do ciclo, trilha protegida, evidências, antivírus e painel), em `plans/ciclo-trilha-evidencias-antivirus-painel.md`. Gates 1, 2 e 3 aprovados; um Gate 4 no fim, com um commit local por item e push só depois dele
-- **Aberto com o dono:** instalar o ClamAV neste computador e as suposições de `spec.md` ainda sem resposta
-- **Próximo passo:** programar os itens na ordem do plano. Para uso real, `checklist-g5.md`, a começar pela revisão humana do código de acesso
+- **Em andamento:** seis itens pedidos em 2026-12-30 (ranking, fechamento do ciclo, trilha protegida, evidências, antivírus e painel), em `plans/ciclo-trilha-evidencias-antivirus-painel.md`. Gates 1, 2 e 3 aprovados; os seis itens estão programados e testados, em commits locais. **Falta o Gate 4**; push e pull request só depois dele
+- **Aberto com o dono:** Gate 4 dos seis itens e as suposições de `spec.md` ainda sem resposta
+- **Próximo passo:** depois do Gate 4, push na `desenvolvimento` e pull request novo. Para uso real, `checklist-g5.md`, a começar pela revisão humana do código de acesso
 - **Ambiente:** ramo `desenvolvimento`, Go 1.26.12 fixado em `go.mod`; verificação completa em `scripts/verificar.sh`
 
 ## Decisões
@@ -59,3 +59,4 @@ Uma linha curta por decisão (até uns 300 caracteres; o detalhe fica no plano).
 | 2026-12-29 | Correções do primeiro teste | Botão do vídeo, linhas ignoradas na importação, datas, ajuste repetido e mensagens. Visto pela IA: 94 testes; 890 ataques, nenhum passou; 12 correções desligadas, todas pegas; vídeo assistido num Chrome real | Suposições 64 a 67 | **Confirmado pelo dono:** o primeiro teste, fora os 8 pontos. **Não verificado:** as correções, pelo dono |
 | 2026-12-29 | Regras definidas pelo dono | Pontos só no público-alvo, prazo de contestação sem registro, nome repetido e desativado no total de concluídos. Visto pela IA: 98 testes; 890 ataques, nenhum passou; 6 travas desligadas, todas pegas; 4 telas em 7 tamanhos e 2 idiomas, sem problema | Suposições 68 a 70 | **Não verificado:** as quatro regras, pelo dono. Exclusão: linha seguinte |
 | 2026-12-29 | Excluir sem registros | Migração 013, só permissões. Visto pela IA: 103 testes; ida, volta e ida com dados, sem diferença; 904 ataques com SSO e 1.158 sem SSO, nenhum passou; 21 travas desligadas, todas pegas; 6 telas em 7 tamanhos e 2 idiomas, sem problema | Suposições 71 e 72 | **Não verificado:** o funcionamento, pelo dono, que deixou os testes com a IA |
+| 2026-12-30 | Seis itens: ranking, ciclo, trilha, evidências, antivírus e painel | Migrações 014 a 016. Visto pela IA: verificação completa sem falha; atualização da versão da `main` com dados, sem perda; 1.174 ataques com SSO e 1.448 sem SSO, nenhum passou; EICAR bloqueado com ClamAV 1.5.5 e assinaturas oficiais; telas em 7 tamanhos e 2 idiomas sem problema | Suposições 73 a 88 | **Aguarda o Gate 4.** **Não verificado:** celular e TV reais, vídeo de 500 MB enviado por uma pessoa, ClamAV em servidor à parte, SIEM real. **Confirmado pelo dono:** nada ainda |

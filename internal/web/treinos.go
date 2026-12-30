@@ -15,22 +15,36 @@ import (
 )
 
 func (p *Pedido) inicio() error {
-	if !p.Pode("participar") || p.conta.PessoaID == 0 {
+	proprio := p.Pode("participar") && p.conta.PessoaID != 0
+	if !proprio && !p.podeVerPainel() {
 		return p.ir("/gestao", "")
-	}
-	l, err := p.meusTreinos()
-	if err != nil {
-		return err
 	}
 	al, err := p.alertas()
 	if err != nil {
 		return err
 	}
+	var x *painel
+	if p.podeVerPainel() {
+		y, err := p.montarPainel()
+		if err != nil {
+			return err
+		}
+		x = &y
+	}
+	if !proprio { // a root: só o painel
+		return p.mostrar("inicio", p.T("inicio.titulo"), map[string]any{"Alertas": al, "Painel": x, "Proprio": false})
+	}
+	l, err := p.meusTreinos()
+	if err != nil {
+		return err
+	}
 	d := struct {
+		Proprio                                               bool
+		Painel                                                *painel
 		Alertas                                               []alerta
 		Concluidos, Pendentes, Atrasados, Refazer, Encerrados int
 		Obrigatorios, Recomendados, Renovacoes                []Meu
-	}{Alertas: al}
+	}{Proprio: true, Painel: x, Alertas: al}
 	for _, m := range l {
 		if m.Estado == "concluido" {
 			d.Concluidos++

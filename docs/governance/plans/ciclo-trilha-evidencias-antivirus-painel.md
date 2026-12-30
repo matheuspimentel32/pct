@@ -1,6 +1,6 @@
 # Plano: ranking, fechamento do ciclo, trilha protegida, evidências, antivírus e painel
 
-Origem: pedido do dono em 2026-12-30, com seis itens. **Situação: Gates 1, 2 e 3 aprovados em 2026-12-30, com a opção A em D1 a D4.** Zonas proibidas: permissões, migrações e auditoria.
+Origem: pedido do dono em 2026-12-30, com seis itens. **Situação: Gates 1, 2 e 3 aprovados em 2026-12-30, com a opção A em D1 a D4. Programado e testado; aguarda o Gate 4.** Zonas proibidas: permissões, migrações e auditoria.
 
 Fora do escopo, por decisão do dono: visão do gestor, trilhas automáticas, dupla aprovação e o que não estiver citado.
 

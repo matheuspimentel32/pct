@@ -101,7 +101,7 @@ subir() {
   export PCT_ENDERECO="127.0.0.1:$PORTA" PCT_URL="http://$NOME:$PORTA" PCT_SIMULADOR_ENDERECO="127.0.0.1:$PORTA_SIM" PCT_ENTRA_URL="http://localhost:$PORTA_SIM" PCT_GRAPH_URL="http://localhost:$PORTA_SIM"
   "$D/bin/pct" migrar
   # sem o antivírus o PCT funciona, mas recusa todo arquivo
-  echo "preparando o antivírus..."; if scripts/governanca/clamav.sh start "$D/clamav" "${PCT_LOCAL_ANTIVIRUS:-oficial}"; then . "$D/clamav/env.sh"; else echo "sem antivírus: os envios de arquivo serão recusados" >&2; fi
+  echo "preparando o antivírus (na primeira vez, baixa cerca de 110 MB: pode levar alguns minutos)..."; if scripts/governanca/clamav.sh start "$D/clamav" "${PCT_LOCAL_ANTIVIRUS:-oficial}"; then . "$D/clamav/env.sh"; else echo "sem antivírus: os envios de arquivo serão recusados" >&2; fi
   [ -f "$D/semeado" ] || { PCT_SIMULADOR_SEM_SSO="${PCT_LOCAL_SEM_SSO:-}" "$D/bin/simulador" semear; echo "${PCT_LOCAL_SEM_SSO:+sem-sso}" > "$D/semeado"; echo "dados fictícios gravados"; }
   # cada programa recebe só o que usa
   env -u PCT_MIGRAR_DB_URL -u PCT_DB_URL -u PCT_CHAVE -u PCT_ANTIVIRUS setsid "$D/bin/simulador" servir >"$D/simulador.txt" 2>&1 < /dev/null & echo $! > "$D/simulador.pid"

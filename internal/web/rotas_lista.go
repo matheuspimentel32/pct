@@ -50,6 +50,7 @@ func Rotas() []Rota {
 		{Metodo: "GET", Caminho: "/treinos/{id}/questionario", Perm: "participar", pessoal: true, fn: (*Pedido).telaQuestionario},
 		{Metodo: "POST", Caminho: "/treinos/{id}/questionario", Perm: "participar", pessoal: true, fn: (*Pedido).responder},
 		{Metodo: "GET", Caminho: "/relatorios", Perm: "relatorios.ver", fn: (*Pedido).telaRelatorios},
+		{Metodo: "GET", Caminho: "/painel/obrigatorios", Perm: "pessoas.gerir", fn: (*Pedido).telaObrigatorios},
 		{Metodo: "GET", Caminho: "/relatorios/{id}", Perm: "relatorios.ver", fn: (*Pedido).telaRelatorio},
 		{Metodo: "GET", Caminho: "/relatorios/{id}/csv", Perm: "relatorios.ver", fn: (*Pedido).exportarRelatorio},
 		{Metodo: "GET", Caminho: "/gestao/treinos", Perm: "conteudo.gerir", fn: (*Pedido).telaCatalogo},

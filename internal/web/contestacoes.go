@@ -35,9 +35,15 @@ func (p *Pedido) telaContestacoes() error {
 		estado = ""
 	}
 	gerir := p.Pode("champions.gerir")
+	f, err := p.filtroDaLista(gerir)
+	if err != nil {
+		return err
+	}
+	ini, fim := f.Limites()
 	l, err := lista[Contestacao](p.ctx, p.s.Banco, `SELECT c.id, c.pessoa_id, p.nome AS autor, c.lancamento_id, c.fato, c.motivo, c.estado, c.resposta, c.criada_em,
 		(SELECT valor FROM lancamentos l WHERE l.contestacao_id=c.id AND l.estorno_de IS NULL) AS ajuste
-		FROM contestacoes c JOIN pessoas p ON p.id=c.pessoa_id WHERE ($1 OR c.pessoa_id=$2) AND ($3='' OR c.estado=$3) AND ($4=0 OR c.id=$4) ORDER BY c.id DESC`, gerir, p.conta.PessoaID, estado, p.qid("numero"))
+		FROM contestacoes c JOIN pessoas p ON p.id=c.pessoa_id LEFT JOIN lancamentos o ON o.id=c.lancamento_id WHERE ($1 OR c.pessoa_id=$2) AND ($3='' OR c.estado=$3) AND ($4=0 OR c.id=$4)
+		AND coalesce(o.competencia, c.fato) BETWEEN $5 AND $6 AND ($7::bigint=0 OR coalesce(p.area_id,-1)=$7) ORDER BY c.id DESC`, gerir, p.conta.PessoaID, estado, p.qid("numero"), ini, fim, f.Area)
 	if err != nil {
 		return err
 	}
@@ -59,7 +65,7 @@ func (p *Pedido) telaContestacoes() error {
 			}
 		}
 	}
-	return p.mostrar("contestacoes", p.T("contestacoes.titulo"), map[string]any{"Linhas": l, "Estado": estado, "Estados": estadosContestacao, "Gerir": gerir, "Numero": p.qid("numero")})
+	return p.mostrar("contestacoes", p.T("contestacoes.titulo"), map[string]any{"Linhas": l, "Estado": estado, "Estados": estadosContestacao, "Gerir": gerir, "F": f, "Numero": p.qid("numero")})
 }
 
 // contestaveis são os próprios lançamentos dentro do prazo e ainda não contestados.

@@ -5,7 +5,7 @@ Lista viva. Tudo que for aceito só para o teste, ou adiado, entra aqui na hora,
 **Revisão humana**
 - [ ] Revisão por outra pessoa do código de autenticação, autorização e SQL: `internal/web/{sso,sessao,acesso,usuarios,segundo_fator,rotas,rotas_lista}.go`, `internal/entra`, `internal/seguranca`, `internal/banco/sql`
 - [ ] Exceção dos Gates 1 a 4 pré-aprovados (`gate-log.md`) revista no pull request
-- [ ] Suposições 1 a 82 de `spec.md` confirmadas. Já respondidas pelo dono: 1, 2, 11, 30 e 34
+- [ ] Suposições 1 a 88 de `spec.md` confirmadas. Já respondidas pelo dono: 1, 2, 11, 30 e 34
 - [ ] Dependências G2 confirmadas (`dependency-register.md`)
 
 **Microsoft**

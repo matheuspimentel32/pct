@@ -70,6 +70,11 @@ var gruposGestao = []GrupoMenu{
 
 var menuChampions = []ItemMenu{{"/reportes", "reportes", "participar"}, {"/ranking", "ranking", "participar"}, {"/pontos", "pontos", "participar"}, {"/contestacoes", "contestacoes", "participar"}}
 
+// TemInicio diz se a tela inicial mostra algo: o que é da pessoa ou o painel.
+func (p *Pedido) TemInicio() bool {
+	return (p.Pode("participar") && p.conta.PessoaID != 0) || p.podeVerPainel()
+}
+
 func (p *Pedido) gruposDaGestao() []GrupoMenu {
 	var l []GrupoMenu
 	for _, g := range gruposGestao {
@@ -91,6 +96,9 @@ func (t *Tela) Ativo(endereco string) bool {
 	c := t.Caminho
 	if strings.HasPrefix(c, "/gestao/pessoas/") { // a pontuação de um colaborador fica em Colaboradores
 		c = "/pessoas"
+	}
+	if strings.HasPrefix(c, "/painel/") { // as listas do painel abrem da tela inicial
+		c = "/"
 	}
 	if endereco == "/" || endereco == "/gestao" {
 		return c == endereco

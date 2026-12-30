@@ -46,11 +46,17 @@ func (p *Pedido) telaReportes() error {
 	if !slices.Contains(estadosReporte, estado) {
 		estado = ""
 	}
-	l, err := lista[Reporte](p.ctx, p.s.Banco, sqlReportes+` WHERE ($1 OR r.pessoa_id=$2) AND ($3='' OR r.estado=$3) ORDER BY r.id DESC`, p.Pode("champions.gerir"), p.conta.PessoaID, estado)
+	gerir := p.Pode("champions.gerir")
+	f, err := p.filtroDaLista(gerir)
 	if err != nil {
 		return err
 	}
-	return p.mostrar("reportes", p.T("reportes.titulo"), map[string]any{"Linhas": l, "Estado": estado, "Estados": estadosReporte})
+	ini, fim := f.Limites()
+	l, err := lista[Reporte](p.ctx, p.s.Banco, sqlReportes+` WHERE ($1 OR r.pessoa_id=$2) AND ($3='' OR r.estado=$3) AND r.ocorrido BETWEEN $4 AND $5 AND ($6::bigint=0 OR coalesce(p.area_id,-1)=$6) ORDER BY r.id DESC`, gerir, p.conta.PessoaID, estado, ini, fim, f.Area)
+	if err != nil {
+		return err
+	}
+	return p.mostrar("reportes", p.T("reportes.titulo"), map[string]any{"Linhas": l, "Estado": estado, "Estados": estadosReporte, "Gerir": gerir, "F": f})
 }
 
 func (p *Pedido) telaReporteNovo() error {

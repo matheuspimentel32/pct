@@ -444,24 +444,34 @@ func (s *semente) online(treino, pessoa int64, acertos int) error {
 }
 
 func (s *semente) champions() error {
-	camp, err := s.id(`INSERT INTO campanhas (nome, data, conta_id) VALUES ('Falso aviso de entrega',$1,1) RETURNING id`, s.dia(8))
-	if err != nil {
-		return err
-	}
 	valor := map[string]int{"reportou": 15, "ignorou": 5, "clicou": 0, "clicou_reportou": 5, "informou": 0, "informou_reportou": 5}
 	var daElisa int64
-	for i, r := range strings.Fields("reportou ignorou clicou reportou ignorou ignorou informou reportou ignorou clicou_reportou reportou ignorou ignorou informou_reportou reportou ignorou") {
-		p := int64(i + 4) // do quarto em diante
-		id, err := s.id(`INSERT INTO resultados (campanha_id, pessoa_id, resultado, origem, justificativa, conta_id, criado_em) VALUES ($1,$2,$3,'manual','Resultado sintético',1,$4) RETURNING id`, camp, p, r, s.Agora)
+	// a mais nova vem primeiro; as anteriores mostram a evolução no painel
+	for n, c := range []struct {
+		nome, resultados string
+		dias             int
+	}{
+		{"Falso aviso de entrega", "reportou ignorou clicou reportou ignorou ignorou informou reportou ignorou clicou_reportou reportou ignorou ignorou informou_reportou reportou ignorou", 8},
+		{"Falsa troca de senha", "ignorou informou clicou reportou ignorou clicou informou ignorou reportou clicou ignorou ignorou reportou informou ignorou ignorou", 130},
+		{"Falso prêmio de aniversário", "clicou informou informou ignorou clicou ignorou informou ignorou ignorou informou reportou clicou ignorou informou ignorou clicou", 240},
+	} {
+		camp, err := s.id(`INSERT INTO campanhas (nome, data, conta_id) VALUES ($1,$2,1) RETURNING id`, c.nome, s.dia(c.dias))
 		if err != nil {
 			return err
 		}
-		if err := s.pontos(p, valor[r], s.dia(8), "phishing", "resultado_id", id, 1, nil); err != nil {
-			return err
-		}
-		if p == 5 {
-			if err := s.QueryRow(s, `SELECT id FROM lancamentos WHERE resultado_id=$1`, id).Scan(&daElisa); err != nil {
+		for i, r := range strings.Fields(c.resultados) {
+			p := int64(i + 4) // do quarto em diante
+			id, err := s.id(`INSERT INTO resultados (campanha_id, pessoa_id, resultado, origem, justificativa, conta_id, criado_em) VALUES ($1,$2,$3,'manual','Resultado sintético',1,$4) RETURNING id`, camp, p, r, s.Agora)
+			if err != nil {
 				return err
+			}
+			if err := s.pontos(p, valor[r], s.dia(c.dias), "phishing", "resultado_id", id, 1, nil); err != nil {
+				return err
+			}
+			if n == 0 && p == 5 {
+				if err := s.QueryRow(s, `SELECT id FROM lancamentos WHERE resultado_id=$1`, id).Scan(&daElisa); err != nil {
+					return err
+				}
 			}
 		}
 	}

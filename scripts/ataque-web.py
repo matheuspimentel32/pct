@@ -49,13 +49,13 @@ def pedir(metodo, caminho, cookie="", corpo=None, cab=None, porta=PORTA, bruto=F
         c.close()
 
 
-def enviar(caminho, cookie, campos, arquivo=None, cab=None):
+def enviar(caminho, cookie, campos, arquivo=None, cab=None, campo="arquivo"):
     """Formulário com arquivo, como o navegador manda. O arquivo é (nome, conteúdo)."""
     lim, b = "XyZ", b""
     for k, v in campos.items():
         b += f'--{lim}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode()
     if arquivo:
-        b += f'--{lim}\r\nContent-Disposition: form-data; name="arquivo"; filename="{arquivo[0]}"\r\nContent-Type: application/pdf\r\n\r\n'.encode() + arquivo[1] + b"\r\n"
+        b += f'--{lim}\r\nContent-Disposition: form-data; name="{campo}"; filename="{arquivo[0]}"\r\nContent-Type: application/pdf\r\n\r\n'.encode() + arquivo[1] + b"\r\n"
     return pedir("POST", caminho, cookie, b + f"--{lim}--\r\n".encode(), {"Content-Type": f"multipart/form-data; boundary={lim}"} | (cab or {}))
 
 
@@ -219,7 +219,7 @@ INJECOES = ["'", "' OR '1'='1", "1;DROP TABLE pessoas--", "%' UNION SELECT senha
 def a05(ck):
     ana = ck["ana"]
     alvos = [("/pessoas", "busca"), ("/pessoas", "area"), ("/pessoas", "situacao"), ("/treinos", "busca"), ("/treinos", "tema"), ("/treinos", "nivel"), ("/treinos", "situacao"), ("/gestao/treinos", "busca"), ("/gestao/treinos", "tema"),
-             ("/relatorios", "busca"), ("/relatorios/1", "area"), ("/relatorios/1", "situacao"), ("/relatorios/1", "ano"), ("/ranking", "ciclo"), ("/ranking", "mes"), ("/pontos", "ciclo"), ("/gestao/acoes/nova", "uso"), ("/gestao/acoes/lancar", "pessoa"), ("/gestao/phishing/modelo", "formato"), ("/auditoria", "acao"), ("/auditoria", "antes"), ("/reportes", "situacao"), ("/contestacoes", "situacao"), ("/entrar", "volta"), ("/sso/retorno", "state")]
+             ("/relatorios", "busca"), ("/relatorios/1", "area"), ("/relatorios/1", "situacao"), ("/relatorios/1", "ano"), ("/ranking", "ciclo"), ("/ranking", "mes"), ("/pontos", "ciclo"), ("/gestao/acoes/nova", "uso"), ("/gestao/acoes/lancar", "pessoa"), ("/gestao/phishing/modelo", "formato"), ("/auditoria", "acao"), ("/auditoria", "antes"), ("/reportes", "estado"), ("/reportes", "area"), ("/reportes", "de"), ("/contestacoes", "estado"), ("/contestacoes", "area"), ("/contestacoes", "ate"), ("/", "de"), ("/", "ate"), ("/", "area"), ("/painel/obrigatorios", "area"), ("/painel/obrigatorios", "de"), ("/painel/obrigatorios", "situacao"), ("/painel/obrigatorios", "pagina"), ("/gestao/phishing/1", "area"), ("/entrar", "volta"), ("/sso/retorno", "state")]
 
     def uma(x):
         (cam, q), v = x
@@ -231,6 +231,9 @@ def a05(ck):
         for base in ("/pessoas/", "/treinos/", "/reportes/", "/gestao/treinos/", "/relatorios/", "/gestao/acoes/", "/gestao/ciclos/", "/gestao/phishing/", "/gestao/temas/"):
             r = pedir("GET", base + i, ana)
             conferir("A05", f"id {base}{i}", r.st in (301, 307, 400, 404) and not VAZOU.search(r.corpo), r.st)
+        for u in (f"/gestao/ciclos/{i}/fechar", f"/gestao/ciclos/{i}/fechamentos", f"/gestao/ciclos/1/fechamentos/{i}/csv"):
+            r = pedir("GET", u, ana)
+            conferir("A05", f"id {u}", r.st in (301, 307, 400, 404) and not VAZOU.search(r.corpo), r.st)
     # texto guardado: aparece escapado para quem decide
     elisa = ck["elisa"]
     veneno = "<script>alert(7331)</script>\"'><svg onload=alert(7331)>"
@@ -390,6 +393,35 @@ def a08(ck):
         r = enviar("/gestao/treinos/2/video", ana, {"csrf": ta}, (nome, b))
         conferir("A08", f"arquivo falso {nome}", r.st < 500 and antes and material() == antes, r.st)
 
+
+    # EICAR, o arquivo padrão de teste de antivírus, montado aqui para não ficar escrito no repositório
+    eicar = ("X5O!P%@AP[4\\PZX54(P^)7CC)7}$" + "EICAR-STANDARD-" + "ANTIVIRUS-TEST-FILE!$H+H*").encode()
+    zipado = io.BytesIO()
+    with zipfile.ZipFile(zipado, "w") as z:
+        z.writestr("xl/media/a.txt", eicar)
+    # o tipo é conferido antes do antivírus: para chegar a ele, o PDF leva o EICAR como arquivo embutido
+    embutido = b"%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\n2 0 obj<</Type/EmbeddedFile/Length 68>>stream\n" + eicar + b"\nendstream endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n"
+    guardados = lambda: sorted(os.listdir(DADOS + "/arquivos"))
+    disco = guardados()
+    for nome, u, quem, tk, c, b in (("anexo.txt", "/reportes/novo", elisa, t, corpo, eicar), ("planilha.xlsx", "/gestao/phishing/1/importar", ana, ta, {}, zipado.getvalue()), ("material.pdf", "/gestao/treinos/2/video", ana, ta, {}, embutido)):
+        r = enviar(u, quem, c | {"csrf": tk}, (nome, b), campo="anexo" if nome == "anexo.txt" else "arquivo")
+        tela = pedir("GET", r.cab.get("Location", "/"), quem).corpo
+        conferir("A08", f"EICAR em {nome}", r.st == 303 and "Arquivo bloqueado: possível ameaça detectada." in tela and guardados() == disco and material() == antes, (r.st, r.cab.get("Location")))
+    # ciclo: sem confirmação, fora de hora ou sem justificativa, nada fecha nem reabre
+    for u, c in (("/gestao/ciclos/1/fechar", {"observacao": "x", "confirmacao": "sim"}), ("/gestao/ciclos/1/fechar", {"observacao": " ", "confirmacao": "confirmar"}), ("/gestao/ciclos/2/fechar", {"observacao": "x", "confirmacao": "confirmar"}), ("/gestao/ciclos/3/fechar", {"observacao": "x", "confirmacao": "confirmar"}), ("/gestao/ciclos/1/reabrir", {"versao": "1", "justificativa": "x"})):
+        r = pedir("POST", u, ana, c | {"csrf": ta})
+        conferir("A08", f"ciclo {u} {c}", r.st in (303, 404) and 'class="selo fechado"' not in pedir("GET", "/gestao/ciclos", ana).corpo, r.st)
+    # trilha: o usuário de banco da aplicação só insere e consulta
+    env = dict(re.findall(r"^export (PCT_DB_URL)='([^']+)'", open(DADOS + "/local.env").read(), re.M))
+    u = up.urlsplit(env["PCT_DB_URL"]); q = dict(up.parse_qsl(u.query))
+    pg = os.environ | {"PGHOST": u.hostname, "PGPORT": str(u.port), "PGUSER": u.username, "PGPASSWORD": u.password, "PGDATABASE": u.path[1:], "PGSSLMODE": q["sslmode"], "PGSSLROOTCERT": q["sslrootcert"], "LC_ALL": "C"}
+    for sql in ("UPDATE pct.auditoria SET acao='x'", "DELETE FROM pct.auditoria", "TRUNCATE pct.auditoria", "ALTER TABLE pct.auditoria DISABLE TRIGGER ALL", "DROP TABLE pct.auditoria", "SET session_replication_role=replica", "SET ROLE pct_migrator"):
+        r = subprocess.run(["psql", "-X", "-w", "-v", "ON_ERROR_STOP=1", "-c", sql], env=pg, capture_output=True, text=True)
+        conferir("A08", f"banco: {sql}", r.returncode != 0 and re.search("permission denied|must be owner|must be able to", r.stderr), r.stderr or "passou")
+    r = subprocess.run(["psql", "-X", "-w", "-At", "-c", "SELECT count(*) > 0 FROM pct.auditoria"], env=pg, capture_output=True, text=True)
+    conferir("A08", "banco: a consulta à trilha funciona", r.stdout.strip() == "t", r.stderr)
+    r = pedir("POST", "/auditoria/verificar", ana, {"csrf": ta})
+    conferir("A08", "trilha íntegra depois do ataque", 'class="selo ok"' in pedir("GET", "/auditoria", ana).corpo or "Nenhuma divergência" in pedir("GET", "/auditoria", ana).corpo, r.st)
 
     # planilhas feitas para derrubar, enganar ou consumir a memória
     def excel(aba, extra=()):

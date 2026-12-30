@@ -71,7 +71,11 @@ func (p *Pedido) telaCampanha() error {
 	type linha struct {
 		Nome, Resultado, Origem, Justificativa, Departamento, Localizacao, Gestor string
 	}
-	l, err := lista[linha](p.ctx, p.s.Banco, `SELECT p.nome, r.resultado, r.origem, r.justificativa, r.departamento, r.localizacao, r.gestor FROM resultados r JOIN pessoas p ON p.id=r.pessoa_id WHERE r.campanha_id=$1 AND r.substituido_em IS NULL ORDER BY simples(p.nome), p.id`, c.ID)
+	f, err := p.lerFiltroPainel() // o painel abre a campanha com o departamento escolhido lá
+	if err != nil {
+		return err
+	}
+	l, err := lista[linha](p.ctx, p.s.Banco, `SELECT p.nome, r.resultado, r.origem, r.justificativa, r.departamento, r.localizacao, r.gestor FROM resultados r JOIN pessoas p ON p.id=r.pessoa_id WHERE r.campanha_id=$1 AND r.substituido_em IS NULL AND ($2::bigint=0 OR coalesce(p.area_id,-1)=$2) ORDER BY simples(p.nome), p.id`, c.ID, f.Area)
 	if err != nil {
 		return err
 	}
@@ -91,7 +95,7 @@ func (p *Pedido) telaCampanha() error {
 	for _, x := range l {
 		quantos[x.Resultado]++
 	}
-	return p.mostrar("campanha", p.T("campanha.titulo"), map[string]any{"C": c, "Quantos": quantos, "Linhas": l, "Pessoas": ps, "Resultados": regras.Situacoes, "Futura": c.Data.After(p.Hoje), "PodeExcluir": !usada})
+	return p.mostrar("campanha", p.T("campanha.titulo"), map[string]any{"C": c, "Quantos": quantos, "Linhas": l, "Pessoas": ps, "Resultados": regras.Situacoes, "Futura": c.Data.After(p.Hoje), "PodeExcluir": !usada, "Area": f.NomeDaArea(p.Idioma)})
 }
 
 // resultadoPhishing é o que será gravado para uma pessoa.
