@@ -77,6 +77,14 @@ O script agora roda nos dois modos: **882 ataques com login corporativo e 894 se
 - **Ciclo:** fechar sem confirmação, sem observação ou fora de hora, e reabrir o que não está fechado: recusado.
 - **Trilha, direto no banco com o usuário da aplicação:** UPDATE, DELETE, TRUNCATE, DROP, desligar os gatilhos e trocar de usuário: tudo recusado. A verificação de integridade continua sem divergência.
 
+## Repetição em 2026-12-30, participação e datas do ciclo
+
+`scripts/ataque-web.py --banco-fora` nos dois modos: **1.199 ataques com login corporativo e 1.479 sem ele, nenhum passou**. Casos novos:
+
+- Mudar as datas de um ciclo que não está reaberto, mudar a própria participação, regra ou pessoa inválida e volta para outro site: recusado.
+- Ponto para quem não participa, pela tela e direto no banco com o usuário da aplicação: recusado.
+- UPDATE, DELETE e TRUNCATE no histórico de datas do ciclo: recusado.
+
 ## Riscos abertos
 
 - **Superusuário do banco:** pode desligar os bloqueios da trilha. A verificação por hash acusa alteração, mas não quem reescreve a cadeia inteira. A cópia no SIEM é a proteção complementar.
