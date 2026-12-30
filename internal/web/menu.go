@@ -50,6 +50,7 @@ var gruposGestao = []GrupoMenu{
 		{"/areas", "areas", "pessoas.gerir"},
 	}},
 	{"champions", []ItemMenu{
+		{"/gestao/participantes", "participantes", "champions.gerir"},
 		{"/gestao/acoes", "acoes", "champions.gerir"},
 		{"/gestao/phishing", "campanhas", "champions.gerir"},
 		{"/gestao/ciclos", "ciclos", "champions.gerir"},
@@ -64,10 +65,16 @@ var gruposGestao = []GrupoMenu{
 		{"/gestao/aparencia", "aparencia", "sistema.gerir"},
 		{"/auditoria", "auditoria", "auditoria.ver"},
 		{"/gestao/siem", "siem", "sistema.gerir"},
+		{"/gestao/antivirus", "antivirus", "sistema.gerir"},
 	}},
 }
 
 var menuChampions = []ItemMenu{{"/reportes", "reportes", "participar"}, {"/ranking", "ranking", "participar"}, {"/pontos", "pontos", "participar"}, {"/contestacoes", "contestacoes", "participar"}}
+
+// TemInicio diz se a tela inicial mostra algo: o que é da pessoa ou o painel.
+func (p *Pedido) TemInicio() bool {
+	return (p.Pode("participar") && p.conta.PessoaID != 0) || p.podeVerPainel()
+}
 
 func (p *Pedido) gruposDaGestao() []GrupoMenu {
 	var l []GrupoMenu
@@ -90,6 +97,9 @@ func (t *Tela) Ativo(endereco string) bool {
 	c := t.Caminho
 	if strings.HasPrefix(c, "/gestao/pessoas/") { // a pontuação de um colaborador fica em Colaboradores
 		c = "/pessoas"
+	}
+	if strings.HasPrefix(c, "/painel/") { // as listas do painel abrem da tela inicial
+		c = "/"
 	}
 	if endereco == "/" || endereco == "/gestao" {
 		return c == endereco
@@ -126,6 +136,14 @@ func (p *Pedido) prepararTela(t *Tela) error {
 				t.Falha = p.T(a.Chave, a.Args...)
 			} else {
 				t.Aviso = p.T(a.Chave, a.Args...)
+				if a.Tardio {
+					t.Aviso += " " + p.T("pontos.tardio_aviso")
+				}
+			}
+			if a.Sem && a.Falha {
+				t.Falha += " " + p.T("pontos.sem_pontos")
+			} else if a.Sem {
+				t.Aviso += " " + p.T("pontos.sem_pontos")
 			}
 		}
 	}

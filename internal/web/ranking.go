@@ -5,34 +5,40 @@ import (
 	"time"
 )
 
-// posicoesVisiveis é o que todo participante enxerga, além da própria posição.
+// posicoesVisiveis é o que todos enxergam. Empatados na última aparecem todos.
 const posicoesVisiveis = 10
 
 // diasNovo é o tempo de casa em que a pessoa aparece com o selo "novo".
 const diasNovo = 90
 
 type linhaRanking struct {
-	PessoaID int64
-	Nome     string
-	Admissao *time.Time
-	Pontos   int64
-	Posicao  int
-	Novo     bool `db:"-"`
-	Eu       bool `db:"-"`
+	PessoaID     int64
+	Nome         string
+	Departamento string
+	Admissao     *time.Time
+	Pontos       int64
+	Posicao      int
+	Novo         bool `db:"-"`
+	Eu           bool `db:"-"`
 }
 
-// $1 e $2 são os limites do período. Empate divide a posição.
-const sqlRanking = `SELECT p.id AS pessoa_id, p.nome, p.admissao, coalesce(sum(l.valor),0)::bigint AS pontos, (rank() OVER (ORDER BY coalesce(sum(l.valor),0) DESC))::int AS posicao
-	FROM pessoas p LEFT JOIN areas a ON a.id=p.area_id LEFT JOIN lancamentos l ON l.pessoa_id=p.id AND l.competencia >= $1 AND l.competencia < $2
-	WHERE ` + sqlParticipa + ` GROUP BY p.id`
+// $1 e $2 são os limites do período.
+var sqlRanking = sqlRankingEntre("$1", "$2")
 
-// ranking devolve o resultado já fixado, se o ciclo é definitivo, ou calcula na hora. Quem saiu não aparece em nenhum dos dois.
+// sqlRankingEntre calcula o ranking do primeiro dia até o dia antes do fim. Empate divide a posição. Os limites vêm sempre do código.
+func sqlRankingEntre(ini, fim string) string {
+	return `SELECT p.id AS pessoa_id, p.nome, coalesce(a.nome,'') AS departamento, p.admissao, coalesce(sum(l.valor),0)::bigint AS pontos, (rank() OVER (ORDER BY coalesce(sum(l.valor),0) DESC))::int AS posicao
+	FROM pessoas p LEFT JOIN areas a ON a.id=p.area_id LEFT JOIN lancamentos l ON l.pessoa_id=p.id AND l.competencia >= ` + ini + ` AND l.competencia < ` + fim + `
+	WHERE ` + sqlParticipa + ` GROUP BY p.id, a.nome`
+}
+
+// ranking devolve a cópia guardada, se o ciclo está fechado, ou calcula na hora. Quem saiu não aparece em nenhum dos dois.
 func (p *Pedido) ranking(x periodo) ([]linhaRanking, error) {
 	var l []linhaRanking
 	var err error
-	if x.Ciclo.EncerradoEm != nil {
-		l, err = lista[linhaRanking](p.ctx, p.s.Banco, `SELECT r.pessoa_id, p.nome, p.admissao, r.pontos, r.posicao FROM ciclo_ranking r JOIN pessoas p ON p.id=r.pessoa_id
-			WHERE r.ciclo_id=$1 AND r.mes=$2 AND p.situacao='ativo' ORDER BY r.posicao, simples(p.nome), p.id`, x.Ciclo.ID, x.Mes)
+	if x.Ciclo.FechamentoID != nil {
+		l, err = lista[linhaRanking](p.ctx, p.s.Banco, `SELECT r.pessoa_id, p.nome, r.departamento, p.admissao, r.pontos, r.posicao FROM ciclo_resultados r JOIN pessoas p ON p.id=r.pessoa_id
+			WHERE r.fechamento_id=$1 AND r.mes=$2 AND p.situacao='ativo' ORDER BY r.posicao, simples(p.nome), p.id`, *x.Ciclo.FechamentoID, x.Mes)
 	} else {
 		ini, fim := x.Limites()
 		l, err = lista[linhaRanking](p.ctx, p.s.Banco, sqlRanking+` ORDER BY posicao, simples(p.nome), p.id`, ini, fim)
@@ -56,14 +62,14 @@ func (p *Pedido) telaRanking() error {
 	if err != nil {
 		return err
 	}
-	r, err := p.regras(p.s.Banco)
-	if err != nil {
-		return err
+	total, completo := len(l), p.Pode("ranking.completo")
+	var minha *linhaRanking
+	if i := slices.IndexFunc(l, func(i linhaRanking) bool { return i.Eu }); i >= 0 {
+		eu := l[i]
+		minha = &eu
 	}
-	total, dentro := len(l), slices.ContainsFunc(l, func(i linhaRanking) bool { return i.Eu })
-	completo := p.Pode("ranking.completo")
-	if !completo && !r.RankingCompleto {
-		l = slices.DeleteFunc(l, func(i linhaRanking) bool { return i.Posicao > posicoesVisiveis && !i.Eu })
+	if !completo { // as demais posições não saem do servidor
+		l = slices.DeleteFunc(l, func(i linhaRanking) bool { return i.Posicao > posicoesVisiveis })
 	}
-	return p.mostrar("ranking", p.T("ranking.titulo"), map[string]any{"Periodo": x, "Linhas": l, "Total": total, "Dentro": dentro, "Situacao": x.Ciclo.Situacao(p.Hoje), "Completo": completo, "Todos": r.RankingCompleto, "Gerir": p.Pode("champions.gerir")})
+	return p.mostrar("ranking", p.T("ranking.titulo"), map[string]any{"Periodo": x, "Linhas": l, "Total": total, "Minha": minha, "Situacao": x.Ciclo.Situacao(p.Hoje), "Completo": completo, "Visiveis": posicoesVisiveis, "Gerir": p.Pode("champions.gerir")})
 }

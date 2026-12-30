@@ -23,6 +23,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"pct/internal/antivirus"
 	"pct/internal/seguranca"
 )
 
@@ -34,28 +35,30 @@ var arqEstatico embed.FS
 
 // Opcoes configura o servidor.
 type Opcoes struct {
-	Banco    *pgxpool.Pool
-	Cofre    *seguranca.Cofre
-	URL      string           // endereço público, por exemplo https://pct.exemplo.test
-	Arquivos string           // pasta de vídeos, PDFs e anexos
-	Proxies  []*net.IPNet     // de quem aceitar X-Forwarded-For
-	Agora    func() time.Time // relógio, trocado nos testes
-	Log      *slog.Logger
-	EntraURL string // só muda em teste, para o simulador
-	GraphURL string
-	Simulado bool // login de teste: aceita um SIEM neste computador
+	Banco     *pgxpool.Pool
+	Cofre     *seguranca.Cofre
+	URL       string           // endereço público, por exemplo https://pct.exemplo.test
+	Arquivos  string           // pasta de vídeos, PDFs e anexos
+	Antivirus string           // endereço do clamd; vazio, nenhum arquivo é aceito
+	Proxies   []*net.IPNet     // de quem aceitar X-Forwarded-For
+	Agora     func() time.Time // relógio, trocado nos testes
+	Log       *slog.Logger
+	EntraURL  string // só muda em teste, para o simulador
+	GraphURL  string
+	Simulado  bool // login de teste: aceita um SIEM neste computador
 }
 
 // Servidor atende as páginas.
 type Servidor struct {
 	Opcoes
-	telas    map[string]*template.Template
-	estatico map[string]arquivoEstatico
-	seguro   bool // endereço público em https
-	origem   *url.URL
-	mux      http.Handler
-	entra    entraGuardado
-	raiz     *os.Root // pasta dos arquivos; não deixa sair dela
+	telas     map[string]*template.Template
+	estatico  map[string]arquivoEstatico
+	seguro    bool // endereço público em https
+	origem    *url.URL
+	mux       http.Handler
+	entra     entraGuardado
+	antivirus *antivirus.Cliente
+	raiz      *os.Root // pasta dos arquivos; não deixa sair dela
 }
 
 type arquivoEstatico struct {
@@ -87,6 +90,12 @@ func Novo(o Opcoes) (*Servidor, error) {
 		return nil, err
 	}
 	if s.raiz, err = os.OpenRoot(o.Arquivos); err != nil {
+		return nil, err
+	}
+	if err := s.raiz.MkdirAll(pastaQuarentena, 0o700); err != nil {
+		return nil, err
+	}
+	if s.antivirus, err = antivirus.Novo(o.Antivirus); err != nil {
 		return nil, err
 	}
 	s.mux = s.montarRotas()

@@ -27,6 +27,8 @@ type Reporte struct {
 	Descricao string
 	AnexoID   *int64
 	Anexo     *string
+	AnexoOk   bool   // verificado pelo antivírus
+	Ameaca    string // o anexo foi retirado ou retido
 	Estado    string
 	Resposta  string
 	Versao    int
@@ -34,7 +36,7 @@ type Reporte struct {
 }
 
 const sqlReportes = `SELECT r.id, r.pessoa_id, p.nome AS autor, r.registrado_por IS NOT NULL AS por_admin, r.tipo_id, t.nome AS tipo, t.nome_en AS tipo_en, r.outro, r.ocorrido, r.descricao,
-	r.anexo_id, a.nome AS anexo, r.estado, r.resposta, r.versao, r.criado_em
+	r.anexo_id, a.nome AS anexo, coalesce(a.verificado_em IS NOT NULL AND a.ameaca='', false) AS anexo_ok, coalesce(a.ameaca,'') AS ameaca, r.estado, r.resposta, r.versao, r.criado_em
 	FROM reportes r JOIN pessoas p ON p.id=r.pessoa_id JOIN tipos_reporte t ON t.id=r.tipo_id LEFT JOIN arquivos a ON a.id=r.anexo_id`
 
 var estadosReporte = []string{"em_analise", "validado", "recusado", "duplicado"}
@@ -44,11 +46,17 @@ func (p *Pedido) telaReportes() error {
 	if !slices.Contains(estadosReporte, estado) {
 		estado = ""
 	}
-	l, err := lista[Reporte](p.ctx, p.s.Banco, sqlReportes+` WHERE ($1 OR r.pessoa_id=$2) AND ($3='' OR r.estado=$3) ORDER BY r.id DESC`, p.Pode("champions.gerir"), p.conta.PessoaID, estado)
+	gerir := p.Pode("champions.gerir")
+	f, err := p.filtroDaLista(gerir)
 	if err != nil {
 		return err
 	}
-	return p.mostrar("reportes", p.T("reportes.titulo"), map[string]any{"Linhas": l, "Estado": estado, "Estados": estadosReporte})
+	ini, fim := f.Limites()
+	l, err := lista[Reporte](p.ctx, p.s.Banco, sqlReportes+` WHERE ($1 OR r.pessoa_id=$2) AND ($3='' OR r.estado=$3) AND r.ocorrido BETWEEN $4 AND $5 AND ($6::bigint=0 OR coalesce(p.area_id,-1)=$6) ORDER BY r.id DESC`, gerir, p.conta.PessoaID, estado, ini, fim, f.Area)
+	if err != nil {
+		return err
+	}
+	return p.mostrar("reportes", p.T("reportes.titulo"), map[string]any{"Linhas": l, "Estado": estado, "Estados": estadosReporte, "Gerir": gerir, "F": f})
 }
 
 func (p *Pedido) telaReporteNovo() error {

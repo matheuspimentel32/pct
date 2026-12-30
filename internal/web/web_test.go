@@ -18,6 +18,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"pct/internal/antivirus/falso"
 	"pct/internal/banco"
 	"pct/internal/seguranca"
 )
@@ -32,6 +33,7 @@ type ambiente struct {
 	mu    sync.Mutex
 	agora time.Time
 	log   *strings.Builder
+	av    *falso.Clamd
 }
 
 func (a *ambiente) relogio() time.Time { a.mu.Lock(); defer a.mu.Unlock(); return a.agora }
@@ -67,10 +69,12 @@ func novoAmbiente(t *testing.T) *ambiente {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// apaga pontos, ciclos e senhas de pessoas do teste anterior, porque três migrações se recusam a voltar com eles
+	// apaga pontos, ciclos e senhas de pessoas do teste anterior, porque quatro migrações se recusam a voltar com eles
 	if _, err := dono.Exec(ctx, `DO $$ BEGIN IF to_regclass('pct.lancamentos') IS NOT NULL THEN
 		ALTER TABLE lancamentos DISABLE TRIGGER USER; ALTER TABLE contestacoes DISABLE TRIGGER USER; UPDATE contestacoes SET lancamento_id=NULL; DELETE FROM lancamentos; END IF;
-		IF to_regclass('pct.ciclos') IS NOT NULL THEN ALTER TABLE ciclo_ranking DISABLE TRIGGER USER; ALTER TABLE ciclos DISABLE TRIGGER USER; DELETE FROM ciclo_ranking; DELETE FROM ciclos; END IF;
+		IF to_regclass('pct.ciclo_datas') IS NOT NULL THEN ALTER TABLE ciclo_datas DISABLE TRIGGER USER; DELETE FROM ciclo_datas; ALTER TABLE ciclo_datas ENABLE TRIGGER USER; END IF;
+		IF to_regclass('pct.ciclos') IS NOT NULL THEN ALTER TABLE ciclos DISABLE TRIGGER USER; ALTER TABLE ciclo_fechamentos DISABLE TRIGGER USER; ALTER TABLE ciclo_reaberturas DISABLE TRIGGER USER; ALTER TABLE ciclo_resultados DISABLE TRIGGER USER;
+		DELETE FROM ciclo_resultados; DELETE FROM ciclo_reaberturas; DELETE FROM ciclo_fechamentos; DELETE FROM ciclos; END IF;
 		IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='pct' AND table_name='contas' AND column_name='provisoria_ate') THEN
 		UPDATE contas SET senha=NULL, senha_estado=NULL, provisoria_ate=NULL WHERE pessoa_id IS NOT NULL; END IF; END $$`); err != nil {
 		t.Fatal(err)
@@ -88,12 +92,15 @@ func novoAmbiente(t *testing.T) *ambiente {
 	cofre, _ := seguranca.NovoCofre(base64.StdEncoding.EncodeToString(make([]byte, 32)))
 	a := &ambiente{t: t, b: b, dono: dono, log: &strings.Builder{}}
 	a.em("2026-12-26 15:00")
-	a.s, err = Novo(Opcoes{Banco: b, Cofre: cofre, URL: "http://localhost", Arquivos: t.TempDir(), Agora: a.relogio, Log: slog.New(slog.NewTextHandler(&escritor{b: a.log}, nil))})
+	if a.av, err = falso.Novo(); err != nil {
+		t.Fatal(err)
+	}
+	a.s, err = Novo(Opcoes{Banco: b, Cofre: cofre, URL: "http://localhost", Arquivos: t.TempDir(), Antivirus: a.av.Endereco(), Agora: a.relogio, Log: slog.New(slog.NewTextHandler(&escritor{b: a.log}, nil))})
 	if err != nil {
 		t.Fatal(err)
 	}
 	a.h = httptest.NewServer(a.s)
-	t.Cleanup(func() { a.h.Close(); b.Close(); dono.Close(ctx) })
+	t.Cleanup(func() { a.h.Close(); a.av.Parar(); b.Close(); dono.Close(ctx) })
 	return a
 }
 

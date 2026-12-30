@@ -69,8 +69,26 @@ O script agora roda nos dois modos: **882 ataques com login corporativo e 894 se
 
 `scripts/ataque-web.py --banco-fora` nos dois modos: **904 ataques com login corporativo e 1.158 sem ele, nenhum passou**. As quatro rotas novas entram na conta. Risco novo: o usuário do banco passa a poder apagar treinamentos, questões, prévias e campanhas; conclusões, andamentos, resultados, avisos e pontos continuam sem essa permissão.
 
+## Repetição em 2026-12-30, seis itens
+
+`scripts/ataque-web.py --banco-fora` nos dois modos: **1.174 ataques com login corporativo e 1.448 sem ele, nenhum passou**. O roteiro ganhou os filtros do painel, as telas de fechamento e estes casos:
+
+- **EICAR** em anexo, dentro de planilha e embutido em PDF: bloqueado, sem deixar arquivo no disco.
+- **Ciclo:** fechar sem confirmação, sem observação ou fora de hora, e reabrir o que não está fechado: recusado.
+- **Trilha, direto no banco com o usuário da aplicação:** UPDATE, DELETE, TRUNCATE, DROP, desligar os gatilhos e trocar de usuário: tudo recusado. A verificação de integridade continua sem divergência.
+
+## Repetição em 2026-12-30, participação e datas do ciclo
+
+`scripts/ataque-web.py --banco-fora` nos dois modos: **1.199 ataques com login corporativo e 1.479 sem ele, nenhum passou**. Casos novos:
+
+- Mudar as datas de um ciclo que não está reaberto, mudar a própria participação, regra ou pessoa inválida e volta para outro site: recusado.
+- Ponto para quem não participa, pela tela e direto no banco com o usuário da aplicação: recusado.
+- UPDATE, DELETE e TRUNCATE no histórico de datas do ciclo: recusado.
+
 ## Riscos abertos
 
+- **Superusuário do banco:** pode desligar os bloqueios da trilha. A verificação por hash acusa alteração, mas não quem reescreve a cadeia inteira. A cópia no SIEM é a proteção complementar.
+- **Antivírus:** reconhece o que está nas assinaturas. Arquivo verificado não é analisado de novo quando saem assinaturas novas.
 - **Conta root:** acesso total só com senha, sem MFA, por decisão do dono. Um administrador pode redefinir essa senha e usá-la para decidir sobre si mesmo; fica na auditoria.
 - **Senha inicial `root`:** quem alcançar o endereço antes do dono define a senha. Até a troca, só a tela de troca funciona. Decisão do dono.
 - **Vídeo:** o sistema confere tempo e posição, não atenção. Alguém pode deixar tocando ou simular os avisos no tempo certo. A declaração assinada compensa.
@@ -84,4 +102,4 @@ O script agora roda nos dois modos: **882 ataques com login corporativo e 894 se
 - Segundo fator com um celular e um aplicativo autenticador reais.
 - SIEM real, Entra ID e Microsoft 365 reais, HTTPS com certificado público, balanceador e AWS.
 - Negação de serviço por volume.
-- Antivírus nos anexos: o arquivo é conferido por tipo e baixado como anexo, mas não é analisado.
+- Antivírus com malware real, de propósito: só o EICAR foi usado.

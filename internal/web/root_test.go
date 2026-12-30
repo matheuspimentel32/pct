@@ -58,10 +58,8 @@ func TestRootFazTudo(t *testing.T) {
 		t.Fatal("o Caio deveria ter treinamento pendente no menu")
 	}
 	root.ver("/ranking").tem(t, "Ana Adm", "6 participantes").naoTem(t, `class="conta`, `class="eu"`, "Você não participa", `href="/treinos"`, `href="/pontos"`)
-	if r := root.ver("/").deu(t, 303); r.cab.Get("Location") != "/gestao" {
-		t.Error("início da root:", r.cab.Get("Location"))
-	}
-	root.ver("/gestao").tem(t, `class="voltar" href="/relatorios"`)
+	root.ver("/").deu(t, 200).tem(t, "Painel do programa").naoTem(t, "Seus treinamentos", "Olá")
+	root.ver("/gestao").tem(t, `class="voltar" href="/"`)
 	u := fmt.Sprintf("/treinos/%d", id)
 	for _, c := range []string{"/treinos", "/pontos", "/contestacoes/nova", u + "/questionario"} {
 		root.ver(c).deu(t, 422).tem(t, "não pertence a um colaborador")

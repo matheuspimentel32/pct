@@ -1,8 +1,9 @@
 {{define "conteudo"}}<h1>{{.T "ranking.titulo"}}</h1>
 {{if not .D.Periodo.Ciclo}}<p class="vazio">{{.T "ranking.sem_ciclo"}}</p>{{if .D.Gerir}}<p><a class="botao" href="/gestao/ciclos/novo">{{.T "ciclos.novo"}}</a></p>{{end}}{{else}}{{template "periodo" .}}
-{{$c := .D.Periodo.Ciclo}}<p>{{.T "ciclos.de_ate" (.Data $c.Inicio) (.Data $c.Fim)}} {{if eq .D.Situacao "definitivo"}}{{.T "ranking.definitivo" (.Data $c.EncerradoEm)}}{{else if eq .D.Situacao "preliminar"}}<strong>{{.T "ranking.preliminar" (.Data $c.Prazo)}}</strong>{{end}}</p>
-<p class="nota">{{if .D.Completo}}{{.T "ranking.lista_completa"}}{{else if .D.Todos}}{{.T "ranking.todos"}}{{else}}{{.T "ranking.parcial"}}{{end}}</p>
+{{$c := .D.Periodo.Ciclo}}<p>{{.T "ciclos.de_ate" (.Data $c.Inicio) (.Data $c.Fim)}} {{if eq .D.Situacao "fechado"}}{{.T "ranking.fechado" (.Data $c.FechadoEm)}}{{else if eq .D.Situacao "preliminar"}}<strong>{{.T "ranking.preliminar" (.Data $c.Prazo)}}</strong>{{else if eq .D.Situacao "aguardando"}}<strong>{{.T "ranking.aguardando"}}</strong>{{end}}</p>
+<p class="nota">{{if .D.Completo}}{{.T "ranking.lista_completa"}}{{else}}{{.T "ranking.parcial"}}{{end}}</p>
 {{if .D.Linhas}}<div class="tabela"><table><thead><tr><th>{{.T "ranking.posicao"}}</th><th>{{.T "geral.nome_campo"}}</th><th class="num">{{.T "geral.pontos"}}</th></tr></thead><tbody>
 {{range .D.Linhas}}<tr{{if .Eu}} class="eu"{{end}}><td>{{$.Ordinal .Posicao}}</td><td>{{if $.D.Gerir}}<a href="/gestao/pessoas/{{.PessoaID}}/pontos?ciclo={{$.D.Periodo.Ciclo.ID}}{{with $.D.Periodo.Mes}}&amp;mes={{.}}{{end}}">{{.Nome}}</a>{{else}}{{.Nome}}{{end}}{{if .Novo}} <span class="selo nova">{{$.T "ranking.novo"}}</span>{{end}}{{if .Eu}} <span class="selo">{{$.T "ranking.voce"}}</span>{{end}}</td><td class="num">{{.Pontos}}</td></tr>{{end}}
 </tbody></table></div>{{else}}<p class="vazio">{{.T "geral.nada"}}</p>{{end}}
-<p class="nota">{{.N "ranking.participantes" .D.Total}}</p>{{if and .Conta.PessoaID (not .D.Dentro)}}<p class="nota">{{.T "ranking.fora"}}</p>{{end}}{{end}}{{end}}
+{{with .D.Minha}}{{if and (not $.D.Completo) (gt .Posicao $.D.Visiveis)}}<section class="cartao estreito"><h2>{{$.T "ranking.minha"}}</h2><dl class="placar"><div><dt>{{$.T "ranking.posicao"}}</dt><dd>{{$.Ordinal .Posicao}}</dd></div><div><dt>{{$.T "geral.pontos"}}</dt><dd>{{.Pontos}}</dd></div></dl><p class="nota">{{$.T "ranking.minha_explica"}}</p></section>{{end}}{{end}}
+<p class="nota">{{.N "ranking.participantes" .D.Total}}</p>{{if and .Conta.PessoaID (not .D.Minha)}}<p class="nota">{{.T "ranking.fora"}}</p>{{end}}{{end}}{{end}}

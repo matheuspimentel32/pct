@@ -125,6 +125,7 @@ func opcoes() (web.Opcoes, error) {
 	if o.Arquivos, err = exigir("PCT_ARQUIVOS"); err != nil {
 		return o, err
 	}
+	o.Antivirus = os.Getenv("PCT_ANTIVIRUS")
 	for _, x := range strings.Fields(strings.ReplaceAll(os.Getenv("PCT_PROXIES"), ",", " ")) {
 		_, rede, err := net.ParseCIDR(x)
 		if err != nil {

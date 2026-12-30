@@ -18,6 +18,8 @@ scripts/governanca/pg-temp.sh stop <pasta temporária>
 - Isto não atualiza o banco do dono. Se houver migração, diga a ele o comando exato e o que quebra se não rodar.
 - Desligue o banco no fim.
 
+O antivírus segue o mesmo caminho: `scripts/governanca/clamav.sh start <pasta temporária> minima` sobe um ClamAV de verdade, que só reconhece o EICAR. **Nunca use malware real.** O EICAR fica dividido no código, para o antivírus do computador não apagar o teste.
+
 ## 2. Migração
 
 1. Aplique as migrações até a versão anterior e carregue os dados de exemplo.

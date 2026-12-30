@@ -2,7 +2,6 @@ package web
 
 import (
 	"cmp"
-	"encoding/csv"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -25,22 +24,7 @@ func (p *Pedido) baixar(nome, tipo string) {
 // csv envia uma planilha, com as células protegidas contra fórmula.
 func (p *Pedido) csv(nome string, linhas [][]string) error {
 	p.baixar(nome, "text/csv; charset=utf-8")
-	if _, err := p.w.Write([]byte("\xef\xbb\xbf")); err != nil {
-		return nil // quem pediu desistiu do download
-	}
-	w := csv.NewWriter(p.w)
-	if p.Idioma == ptBR {
-		w.Comma = ';' // o Excel em português separa por ponto e vírgula
-	}
-	for _, l := range linhas {
-		for i := range l {
-			l[i] = regras.CelulaSegura(l[i])
-		}
-		if err := w.Write(l); err != nil {
-			return nil
-		}
-	}
-	w.Flush()
+	_ = escreverCSV(p.w, p.Idioma, linhas) // o único erro possível é quem pediu desistir do download
 	return nil
 }
 

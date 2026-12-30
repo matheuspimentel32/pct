@@ -43,6 +43,8 @@ type Pedido struct {
 	Agora        time.Time
 	numeroPedido string    // liga os registros da auditoria feitos no mesmo pedido
 	Hoje         time.Time // dia de hoje no fuso do sistema, à meia-noite UTC como as datas do banco
+	tardio       bool      // algum ponto deste pedido caiu num ciclo já fechado
+	semPontos    bool      // algo foi gravado sem pontos, porque a pessoa não participa
 }
 
 func diaDe(t time.Time) time.Time {
@@ -123,16 +125,18 @@ func (p *Pedido) ir(para, chave string, args ...any) error {
 }
 
 type avisoGuardado struct {
-	Falha bool   `json:"f"`
-	Chave string `json:"c"`
-	Args  []any  `json:"a,omitempty"`
+	Falha  bool   `json:"f"`
+	Chave  string `json:"c"`
+	Args   []any  `json:"a,omitempty"`
+	Tardio bool   `json:"t,omitempty"` // algum ponto caiu num ciclo já fechado
+	Sem    bool   `json:"s,omitempty"` // algo ficou sem pontos, porque a pessoa não participa
 }
 
 func (p *Pedido) avisar(f bool, chave string, args ...any) {
 	if p.conta == nil {
 		return
 	}
-	b, err := json.Marshal(avisoGuardado{f, chave, args})
+	b, err := json.Marshal(avisoGuardado{f, chave, args, p.tardio && !f, p.semPontos})
 	if err != nil {
 		return
 	}
@@ -141,11 +145,17 @@ func (p *Pedido) avisar(f bool, chave string, args ...any) {
 	}
 }
 
-// tx roda em transação e traduz o bloqueio do banco para decisão sobre si mesmo.
+// tx roda em transação e traduz os bloqueios do banco: decisão sobre si mesmo, ciclo já fechado e ponto para quem não participa.
 func (p *Pedido) tx(f func(tx pgx.Tx) error) error {
 	err := pgx.BeginFunc(p.ctx, p.s.Banco, f)
 	if codigoSQL(err) == "PCT01" {
 		return recusar("erro.proprio")
+	}
+	if codigoSQL(err) == "PCT04" {
+		return recusar("pontos.nao_participa")
+	}
+	if codigoSQL(err) == "PCT03" {
+		return recusar("ciclos.ja_fechado")
 	}
 	if paiExcluido(err) {
 		return errNaoExiste

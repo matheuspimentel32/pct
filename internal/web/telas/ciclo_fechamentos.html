@@ -1,0 +1,20 @@
+{{define "conteudo"}}<p class="trilha"><a href="/gestao/ciclos">← {{.T "ciclos.titulo"}}</a></p>
+<h1>{{.Titulo}}</h1>
+{{$c := .D.C}}<h2>{{$c.Nome}}</h2><p>{{.T "ciclos.de_ate" (.Data $c.Inicio) (.Data $c.Fim)}} <span class="selo {{.D.Situacao}}">{{.T (print "ciclos.estado_" .D.Situacao)}}</span></p>
+{{if eq .D.Situacao "aguardando"}}<p><a class="botao" href="/gestao/ciclos/{{$c.ID}}/fechar">{{.T "ciclos.fechar"}}</a></p>{{end}}
+{{if ne .D.Situacao "fechado"}}<section class="cartao"><h3>{{.T "ciclos.mudar_datas"}}</h3><p class="nota">{{.T "ciclos.mudar_datas_explica"}}</p>
+<form method="post" action="/gestao/ciclos/{{$c.ID}}/datas">{{template "csrf" .}}<input type="hidden" name="mudancas" value="{{len .D.Datas}}">
+<label>{{.T "ciclos.inicio"}}<input type="date" name="inicio" value="{{.ISO $c.Inicio}}" required></label><label>{{.T "ciclos.fim"}}<input type="date" name="fim" value="{{.ISO $c.Fim}}" required></label>
+<label>{{.T "ciclos.justificativa_datas"}}<textarea name="justificativa" maxlength="2000" required></textarea></label><button>{{.T "ciclos.mudar_datas"}}</button></form></section>{{end}}
+{{with .D.Datas}}<section class="cartao"><h3>{{$.T "ciclos.historico_datas"}}</h3>{{range .}}<div><p><strong>{{$.T "ciclos.de_ate" ($.Data .Inicio) ($.Data .Fim)}}</strong> {{$.T "ciclos.datas_antes" ($.Data .InicioAntes) ($.Data .FimAntes)}}</p><p class="nota">{{$.T "ciclos.datas_em" ($.Hora .AlteradoEm) .AlteradoPor}}</p><p class="texto">{{.Justificativa}}</p></div>{{end}}</section>{{end}}
+{{range .D.Linhas}}<section class="cartao"><h3>{{$.T "ciclos.versao" .Versao}}</h3>
+<dl class="ficha"><div><dt>{{$.T "ciclos.periodo"}}</dt><dd>{{$.Data .Inicio}} – {{$.Data .Fim}}</dd></div><div><dt>{{$.T "ciclos.fechado_em_titulo"}}</dt><dd>{{$.Hora .FechadoEm}}</dd></div><div><dt>{{$.T "ciclos.fechado_por_titulo"}}</dt><dd>{{with .FechadoPor}}{{.}}{{else}}{{$.T "auditoria.sistema"}}{{end}}</dd></div><div><dt>{{$.T "ciclos.participantes"}}</dt><dd>{{.Participantes}}</dd></div></dl>
+{{with .Observacao}}<div><h3>{{$.T "ciclos.observacao"}}</h3><p class="texto">{{.}}</p></div>{{else}}<p class="nota">{{$.T "ciclos.fechado_antigo"}}</p>{{end}}
+{{if .ReabertoEm}}<div><h3>{{$.T "ciclos.reaberto_em" ($.Hora .ReabertoEm) .ReabertoPor}}</h3><p class="texto">{{.Justificativa}}</p></div>{{end}}
+{{with .Guardadas}}<details><summary>{{$.T "ciclos.regras_guardadas"}}</summary><dl class="ficha"><div><dt>{{$.T "regras.preliminar"}}</dt><dd>{{.DiasPreliminar}}</dd></div><div><dt>{{$.T "regras.prazo"}}</dt><dd>{{.PrazoContestar}}</dd></div></dl>
+<div class="tabela"><table><thead><tr><th>{{$.T "auditoria.acao"}}</th><th class="num">{{$.T "geral.pontos"}}</th><th class="num">{{$.T "ciclos.teto"}}</th></tr></thead><tbody>{{range .Pontuacao}}<tr><td>{{$.T (print "regras." .Campo)}}</td><td class="num">{{$.Pontos .Valor}}</td><td class="num">–</td></tr>{{end}}
+{{range .Acoes}}<tr><td>{{$.Nome .Nome .NomeEn}}{{if not .Ativo}}<small>{{$.T "geral.inativa"}}</small>{{end}}</td><td class="num">{{$.Pontos .Pontos}}</td><td class="num">{{with .Teto}}{{.}}{{else}}–{{end}}</td></tr>{{end}}</tbody></table></div></details>{{end}}
+<p class="acoes"><a class="botao sec" href="/gestao/ciclos/{{$c.ID}}/fechamentos/{{.Versao}}/csv">{{$.T "ciclos.exportar"}}</a></p>
+{{if and (eq $.D.Situacao "fechado") (eq .Versao $c.Versao)}}<details><summary>{{$.T "ciclos.reabrir"}}</summary><form method="post" action="/gestao/ciclos/{{$c.ID}}/reabrir">{{template "csrf" $}}<input type="hidden" name="versao" value="{{.Versao}}"><p class="nota">{{$.T "ciclos.reabrir_explica"}}</p>
+<label>{{$.T "ciclos.justificativa"}}<textarea name="justificativa" maxlength="2000" required></textarea></label><button class="perigo">{{$.T "ciclos.reabrir"}}</button></form></details>{{end}}</section>
+{{end}}{{end}}

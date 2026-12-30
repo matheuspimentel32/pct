@@ -1,9 +1,11 @@
 {{define "conteudo"}}<h1>{{.T "inicio.titulo"}}</h1>
-<p class="grande">{{.T "inicio.ola" .Conta.Nome}}</p>{{$p := .Pedido}}{{with .D}}
+{{if .Conta.PessoaID}}<p class="grande">{{.T "inicio.ola" .Conta.Nome}}</p>{{end}}{{$p := .Pedido}}{{with .D}}
+{{range .Alertas}}<p class="falha" role="alert">{{.Texto}} <a href="{{.Endereco}}">{{$.T "inicio.ver"}}</a></p>{{end}}
+{{with .Painel}}{{template "painel" ($p.Lista $p .)}}{{end}}{{if .Proprio}}{{if .Painel}}<h2>{{$.T "painel.meus"}}</h2>{{end}}
 <dl class="placar"><div><dt>{{$.T "inicio.concluidos"}}</dt><dd>{{.Concluidos}}</dd></div><div><dt>{{$.T "inicio.pendentes"}}</dt><dd>{{.Pendentes}}</dd></div><div{{if .Atrasados}} class="atraso"{{end}}><dt>{{$.T "inicio.atrasados"}}</dt><dd>{{.Atrasados}}</dd></div></dl>
 {{if .Encerrados}}<p class="nota">{{$.N "inicio.encerrados" .Encerrados}}</p>{{end}}
 {{if .Refazer}}<p class="nota">{{$.T "inicio.refazer"}} <strong>{{.Refazer}}</strong></p>{{end}}
 <div class="dobras">{{with .Obrigatorios}}<details><summary>{{$.T "inicio.obrigatorios" (len .)}}</summary><ul class="itens" data-lista>{{range .}}{{template "meu-item" $p.Lista $p .}}{{end}}</ul></details>{{end}}
 {{with .Recomendados}}<details><summary>{{$.T "inicio.recomendados" (len .)}}</summary><ul class="itens" data-lista>{{range .}}{{template "meu-item" $p.Lista $p .}}{{end}}</ul></details>{{end}}
 {{with .Renovacoes}}<details><summary>{{$.T "inicio.renovacoes" (len .)}}</summary><ul class="itens" data-lista>{{range .}}{{template "meu-item" $p.Lista $p .}}{{end}}</ul></details>{{end}}</div>
-{{if not (or .Pendentes .Renovacoes)}}<p class="vazio">{{$.T "inicio.em_dia"}}</p>{{end}}{{end}}{{end}}
+{{if not (or .Pendentes .Renovacoes)}}<p class="vazio">{{$.T "inicio.em_dia"}}</p>{{end}}{{end}}{{end}}{{end}}

@@ -21,6 +21,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"pct/internal/antivirus/falso"
 	"pct/internal/banco"
 	"pct/internal/seguranca"
 	"pct/internal/web"
@@ -48,8 +49,9 @@ func bancoNovo(t *testing.T) (*pgxpool.Pool, *pgx.Conn) {
 	t.Cleanup(func() { dono.Close(ctx) })
 	// as migrações se recusam a voltar com pontos, ciclos e senhas de pessoas: apaga os do teste anterior
 	if _, err := dono.Exec(ctx, `DO $$ BEGIN IF to_regclass('pct.lancamentos') IS NOT NULL THEN
-		ALTER TABLE lancamentos DISABLE TRIGGER USER; ALTER TABLE contestacoes DISABLE TRIGGER USER; ALTER TABLE ciclo_ranking DISABLE TRIGGER USER; ALTER TABLE ciclos DISABLE TRIGGER USER;
-		UPDATE contestacoes SET lancamento_id=NULL; DELETE FROM lancamentos; DELETE FROM ciclo_ranking; DELETE FROM ciclos;
+		ALTER TABLE lancamentos DISABLE TRIGGER USER; ALTER TABLE contestacoes DISABLE TRIGGER USER; ALTER TABLE ciclos DISABLE TRIGGER USER;
+		ALTER TABLE ciclo_fechamentos DISABLE TRIGGER USER; ALTER TABLE ciclo_reaberturas DISABLE TRIGGER USER; ALTER TABLE ciclo_resultados DISABLE TRIGGER USER; DELETE FROM ciclo_resultados; DELETE FROM ciclo_reaberturas; DELETE FROM ciclo_fechamentos;
+		UPDATE contestacoes SET lancamento_id=NULL; DELETE FROM lancamentos; DELETE FROM ciclos;
 		UPDATE contas SET senha=NULL, senha_estado=NULL, provisoria_ate=NULL WHERE pessoa_id IS NOT NULL; END IF; END $$`); err != nil {
 		t.Fatal(err)
 	}
@@ -69,7 +71,7 @@ func bancoNovo(t *testing.T) (*pgxpool.Pool, *pgx.Conn) {
 // A demonstração inteira: semear, entrar com cada perfil pelo simulador e abrir todas as telas alcançáveis por link.
 func TestDemonstracao(t *testing.T) {
 	ctx := context.Background()
-	b, _ := bancoNovo(t)
+	b, dono := bancoNovo(t)
 	cofre, _ := seguranca.NovoCofre(base64.StdEncoding.EncodeToString(make([]byte, 32)))
 	pasta, fuso := t.TempDir(), time.FixedZone("Brasília", -3*3600)
 	c := Config{Cofre: cofre, Arquivos: pasta, Segredo: "segredo-da-demonstracao", Agora: time.Now(), Localizacao: fuso}
@@ -85,8 +87,16 @@ func TestDemonstracao(t *testing.T) {
 	sim.URL = hs.URL
 	h := httptest.NewUnstartedServer(nil)
 	base := "http://" + h.Listener.Addr().String()
-	s, err := web.Novo(web.Opcoes{Banco: b, Cofre: cofre, URL: base, Arquivos: pasta, EntraURL: hs.URL, GraphURL: hs.URL, Simulado: true, Log: slog.New(slog.NewTextHandler(io.Discard, nil))})
+	av, err := falso.Novo()
 	if err != nil {
+		t.Fatal(err)
+	}
+	defer av.Parar()
+	s, err := web.Novo(web.Opcoes{Banco: b, Cofre: cofre, URL: base, Arquivos: pasta, Antivirus: av.Endereco(), EntraURL: hs.URL, GraphURL: hs.URL, Simulado: true, Log: slog.New(slog.NewTextHandler(io.Discard, nil))})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := dono.Exec(ctx, `UPDATE pct.arquivos SET verificado_em=now()`); err != nil { // o que a tarefa do antivírus faz no primeiro minuto
 		t.Fatal(err)
 	}
 	h.Config.Handler = s
@@ -235,8 +245,16 @@ func TestDemonstracaoSemSSO(t *testing.T) {
 	sim.URL = hs.URL
 	h := httptest.NewUnstartedServer(nil)
 	base := "http://" + h.Listener.Addr().String()
-	s, err := web.Novo(web.Opcoes{Banco: b, Cofre: cofre, URL: base, Arquivos: c.Arquivos, EntraURL: hs.URL, GraphURL: hs.URL, Simulado: true, Log: slog.New(slog.NewTextHandler(io.Discard, nil))})
+	av, err := falso.Novo()
 	if err != nil {
+		t.Fatal(err)
+	}
+	defer av.Parar()
+	s, err := web.Novo(web.Opcoes{Banco: b, Cofre: cofre, URL: base, Arquivos: c.Arquivos, Antivirus: av.Endereco(), EntraURL: hs.URL, GraphURL: hs.URL, Simulado: true, Log: slog.New(slog.NewTextHandler(io.Discard, nil))})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := dono.Exec(ctx, `UPDATE pct.arquivos SET verificado_em=now()`); err != nil { // o que a tarefa do antivírus faz no primeiro minuto
 		t.Fatal(err)
 	}
 	h.Config.Handler = s

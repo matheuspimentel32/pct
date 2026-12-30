@@ -25,19 +25,21 @@ type registroLido struct {
 	Navegador string
 	Rota      string
 	Pedido    string
+	Posicao   int64 // lugar na trilha
+	Hash      []byte
 }
 
 // Gravidade vai de 1 a 10.
 func (r registroLido) Gravidade() int { return gravidade(r.Acao, r.Resultado) }
 
 const sqlAuditoria = `SELECT a.id, a.quando, a.conta_id, coalesce(p.nome, c.login) AS nome, coalesce(p.email, c.login) AS usuario,
-	a.acao, a.alvo, a.detalhe, a.resultado, a.ip, a.navegador, a.rota, a.pedido
-	FROM auditoria a LEFT JOIN contas c ON c.id=a.conta_id LEFT JOIN pessoas p ON p.id=c.pessoa_id`
+	a.acao, a.alvo, a.detalhe, a.resultado, a.ip, a.navegador, a.rota, a.pedido, coalesce(e.posicao,0) AS posicao, e.hash
+	FROM auditoria a LEFT JOIN auditoria_elos e ON e.auditoria_id=a.id LEFT JOIN contas c ON c.id=a.conta_id LEFT JOIN pessoas p ON p.id=c.pessoa_id`
 
 // tabelasAlvo diz onde achar o nome de cada tipo de alvo. Os outros tipos aparecem só com o número.
 var tabelasAlvo = map[string]string{
 	"pessoa": `SELECT id, nome FROM pessoas`, "treino": `SELECT id, titulo AS nome FROM treinos`, "area": `SELECT id, nome FROM areas`,
-	"tema": `SELECT id, nome FROM temas`, "campanha": `SELECT id, nome FROM campanhas`, "tipo": `SELECT id, nome FROM tipos_reporte`, "ciclo": `SELECT id, nome FROM ciclos`,
+	"tema": `SELECT id, nome FROM temas`, "campanha": `SELECT id, nome FROM campanhas`, "tipo": `SELECT id, nome FROM tipos_reporte`, "ciclo": `SELECT id, nome FROM ciclos`, "arquivo": `SELECT id, nome FROM arquivos`,
 	"conta": `SELECT c.id, coalesce(p.nome, c.login) AS nome FROM contas c LEFT JOIN pessoas p ON p.id=c.pessoa_id`,
 }
 
@@ -146,7 +148,11 @@ func (p *Pedido) telaAuditoria() error {
 		q.Set("antes", strconv.FormatInt(l[len(l)-1].ID, 10))
 		mais = "/auditoria?" + q.Encode()
 	}
-	return p.mostrar("auditoria", p.T("auditoria.titulo"), map[string]any{"Linhas": l, "Alvos": alvos, "F": f, "Acoes": p.acoesAuditadas(), "Mais": mais})
+	v, err := p.ultimaVerificacao()
+	if err != nil {
+		return err
+	}
+	return p.mostrar("auditoria", p.T("auditoria.titulo"), map[string]any{"Verificacao": v, "Linhas": l, "Alvos": alvos, "F": f, "Acoes": p.acoesAuditadas(), "Mais": mais})
 }
 
 // Acao devolve o nome da ação, ou o código de uma ação antiga que não existe mais.

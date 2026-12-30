@@ -10,6 +10,7 @@ Cada linha é uma aprovação do Gate 2. Nenhuma biblioteca é instalada antes d
 | 2026-12-27 | `github.com/go-jose/go-jose/v4` v4.1.9 (indireta) | Usada pelo go-oidc | — | go-jose, 4.1.9 em 2026-11-05 | Apache-2.0 | Sim, OSV: corrigidas até a 4.1.6 | sim | idem |
 | 2026-12-27 | `pgpassfile`, `pgservicefile`, `puddle/v2`, `x/sync`, `x/text` (indiretas) | Usadas pelo pgx | — | jackc e equipe do Go | MIT e BSD-3 | `govulncheck` | sim | idem |
 | 2026-12-27 | `golang.org/x/vuln` v1.10.0 e `honnef.co/go/tools` v0.8.2 (ferramentas) | `govulncheck` e `staticcheck`. Não entram no programa | — | Equipe do Go e Dominik Honnef | BSD-3 e MIT | Sim | sim | idem |
+| 2026-12-30 | ClamAV 1.5.5: `clamav-daemon` e `clamav-freshclam` (serviço, não entra no `go.mod`) | Verificar todo arquivo enviado | Não há antivírus na biblioteca padrão. O protocolo do `clamd` é falado com código próprio | Cisco Talos, pacote do Ubuntu 26.04 | GPL-2.0 | Atualizações de segurança pelo Ubuntu | sim, repositório do Ubuntu | matheuspimentel32 |
 
 Notas:
 

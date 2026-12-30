@@ -31,7 +31,7 @@ As suposições estão numeradas em `docs/spec.md`.
 | Risco | Origem | Probabilidade | Impacto | Controle previsto |
 | --- | --- | --- | --- | --- |
 | Colaborador vê dado de outra pessoa | OWASP A01 | Média | Alto | Regra no servidor, "sem acesso" igual a "não existe", teste de todas as rotas |
-| Resultado de phishing vaza pelo ranking | Privacidade | Média | Alto | Só dez posições e a própria; aviso na opção de ranking completo |
+| Resultado de phishing vaza pelo ranking | Privacidade | Média | Alto | O servidor envia só dez posições e a própria a quem não tem a permissão do ranking completo; a opção que liberava para todos saiu |
 | Administrador se favorece | Fraude | Média | Médio | Bloqueio no servidor e no banco |
 | Administrador redefine a senha da root e decide sobre si mesmo por ela | Fraude | Baixa | Médio | Aceito pelo dono; redefinição, entrada e decisões na auditoria; alerta no G5 |
 | Senha da root vaza e dá acesso total | OWASP A07 | Baixa | Alto | Limite de tentativas, sessão que expira (30 min parada, configurável), auditoria; cofre e MFA no G5 |
@@ -42,7 +42,8 @@ As suposições estão numeradas em `docs/spec.md`.
 | Ativar o SSO com e-mails diferentes separa a pessoa do histórico | Integridade | Média | Médio | Aviso na tela e confirmação; conferir os e-mails antes |
 | SIEM recebe dado pessoal | Privacidade | Média | Médio | Só o necessário (e-mail, IP, ação); sem segredos nem texto livre; TLS conferido |
 | Login mal configurado deixa todos de fora | Operação | Média | Alto | Rascunho, teste e ativação; conta root |
-| Arquivo malicioso enviado | OWASP A05 | Média | Alto | Tipo real conferido, tamanho, download como anexo, CSP |
+| Arquivo malicioso enviado | OWASP A05 | Média | Alto | ClamAV antes de guardar, sem exceção; tipo real conferido, tamanho, download como anexo, CSP |
+| Antivírus fora do ar para os envios | Operação | Média | Médio | Recusa com mensagem clara, alerta na tela inicial e no SIEM. O resto do sistema segue funcionando |
 | Pontos duplicados | Integridade | Média | Médio | Índices únicos e lançamentos imutáveis |
 | Pacote comprometido | OWASP A03 | Baixa | Alto | Três diretas, 14 dias de espera, `go.sum`, `govulncheck` |
 | IA altera zona proibida sem revisão humana | Agência excessiva | Média | Alto | Exceção registrada, testes de acesso, revisão no pull request |

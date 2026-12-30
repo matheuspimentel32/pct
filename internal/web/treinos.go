@@ -15,17 +15,36 @@ import (
 )
 
 func (p *Pedido) inicio() error {
-	if !p.Pode("participar") || p.conta.PessoaID == 0 {
+	proprio := p.Pode("participar") && p.conta.PessoaID != 0
+	if !proprio && !p.podeVerPainel() {
 		return p.ir("/gestao", "")
+	}
+	al, err := p.alertas()
+	if err != nil {
+		return err
+	}
+	var x *painel
+	if p.podeVerPainel() {
+		y, err := p.montarPainel()
+		if err != nil {
+			return err
+		}
+		x = &y
+	}
+	if !proprio { // a root: só o painel
+		return p.mostrar("inicio", p.T("inicio.titulo"), map[string]any{"Alertas": al, "Painel": x, "Proprio": false})
 	}
 	l, err := p.meusTreinos()
 	if err != nil {
 		return err
 	}
 	d := struct {
+		Proprio                                               bool
+		Painel                                                *painel
+		Alertas                                               []alerta
 		Concluidos, Pendentes, Atrasados, Refazer, Encerrados int
 		Obrigatorios, Recomendados, Renovacoes                []Meu
-	}{}
+	}{Proprio: true, Painel: x, Alertas: al}
 	for _, m := range l {
 		if m.Estado == "concluido" {
 			d.Concluidos++
@@ -259,7 +278,7 @@ func (p *Pedido) verVideo() error {
 	if err != nil {
 		return err
 	}
-	if x.T.VideoID == nil {
+	if x.T.VideoID == nil || !x.T.VideoOk {
 		return errNaoExiste
 	}
 	return p.enviarArquivo(*x.T.VideoID, false)
@@ -275,7 +294,7 @@ func (p *Pedido) verPDF() error {
 	if err != nil {
 		return err
 	}
-	if x.T.PdfID == nil {
+	if x.T.PdfID == nil || !x.T.PdfOk { // sem isso, um arquivo que não abre liberaria a declaração
 		return errNaoExiste
 	}
 	if x.PodeOnline() && x.A.PdfEm == nil {
@@ -331,7 +350,7 @@ func (p *Pedido) progressoVideo() error {
 		if err != nil {
 			return err
 		}
-		if x.T.VideoID == nil || x.T.Segundos == nil {
+		if x.T.VideoID == nil || x.T.Segundos == nil || !x.T.VideoOk {
 			return errNaoExiste
 		}
 		saida.Visto = min(avancoVideo(x.A.VideoVisto, pos, x.A.VideoEm, p.Agora), float64(*x.T.Segundos))

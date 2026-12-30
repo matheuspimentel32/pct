@@ -9,7 +9,7 @@ instalar() { [ -x "$FERR/$1-$3" ] || { GOFLAGS= GOBIN="$FERR/tmp" GOTOOLCHAIN=go
 instalar staticcheck honnef.co/go/tools/cmd/staticcheck v0.8.2
 instalar govulncheck golang.org/x/vuln/cmd/govulncheck v1.10.0
 tmp=$(mktemp -d)
-fim() { for d in "$tmp"/pg-*; do [ -d "$d" ] && scripts/governanca/pg-temp.sh stop "$d" >/dev/null 2>&1 || true; done; rm -rf "$tmp"; }
+fim() { scripts/governanca/clamav.sh stop "$tmp/clamav" >/dev/null 2>&1 || true; for d in "$tmp"/pg-*; do [ -d "$d" ] && scripts/governanca/pg-temp.sh stop "$d" >/dev/null 2>&1 || true; done; rm -rf "$tmp"; }
 trap fim EXIT
 
 f=$(gofmt -l cmd internal); [ -z "$f" ] || { echo "gofmt: $f"; exit 1; }
@@ -23,6 +23,8 @@ testar() { # pacote, rótulo e, se dividido, a expressão com os testes desta pa
   if grep -q -- '--- SKIP' "$s"; then echo "teste pulado não conta:"; grep -- '--- SKIP' "$s"; return 1; fi
   echo "$(grep -c -- '^--- PASS' "$s") testes passaram"
 }
+# um ClamAV de verdade, que só reconhece o EICAR: conferência do protocolo e dos limites de implantacao/clamd.conf
+mkdir "$tmp/clamav"; scripts/governanca/clamav.sh start "$tmp/clamav" minima; . "$tmp/clamav/env.sh"; export PCT_TESTE_ANTIVIRUS="$PCT_ANTIVIRUS"
 nomes=(); pids=()
 rodar() { local n=$1; shift; ( "$@" ) >"$tmp/$n.txt" 2>&1 & nomes+=("$n"); pids+=($!); }
 rodar lint "$FERR/staticcheck-v0.8.2" ./...

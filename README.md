@@ -26,6 +26,8 @@ Abra http://localhost:8090, clique em **Entrar com a Microsoft** e escolha uma p
 - E-mails que o sistema "enviou": http://localhost:8091. Eles só saem de segunda a sexta, das 8h às 18h, depois de ativados em Configurações.
 - Desligar: `scripts/local.sh parar`. Apagar tudo e recomeçar: `scripts/local.sh apagar`.
 
+O antivírus sobe junto e usa cerca de 1 GB de memória. Se o ClamAV não estiver instalado, o script baixa os pacotes do Ubuntu para `~/.cache`, sem `sudo`, e as assinaturas oficiais (cerca de 110 MB). Com pouca memória: `PCT_LOCAL_ANTIVIRUS=minima scripts/local.sh`, que só reconhece o arquivo de teste.
+
 Tudo fica em `.dados/`, fora do Git. O PostgreSQL do projeto usa a porta 55490 e não mexe em outro que já exista.
 
 ## Desenvolver
@@ -44,6 +46,8 @@ Tudo fica em `.dados/`, fora do Git. O PostgreSQL do projeto usa a porta 55490 e
 | `internal/web` | Rotas, telas, textos e SQL |
 | `internal/regras` | Prazos, validade e leitura de CSV e MP4 |
 | `internal/banco` | Conexão e migrações |
+| `internal/antivirus` | Conversa com o ClamAV |
+| `implantacao` | Configuração do ClamAV |
 | `internal/entra` | Login e diretório da Microsoft |
 
 ## Documentos

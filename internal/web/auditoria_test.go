@@ -19,7 +19,7 @@ import (
 // Toda ação auditada tem nome nos dicionários, e todo nome corresponde a uma ação.
 func TestAcoesTemNome(t *testing.T) {
 	acao := regexp.MustCompile(`(?:\bacao(?:, ip)? :?= |[aA]uditar(?:Como)?\([^"\n]*|eventoAvulso\(|lerReporte\()"([a-z]+(?:\.[a-z]+)?)"`)
-	usadas := map[string]bool{}
+	usadas := map[string]bool{"ciclo.encerrar": true} // só em registros antigos: o ciclo deixou de fechar sozinho
 	fontes, _ := filepath.Glob("*.go")
 	for _, f := range fontes {
 		if strings.HasSuffix(f, "_test.go") {
@@ -234,7 +234,7 @@ func TestEnvioAoSIEM(t *testing.T) {
 }
 
 func TestGravidade(t *testing.T) {
-	for x, g := range map[[2]string]int{{"login.root", "ok"}: 9, {"root.redefinir", "ok"}: 9, {"login.root", "falha"}: 6, {"login.sso", "ok"}: 3, {"login.sso", "negado"}: 6, {"acesso.negado", "negado"}: 6, {"siem.salvar", "ok"}: 8, {"fator.redefinir", "ok"}: 8, {"fator.conferir", "ok"}: 3, {"fator.conferir", "falha"}: 6, {"fator.conferir", "negado"}: 6, {"treino.concluir", "ok"}: 3} {
+	for x, g := range map[[2]string]int{{"login.root", "ok"}: 9, {"root.redefinir", "ok"}: 9, {"login.root", "falha"}: 6, {"login.sso", "ok"}: 3, {"login.sso", "negado"}: 6, {"acesso.negado", "negado"}: 6, {"siem.salvar", "ok"}: 8, {"auditoria.verificar", "falha"}: 10, {"auditoria.verificar", "ok"}: 3, {"fator.redefinir", "ok"}: 8, {"fator.conferir", "ok"}: 3, {"fator.conferir", "falha"}: 6, {"fator.conferir", "negado"}: 6, {"treino.concluir", "ok"}: 3} {
 		if gravidade(x[0], x[1]) != g {
 			t.Error(x, gravidade(x[0], x[1]))
 		}

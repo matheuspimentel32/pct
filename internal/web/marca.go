@@ -19,7 +19,7 @@ const (
 )
 
 func (s *Servidor) marca(ctx context.Context) (Marca, error) {
-	m, err := um[Marca](ctx, s.Banco, `SELECT nome, true AS tem_logo, sozinha, versao FROM marca`)
+	m, err := um[Marca](ctx, s.Banco, `SELECT nome, verificada_em IS NOT NULL AS tem_logo, sozinha AND verificada_em IS NOT NULL AS sozinha, versao FROM marca`)
 	if err == errNaoExiste {
 		return Marca{}, nil
 	}
@@ -79,8 +79,8 @@ func (p *Pedido) salvarAparencia() error {
 			if t.RowsAffected() == 0 {
 				return recusar("erro.sem_arquivo")
 			}
-		} else if _, err := tx.Exec(p.ctx, `INSERT INTO marca (nome, sozinha, imagem, versao) VALUES ($1,$2,$3,$4) ON CONFLICT (unica) DO UPDATE SET nome=$1, sozinha=$2, imagem=$3, versao=marca.versao+1`,
-			nome, modo == "sozinho", img, p.Agora.Unix()); err != nil {
+		} else if _, err := tx.Exec(p.ctx, `INSERT INTO marca (nome, sozinha, imagem, versao, verificada_em) VALUES ($1,$2,$3,$4,$5) ON CONFLICT (unica) DO UPDATE SET nome=$1, sozinha=$2, imagem=$3, versao=marca.versao+1, verificada_em=$5`,
+			nome, modo == "sozinho", img, p.Agora.Unix(), p.Agora); err != nil {
 			return err
 		}
 		return p.auditar(tx, "aparencia.salvar", "", "ok")
@@ -101,7 +101,7 @@ func (p *Pedido) verLogo() error {
 	x, err := um[struct {
 		Imagem []byte
 		Versao int64
-	}](p.ctx, p.s.Banco, `SELECT imagem, versao FROM marca`)
+	}](p.ctx, p.s.Banco, `SELECT imagem, versao FROM marca WHERE verificada_em IS NOT NULL`)
 	if err != nil {
 		return err
 	}

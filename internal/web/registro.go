@@ -95,6 +95,12 @@ func emTexto(v any) string {
 // gravidade classifica o registro de 1 a 10, para o SIEM decidir quando alertar.
 func gravidade(acao, resultado string) int {
 	switch {
+	case acao == "auditoria.verificar" && resultado != "ok":
+		return 10
+	case acao == "arquivo.bloquear", acao == "arquivo.retirar":
+		return 9
+	case acao == "antivirus.conferir" && resultado != "ok":
+		return 8
 	case strings.HasPrefix(acao, "root."), acao == "login.root" && resultado == "ok":
 		return 9
 	case acao == "sso.ativar", acao == "siem.salvar", strings.HasPrefix(acao, "senha."), strings.HasPrefix(acao, "usuario."), acao == "sessao.salvar":
@@ -107,7 +113,7 @@ func gravidade(acao, resultado string) int {
 		return 6
 	case (strings.HasPrefix(acao, "login.") || acao == "fator.conferir") && resultado != "ok":
 		return 6
-	case resultado == "falha", strings.HasPrefix(acao, "sso."), acao == "pessoa.alterar", acao == "relatorio.exportar", acao == "sistema.parar":
+	case resultado == "falha", strings.HasPrefix(acao, "sso."), acao == "pessoa.alterar", acao == "relatorio.exportar", acao == "evidencias.gerar", strings.HasPrefix(acao, "ciclo.") && acao != "ciclo.salvar", acao == "sistema.parar":
 		return 5
 	}
 	return 3

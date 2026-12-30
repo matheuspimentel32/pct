@@ -42,12 +42,19 @@ func (p *Pedido) anoEscolhido(anos []int) int {
 // casosDoAno diz quem concluiu naquele ano, pela data da conclusão.
 // Entram o público atual admitido até o fim do ano e quem concluiu no ano, mesmo que já tenha saído do público ou da empresa.
 func (s *Servidor) casosDoAno(ctx context.Context, c Consultor, treino int64, ano int, hoje time.Time, inativos bool) ([]Caso, error) {
-	publico, err := s.casos(ctx, c, treino, 0, hoje, inativos)
-	if err != nil || ano == 0 {
-		return publico, err
+	if ano == 0 {
+		return s.casos(ctx, c, treino, 0, hoje, inativos)
 	}
 	ini := time.Date(ano, 1, 1, 0, 0, 0, 0, time.UTC)
-	fim := ini.AddDate(1, 0, -1)
+	return s.casosEntre(ctx, c, treino, ini, ini.AddDate(1, 0, -1), hoje, inativos)
+}
+
+// casosEntre é a mesma regra para um período qualquer, com os dois dias incluídos.
+func (s *Servidor) casosEntre(ctx context.Context, c Consultor, treino int64, ini, fim, hoje time.Time, inativos bool) ([]Caso, error) {
+	publico, err := s.casos(ctx, c, treino, 0, hoje, inativos)
+	if err != nil {
+		return nil, err
+	}
 	type feita struct {
 		TreinoID, PessoaID int64
 		Nome               string
@@ -140,6 +147,29 @@ type relatorio struct {
 	Gestao        bool
 }
 
+// porDepartamento soma quem concluiu, no total e em cada departamento.
+func (p *Pedido) porDepartamento(l []Caso) (geral totalDepartamento, r []totalDepartamento) {
+	for _, c := range l {
+		id, nome := deref(c.AreaID), p.T("relatorio.sem_area")
+		if c.Area != nil {
+			nome = *c.Area
+		}
+		i := slices.IndexFunc(r, func(d totalDepartamento) bool { return d.ID == id })
+		if i < 0 {
+			i = len(r)
+			r = append(r, totalDepartamento{ID: id, Nome: nome})
+		}
+		r[i].Total++
+		geral.Total++
+		if c.Estado == "concluido" {
+			r[i].Fizeram++
+			geral.Fizeram++
+		}
+	}
+	ordenarPor(r, func(d totalDepartamento) string { return d.Nome })
+	return geral, r
+}
+
 func (p *Pedido) lerRelatorio(t Treino) (r relatorio, err error) {
 	r = relatorio{T: t, Area: p.qid("area"), Falta: p.q("falta") == "sim"}
 	if r.Anos, err = p.anosDoRelatorio(t.ID); err != nil {
@@ -150,27 +180,12 @@ func (p *Pedido) lerRelatorio(t Treino) (r relatorio, err error) {
 	if err != nil {
 		return r, err
 	}
+	r.Geral, r.Departamentos = p.porDepartamento(todos)
 	for _, c := range todos {
-		id, nome := deref(c.AreaID), p.T("relatorio.sem_area")
-		if c.Area != nil {
-			nome = *c.Area
-		}
-		i := slices.IndexFunc(r.Departamentos, func(d totalDepartamento) bool { return d.ID == id })
-		if i < 0 {
-			i = len(r.Departamentos)
-			r.Departamentos = append(r.Departamentos, totalDepartamento{ID: id, Nome: nome})
-		}
-		r.Departamentos[i].Total++
-		r.Geral.Total++
-		if c.Estado == "concluido" {
-			r.Departamentos[i].Fizeram++
-			r.Geral.Fizeram++
-		}
-		if (r.Area == 0 || id == r.Area) && (!r.Falta || c.Estado != "concluido") {
+		if (r.Area == 0 || deref(c.AreaID) == r.Area) && (!r.Falta || c.Estado != "concluido") {
 			r.Pessoas = append(r.Pessoas, c)
 		}
 	}
-	ordenarPor(r.Departamentos, func(d totalDepartamento) string { return d.Nome })
 	q := url.Values{"ano": {p.q("ano")}, "area": {strconv.FormatInt(r.Area, 10)}, "falta": {p.q("falta")}}
 	r.Filtro = q.Encode()
 	return r, nil

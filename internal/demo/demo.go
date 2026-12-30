@@ -444,24 +444,34 @@ func (s *semente) online(treino, pessoa int64, acertos int) error {
 }
 
 func (s *semente) champions() error {
-	camp, err := s.id(`INSERT INTO campanhas (nome, data, conta_id) VALUES ('Falso aviso de entrega',$1,1) RETURNING id`, s.dia(8))
-	if err != nil {
-		return err
-	}
 	valor := map[string]int{"reportou": 15, "ignorou": 5, "clicou": 0, "clicou_reportou": 5, "informou": 0, "informou_reportou": 5}
 	var daElisa int64
-	for i, r := range strings.Fields("reportou ignorou clicou reportou ignorou ignorou informou reportou ignorou clicou_reportou reportou ignorou ignorou informou_reportou reportou ignorou") {
-		p := int64(i + 4) // do quarto em diante
-		id, err := s.id(`INSERT INTO resultados (campanha_id, pessoa_id, resultado, origem, justificativa, conta_id, criado_em) VALUES ($1,$2,$3,'manual','Resultado sintético',1,$4) RETURNING id`, camp, p, r, s.Agora)
+	// a mais nova vem primeiro; as anteriores mostram a evolução no painel
+	for n, c := range []struct {
+		nome, resultados string
+		dias             int
+	}{
+		{"Falso aviso de entrega", "reportou ignorou clicou reportou ignorou ignorou informou reportou ignorou clicou_reportou reportou ignorou ignorou informou_reportou reportou ignorou", 8},
+		{"Falsa troca de senha", "ignorou informou clicou reportou ignorou clicou informou ignorou reportou clicou ignorou ignorou reportou informou ignorou ignorou", 130},
+		{"Falso prêmio de aniversário", "clicou informou informou ignorou clicou ignorou informou ignorou ignorou informou reportou clicou ignorou informou ignorou clicou", 240},
+	} {
+		camp, err := s.id(`INSERT INTO campanhas (nome, data, conta_id) VALUES ($1,$2,1) RETURNING id`, c.nome, s.dia(c.dias))
 		if err != nil {
 			return err
 		}
-		if err := s.pontos(p, valor[r], s.dia(8), "phishing", "resultado_id", id, 1, nil); err != nil {
-			return err
-		}
-		if p == 5 {
-			if err := s.QueryRow(s, `SELECT id FROM lancamentos WHERE resultado_id=$1`, id).Scan(&daElisa); err != nil {
+		for i, r := range strings.Fields(c.resultados) {
+			p := int64(i + 4) // do quarto em diante
+			id, err := s.id(`INSERT INTO resultados (campanha_id, pessoa_id, resultado, origem, justificativa, conta_id, criado_em) VALUES ($1,$2,$3,'manual','Resultado sintético',1,$4) RETURNING id`, camp, p, r, s.Agora)
+			if err != nil {
 				return err
+			}
+			if err := s.pontos(p, valor[r], s.dia(c.dias), "phishing", "resultado_id", id, 1, nil); err != nil {
+				return err
+			}
+			if n == 0 && p == 5 {
+				if err := s.QueryRow(s, `SELECT id FROM lancamentos WHERE resultado_id=$1`, id).Scan(&daElisa); err != nil {
+					return err
+				}
 			}
 		}
 	}
@@ -494,12 +504,13 @@ func (s *semente) champions() error {
 			}
 		}
 	}
-	// o ano corrente num ciclo só; no ano que vem, dois semestres
+	// o ano passado espera o fechamento; o corrente é um ciclo só; no ano que vem, dois semestres
 	ano := s.hoje.Year()
 	for _, c := range []struct {
 		nome     string
 		ini, fim time.Time
 	}{
+		{fmt.Sprintf("Ciclo anual de %d", ano-1), time.Date(ano-1, 1, 1, 0, 0, 0, 0, time.UTC), time.Date(ano-1, 12, 31, 0, 0, 0, 0, time.UTC)},
 		{fmt.Sprintf("Ciclo anual de %d", ano), time.Date(ano, 1, 1, 0, 0, 0, 0, time.UTC), time.Date(ano, 12, 31, 0, 0, 0, 0, time.UTC)},
 		{fmt.Sprintf("1º semestre de %d", ano+1), time.Date(ano+1, 1, 1, 0, 0, 0, 0, time.UTC), time.Date(ano+1, 6, 30, 0, 0, 0, 0, time.UTC)},
 		{fmt.Sprintf("2º semestre de %d", ano+1), time.Date(ano+1, 7, 1, 0, 0, 0, 0, time.UTC), time.Date(ano+1, 12, 31, 0, 0, 0, 0, time.UTC)},
@@ -527,6 +538,10 @@ func (s *semente) champions() error {
 				return err
 			}
 		}
+	}
+	// Sofia saiu do programa por escolha: não recebe pontos novos, e os antigos ficam no histórico
+	if err := s.exec(`UPDATE pessoas SET ranking='fora' WHERE id=19`); err != nil {
+		return err
 	}
 	return s.exec(`INSERT INTO contestacoes (pessoa_id, lancamento_id, fato, motivo, criada_em) VALUES (5,$1,$2,'Eu reportei esta mensagem pelo botão do e-mail no mesmo dia.',$3)`, daElisa, s.dia(8), s.Agora)
 }
