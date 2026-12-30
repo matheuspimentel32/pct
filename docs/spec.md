@@ -242,3 +242,4 @@ Quatro perfis, cada um somando ao anterior o que lhe cabe:
 74. **Quem saiu da empresa** não aparece no ranking da tela, mas está na cópia e no CSV, que são só do Administrador.
 75. **Contestação de um ponto** conta no ciclo do ponto contestado, para a pendência e para o ajuste.
 76. **A root** também fecha e reabre ciclos, porque tem todas as permissões.
+77. **Verificação da auditoria:** diária e pelo botão. Encontrada uma divergência, o alerta fica na tela inicial até uma verificação sem divergência; não há como "aceitar" uma. Sem verificação por três dias, a tela também avisa.

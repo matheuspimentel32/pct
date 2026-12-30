@@ -42,6 +42,20 @@ func TestFormatos(t *testing.T) {
 			}
 		}
 	}
+	// lugar e hash na trilha saem em todos os formatos, e só quando existem
+	for f, partes := range map[string][]string{"leef": {"chainPosition=42", "chainHash=abc123"}, "cef": {"cn1Label=chainPosition cn1=42", "cs3Label=chainHash cs3=abc123"},
+		"splunk": {`"chain_position":42`, `"chain_hash":"abc123"`}, "json": {`"chain_position":42`, `"chain_hash":"abc123"`}} {
+		e := exemplo
+		if x := e.Texto(f, ""); strings.Contains(x, "chain") {
+			t.Error("campo vazio não sai:", x)
+		}
+		e.Posicao, e.Hash = 42, "abc123"
+		for _, p := range partes {
+			if x := e.Texto(f, ""); !strings.Contains(x, p) {
+				t.Errorf("%s: faltou %q em %s", f, p, x)
+			}
+		}
+	}
 	e := exemplo
 	e.IP = "2001:db8::1"
 	if x := e.Texto("cef", ""); !strings.Contains(x, "c6a2=2001:db8::1") || strings.Contains(x, " src=") {

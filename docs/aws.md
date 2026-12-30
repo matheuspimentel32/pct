@@ -67,6 +67,16 @@ Um binário só, sem dependência do sistema: `CGO_ENABLED=0 go build -trimpath 
 5. Configurar o SSO, testar e ativar. Só então abrir o endereço para a rede da empresa. **Empresa sem SSO:** pule esta etapa e cadastre os usuários em **Colaboradores, Novo usuário**. Nesse modo o PCT não envia e-mail, e o acesso é só com senha: prefira deixá-lo na rede interna.
 6. Ligar o envio ao SIEM em **Configurações, Envio ao SIEM**, e criar no SIEM o alerta para a ação `login.root`.
 
+## Trilha de auditoria
+
+O usuário da aplicação (`pct_app`) só insere e lê a auditoria. Alterar, excluir e truncar é negado a ele por permissão e, a qualquer usuário, por gatilho. Cada registro leva um hash que inclui o do anterior, conferido todo dia e pelo botão **Verificar integridade**, em Auditoria.
+
+**Limite que continua existindo:** o superusuário do banco e o dono das tabelas (`pct_migrator`) conseguem desligar os gatilhos, mudar registros e refazer todos os hashes. No RDS, isso inclui o usuário mestre. Por isso:
+
+- A senha do `pct_migrator` e a do usuário mestre ficam no cofre, fora do servidor da aplicação, e são usadas só na migração.
+- **A cópia no SIEM é a proteção complementar.** Cada registro vai com o número, a posição e o hash (`chainPosition` e `chainHash`). Quem suspeitar de alteração compara o hash do SIEM com o da tela de Auditoria: se diferem, o banco foi mexido depois do envio.
+- Alertar no SIEM a ação `auditoria.verificar` com resultado `falha`, que sai com gravidade 10.
+
 ## SIEM
 
 | Ferramenta | Formato | Forma de envio | O que preparar |

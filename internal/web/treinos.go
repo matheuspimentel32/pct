@@ -22,10 +22,15 @@ func (p *Pedido) inicio() error {
 	if err != nil {
 		return err
 	}
+	al, err := p.alertas()
+	if err != nil {
+		return err
+	}
 	d := struct {
+		Alertas                                               []alerta
 		Concluidos, Pendentes, Atrasados, Refazer, Encerrados int
 		Obrigatorios, Recomendados, Renovacoes                []Meu
-	}{}
+	}{Alertas: al}
 	for _, m := range l {
 		if m.Estado == "concluido" {
 			d.Concluidos++

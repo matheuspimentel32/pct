@@ -21,6 +21,10 @@ type Evento struct {
 	Acao, Descricao, Alvo, Detalhe, Resultado, Usuario, IP, Navegador string
 	Rota, Pedido                                                      string
 	Gravidade                                                         int // de 1 a 10
+
+	// lugar e hash do registro na trilha: a cópia no SIEM permite achar o que alguém mudou no banco
+	Posicao int64
+	Hash    string
 }
 
 // umaLinha troca quebra de linha e outros controles por espaço: um registro nunca vira dois.
@@ -34,6 +38,14 @@ func umaLinha(s string) string {
 }
 
 type par struct{ chave, valor string }
+
+// numero deixa vazio o que não existe, para o campo não sair.
+func numero(n int64) string {
+	if n == 0 {
+		return ""
+	}
+	return fmt.Sprint(n)
+}
 
 func juntar(l []par, separador string, limpar func(string) string) string {
 	var b strings.Builder
@@ -57,6 +69,7 @@ func (e Evento) leef() string {
 		{"cat", strings.SplitN(e.Acao, ".", 2)[0]}, {"sev", fmt.Sprint(e.Gravidade)}, {"usrName", e.Usuario}, {"src", e.IP},
 		{"outcome", e.Resultado}, {"description", e.Descricao}, {"target", e.Alvo}, {"detail", e.Detalhe}, {"route", e.Rota},
 		{"userAgent", e.Navegador}, {"requestId", e.Pedido}, {"eventNumber", fmt.Sprint(e.ID)},
+		{"chainPosition", numero(e.Posicao)}, {"chainHash", e.Hash},
 	}, "^", func(s string) string { return strings.ReplaceAll(s, "^", " ") })
 }
 
@@ -68,10 +81,13 @@ func (e Evento) cef() string {
 	}
 	l := append([]par{{"rt", fmt.Sprint(e.Quando.UnixMilli())}, {"externalId", fmt.Sprint(e.ID)}, {"suser", e.Usuario}}, origem...)
 	l = append(l, par{"act", e.Acao}, par{"outcome", e.Resultado}, par{"request", e.Rota}, par{"requestClientApplication", e.Navegador}, par{"msg", e.Detalhe})
-	for i, x := range []par{{"target", e.Alvo}, {"requestId", e.Pedido}} {
+	for i, x := range []par{{"target", e.Alvo}, {"requestId", e.Pedido}, {"chainHash", e.Hash}} {
 		if x.valor != "" {
 			l = append(l, par{fmt.Sprintf("cs%dLabel", i+1), x.chave}, par{fmt.Sprintf("cs%d", i+1), x.valor})
 		}
+	}
+	if e.Posicao > 0 {
+		l = append(l, par{"cn1Label", "chainPosition"}, par{"cn1", numero(e.Posicao)})
 	}
 	return fmt.Sprintf("CEF:0|%s|%s|%s|%s|%s|%d|", produto, produto, versaoProduto, cab.Replace(umaLinha(e.Acao)), cab.Replace(umaLinha(e.Descricao)), e.Gravidade) +
 		juntar(l, " ", strings.NewReplacer(`\`, `\\`, `=`, `\=`).Replace)
@@ -79,10 +95,13 @@ func (e Evento) cef() string {
 
 func (e Evento) campos() map[string]any {
 	m := map[string]any{"time": e.Quando.UTC().Format("2006-01-02T15:04:05.000Z"), "product": produto, "id": e.ID, "action": e.Acao, "severity": e.Gravidade, "outcome": e.Resultado}
-	for _, x := range []par{{"description", e.Descricao}, {"user", e.Usuario}, {"src_ip", e.IP}, {"user_agent", e.Navegador}, {"target", e.Alvo}, {"detail", e.Detalhe}, {"route", e.Rota}, {"request_id", e.Pedido}} {
+	for _, x := range []par{{"description", e.Descricao}, {"user", e.Usuario}, {"src_ip", e.IP}, {"user_agent", e.Navegador}, {"target", e.Alvo}, {"detail", e.Detalhe}, {"route", e.Rota}, {"request_id", e.Pedido}, {"chain_hash", e.Hash}} {
 		if x.valor != "" {
 			m[x.chave] = x.valor
 		}
+	}
+	if e.Posicao > 0 {
+		m["chain_position"] = e.Posicao
 	}
 	return m
 }

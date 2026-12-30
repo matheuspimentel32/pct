@@ -100,7 +100,11 @@ func TestPermissoesDaAplicacao(t *testing.T) {
 	defer b.Close()
 	for _, sql := range []string{
 		`CREATE TABLE x (a int)`, `ALTER TABLE pessoas ADD COLUMN x int`, `DROP TABLE auditoria`,
-		`UPDATE auditoria SET acao='x'`, `DELETE FROM auditoria`, `TRUNCATE auditoria`,
+		`UPDATE auditoria SET acao='x'`, `DELETE FROM auditoria`, `TRUNCATE auditoria`, `TRUNCATE auditoria CASCADE`, `ALTER TABLE auditoria DISABLE TRIGGER USER`,
+		`ALTER TABLE auditoria OWNER TO pct_app`, `DROP TRIGGER auditoria_encadear ON auditoria`, `DROP FUNCTION auditoria_hash(bytea, bigint, auditoria)`, `SELECT encadear_auditoria()`,
+		`INSERT INTO auditoria_elos VALUES (999, 1, sha256('x'))`, `UPDATE auditoria_elos SET hash=sha256('x')`, `DELETE FROM auditoria_elos`, `TRUNCATE auditoria_elos`,
+		`UPDATE auditoria_verificacoes SET divergente=NULL`, `DELETE FROM auditoria_verificacoes`, `TRUNCATE auditoria_verificacoes`,
+		`UPDATE ciclo_fechamentos SET observacao='x'`, `DELETE FROM ciclo_resultados`, `DELETE FROM ciclo_reaberturas`,
 		`INSERT INTO papel_permissoes VALUES ('colaborador','acesso.gerir')`, `UPDATE grupos SET papel='administrador'`,
 		`DELETE FROM versoes`, `DELETE FROM pessoas`,
 		// a migração 013 deixa excluir treinamento e campanha, mas nenhum registro de alguém

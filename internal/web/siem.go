@@ -2,6 +2,7 @@ package web
 
 import (
 	"context"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"net/netip"
@@ -299,7 +300,7 @@ func (s *Servidor) enviarSIEM(ctx context.Context) error {
 			for i, r := range l {
 				ids[i] = r.ID
 				es[i] = siem.Evento{ID: r.ID, Quando: r.Quando, Acao: r.Acao, Descricao: Idioma(ptBR).Acao(r.Acao), Alvo: alvos[r.ID], Detalhe: r.Detalhe, Resultado: r.Resultado,
-					IP: r.IP, Navegador: r.Navegador, Rota: r.Rota, Pedido: r.Pedido, Gravidade: r.Gravidade()}
+					IP: r.IP, Navegador: r.Navegador, Rota: r.Rota, Pedido: r.Pedido, Gravidade: r.Gravidade(), Posicao: r.Posicao, Hash: hex.EncodeToString(r.Hash)}
 				if r.Usuario != nil {
 					es[i].Usuario = *r.Usuario
 				}
