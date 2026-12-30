@@ -248,3 +248,111 @@ func TestVoltaDaParticipacao(t *testing.T) {
 		t.Error("sobraram funções da 017:", n)
 	}
 }
+
+// linhaDe devolve o texto da linha de uma pessoa na tela Participantes.
+func (r resposta) linhaDe(t *testing.T, nome string) string {
+	t.Helper()
+	for _, l := range strings.Split(r.corpo, "<tr>") {
+		if strings.Contains(l, nome) {
+			return l
+		}
+	}
+	t.Fatal("sem a linha de", nome)
+	return ""
+}
+
+func TestParticipantes(t *testing.T) {
+	a := escola(t)
+	a.exec(`UPDATE areas SET fora_ranking=true WHERE id=902`)
+	a.exec(`UPDATE pessoas SET ranking='fora' WHERE id=4`)
+	a.exec(`UPDATE pessoas SET ranking='dentro', situacao='desligado' WHERE id=5`)
+	a.exec(`UPDATE pessoas SET area_id=NULL WHERE id=2`)
+	ana := a.entrarComo(1, "administrador")
+	const tela = "/gestao/participantes"
+	// só o Administrador
+	for pessoa, grupo := range map[int64]string{3: "colaboradores", 5: "visualizador", 2: "conteudo"} {
+		if pessoa == 5 {
+			continue // desligada: nem entra
+		}
+		n := a.entrarComo(pessoa, grupo)
+		n.ver(tela).deu(t, 404)
+		n.enviar(tela, "nova", "fora", "pessoa", "4").deu(t, 404)
+		n.ver("/gestao").naoTem(t, tela)
+	}
+	ana.ver("/gestao").tem(t, tela, "Quem participa do Security Champions")
+
+	r := ana.ver(tela).tem(t, "Participam: 3 de 6 nesta lista", "Selecionar todos (5)")
+	for nome, quer := range map[string][]string{
+		"Caio Colab":   {"Vendas", "Conforme o departamento", ">Participa<", "Pela regra do departamento", `value="3"`},
+		"Bia Conteúdo": {"–", ">Participa<", "Sem departamento"},
+		"Duda Colab":   {"Nunca participa", "Não participa", "Pela regra da pessoa"},
+		"Edu Visual":   {"Sempre participa", "Não participa", "Desligado"},
+		"Fábio Outro":  {"Jurídico", "Conforme o departamento", "Não participa", "Pela regra do departamento"},
+		"Ana Adm":      {"Outro administrador precisa alterar"},
+	} {
+		l := r.linhaDe(t, nome)
+		for _, x := range quer {
+			if !strings.Contains(l, x) {
+				t.Errorf("%s: faltou %q em %s", nome, x, l)
+			}
+		}
+		if tem := strings.Contains(l, `type="checkbox"`); tem != (nome != "Ana Adm") {
+			t.Errorf("%s: caixa de seleção: %v", nome, tem)
+		}
+	}
+	// filtros, sozinhos e juntos
+	for f, quer := range map[string]string{"": "Ana Bia Caio Duda Edu Fábio", "busca=fabio": "Fábio", "busca=CAIO@exemplo": "Caio", "area=902": "Fábio", "regra=fora": "Duda", "regra=dentro": "Edu", "final=sim": "Ana Bia Caio", "final=nao": "Duda Edu Fábio", "final=nao&regra=area": "Fábio", "area=901&final=sim": "Ana Caio", "area=902&regra=fora": ""} {
+		var veio []string
+		x := ana.ver(tela+"?"+f).deu(t, 200)
+		for _, n := range []string{"Ana Adm", "Bia Conteúdo", "Caio Colab", "Duda Colab", "Edu Visual", "Fábio Outro"} {
+			if strings.Contains(x.corpo, n+"<small>") {
+				veio = append(veio, strings.Fields(n)[0])
+			}
+		}
+		if s := strings.Join(veio, " "); s != quer {
+			t.Errorf("filtro %q: esperava %q, veio %q", f, quer, s)
+		}
+	}
+
+	// recusas não mudam nada
+	regras := func() string {
+		return a.txt(`SELECT string_agg(id||':'||ranking||':'||versao, ' ' ORDER BY id) FROM pessoas`)
+	}
+	antes := regras()
+	for quer, pares := range map[string][]string{
+		"Selecione ao menos um":     {"nova", "fora"},
+		"Selecione uma opção":       {"nova", "talvez", "pessoa", "3"},
+		"ninguém decide sobre si":   {"nova", "fora", "pessoa", "3", "pessoa", "1"},
+		"Selecione uma opção válid": {"nova", "fora", "pessoa", "3", "pessoa", "999"},
+	} {
+		ana.seguir(tela, pares...).tem(t, quer)
+	}
+	if d := regras(); d != antes {
+		t.Fatal("as recusas mudaram algo:", d)
+	}
+
+	// lote: volta com os filtros, muda só quem precisa e registra um por um
+	x := ana.enviar(tela, "nova", "fora", "pessoa", "4", "pessoa", "3", "pessoa", "3", "pessoa", "6", "volta", tela+"?area=901&final=sim").deu(t, 303)
+	if l := x.cab.Get("Location"); l != tela+"?area=901&final=sim" {
+		t.Error("volta:", l)
+	}
+	ana.ver(tela).tem(t, "Alterados: 2. Já estavam com esta regra: 1.", "Participam: 2 de 6")
+	if s := regras(); s != "1:area:1 2:area:1 3:fora:2 4:fora:1 5:dentro:1 6:fora:2" {
+		t.Error("regras:", s)
+	}
+	if s := a.txt(`SELECT string_agg(alvo||' '||detalhe, ' | ' ORDER BY id) FROM auditoria WHERE acao='pessoa.alterar'`); s != "pessoa:3 ranking: area > fora | pessoa:6 ranking: area > fora" {
+		t.Error("auditoria:", s)
+	}
+	// vale na hora para pontos e ranking
+	ana.seguir("/gestao/pessoas/3/pontos", "valor", "7", "data", "2026-12-10", "motivo", "x").tem(t, "não participa do Security Champions")
+	ana.seguir(tela, "nova", "dentro", "pessoa", "3", "pessoa", "6").tem(t, "Alterados: 2")
+	ana.seguir("/gestao/pessoas/6/pontos", "valor", "7", "data", "2026-12-10", "motivo", "x").tem(t, "Ajuste registrado")
+	// a ficha aberta antes não desfaz a mudança
+	ana.seguir("/pessoas/3", "admissao", "2020-01-01", "situacao", "ativo", "ranking", "fora", "versao", "2").tem(t, "Outra pessoa alterou estes dados")
+	// a volta só aceita esta tela
+	for _, v := range []string{"https://exemplo.test/", "//exemplo.test", "/pessoas", tela + "x", tela + "/../../sair", ""} {
+		if l := ana.enviar(tela, "nova", "area", "pessoa", "3", "volta", v).deu(t, 303).cab.Get("Location"); l != tela {
+			t.Errorf("volta %q foi para %q", v, l)
+		}
+	}
+}

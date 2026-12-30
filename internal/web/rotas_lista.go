@@ -115,6 +115,8 @@ func Rotas() []Rota {
 		{Metodo: "POST", Caminho: "/gestao/phishing/{id}/importar", Perm: "champions.gerir", fn: (*Pedido).importarPhishing, envio: true},
 		{Metodo: "GET", Caminho: "/gestao/phishing/{id}/importacoes/{importacao}", Perm: "champions.gerir", fn: (*Pedido).telaPreviaPhishing},
 		{Metodo: "POST", Caminho: "/gestao/phishing/{id}/importacoes/{importacao}", Perm: "champions.gerir", fn: (*Pedido).confirmarPhishing},
+		{Metodo: "GET", Caminho: "/gestao/participantes", Perm: "champions.gerir", fn: (*Pedido).telaParticipantes},
+		{Metodo: "POST", Caminho: "/gestao/participantes", Perm: "champions.gerir", fn: (*Pedido).mudarParticipantes},
 		{Metodo: "GET", Caminho: "/gestao/ciclos", Perm: "champions.gerir", fn: (*Pedido).telaCiclos},
 		{Metodo: "POST", Caminho: "/gestao/ciclos", Perm: "champions.gerir", fn: (*Pedido).salvarCiclo},
 		{Metodo: "POST", Caminho: "/gestao/ciclos/regras", Perm: "champions.gerir", fn: (*Pedido).salvarRegrasDoRanking},

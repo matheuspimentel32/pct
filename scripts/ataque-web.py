@@ -411,6 +411,16 @@ def a08(ck):
     for u, c in (("/gestao/ciclos/1/fechar", {"observacao": "x", "confirmacao": "sim"}), ("/gestao/ciclos/1/fechar", {"observacao": " ", "confirmacao": "confirmar"}), ("/gestao/ciclos/2/fechar", {"observacao": "x", "confirmacao": "confirmar"}), ("/gestao/ciclos/3/fechar", {"observacao": "x", "confirmacao": "confirmar"}), ("/gestao/ciclos/1/reabrir", {"versao": "1", "justificativa": "x"})):
         r = pedir("POST", u, ana, c | {"csrf": ta})
         conferir("A08", f"ciclo {u} {c}", r.st in (303, 404) and 'class="selo fechado"' not in pedir("GET", "/gestao/ciclos", ana).corpo, r.st)
+    # datas do ciclo: só reaberto. Participação: ninguém muda a própria, e quem está fora não recebe ponto
+    for u, c, frase in (("/gestao/ciclos/1/datas", {"inicio": "2020-01-01", "fim": "2020-12-31", "justificativa": "x", "mudancas": "0"}, "com o ciclo reaberto"), ("/gestao/ciclos/2/datas", {"inicio": "2020-01-01", "fim": "2020-12-31", "justificativa": "x", "mudancas": "0"}, "com o ciclo reaberto"),
+                        ("/gestao/participantes", {"nova": "dentro", "pessoa": "1"}, "ninguém decide sobre si mesmo"), ("/gestao/participantes", {"nova": "talvez", "pessoa": "4"}, "Selecione uma opção válida"), ("/gestao/participantes", {"nova": "fora", "pessoa": "4 OR 1=1"}, "Selecione uma opção válida"),
+                        ("/gestao/participantes", {"nova": "area", "volta": "//exemplo.test/x"}, "Selecione ao menos um"), ("/gestao/pessoas/3/pontos", {"valor": "50", "data": "2026-12-01", "motivo": "x"}, "Esta pessoa não participa do Security Champions")):
+        r = pedir("POST", u, ana, c | {"csrf": ta})
+        para = r.cab.get("Location", "")
+        conferir("A08", f"participação e datas: {u} {c}", r.st == 303 and para.startswith("/gestao/") and frase in pedir("GET", para, ana).corpo, (r.st, para))
+    for u, c in (("/gestao/ciclos/1/datas", {"inicio": "2020-01-01", "fim": "2020-12-31", "justificativa": "x", "mudancas": "0"}), ("/gestao/participantes", {"nova": "dentro", "pessoa": "5"})):
+        r = pedir("POST", u, elisa, c | {"csrf": t})
+        conferir("A01", f"colaboradora em {u}", r.st == 404, r.st)
     # trilha: o usuário de banco da aplicação só insere e consulta
     env = dict(re.findall(r"^export (PCT_DB_URL)='([^']+)'", open(DADOS + "/local.env").read(), re.M))
     u = up.urlsplit(env["PCT_DB_URL"]); q = dict(up.parse_qsl(u.query))
@@ -418,6 +428,12 @@ def a08(ck):
     for sql in ("UPDATE pct.auditoria SET acao='x'", "DELETE FROM pct.auditoria", "TRUNCATE pct.auditoria", "ALTER TABLE pct.auditoria DISABLE TRIGGER ALL", "DROP TABLE pct.auditoria", "SET session_replication_role=replica", "SET ROLE pct_migrator"):
         r = subprocess.run(["psql", "-X", "-w", "-v", "ON_ERROR_STOP=1", "-c", sql], env=pg, capture_output=True, text=True)
         conferir("A08", f"banco: {sql}", r.returncode != 0 and re.search("permission denied|must be owner|must be able to", r.stderr), r.stderr or "passou")
+    ponto = "INSERT INTO pct.lancamentos (pessoa_id, valor, fato, competencia, origem, motivo, conta_id, criado_em) VALUES (3, 500, '2026-12-01', '2026-12-01', 'ajuste', 'x', 1, now())"
+    r = subprocess.run(["psql", "-X", "-w", "-v", "ON_ERROR_STOP=1", "-c", ponto], env=pg, capture_output=True, text=True)
+    conferir("A08", "banco: ponto para quem não participa", r.returncode != 0 and "fora do Security Champions" in r.stderr, r.stderr or "passou")
+    for sql in ("UPDATE pct.ciclo_datas SET justificativa='x'", "DELETE FROM pct.ciclo_datas", "TRUNCATE pct.ciclo_datas"):
+        r = subprocess.run(["psql", "-X", "-w", "-v", "ON_ERROR_STOP=1", "-c", sql], env=pg, capture_output=True, text=True)
+        conferir("A08", f"banco: {sql}", r.returncode != 0 and "permission denied" in r.stderr, r.stderr or "passou")
     r = subprocess.run(["psql", "-X", "-w", "-At", "-c", "SELECT count(*) > 0 FROM pct.auditoria"], env=pg, capture_output=True, text=True)
     conferir("A08", "banco: a consulta à trilha funciona", r.stdout.strip() == "t", r.stderr)
     r = pedir("POST", "/auditoria/verificar", ana, {"csrf": ta})

@@ -115,6 +115,25 @@
     mostrar();
   }
 
+  // Alteração em lote numa tabela: conta as marcadas e marca todas, inclusive as que ainda não estão à vista.
+  function lote(form) {
+    if (form.dataset.pronta) return;
+    form.dataset.pronta = "sim";
+    const caixas = [...form.querySelectorAll('tbody [type="checkbox"]')], barra = form.querySelector("[data-marcados]");
+    const conta = barra.querySelector("[data-conta]"), todas = barra.querySelector("[data-todas]"), nenhuma = barra.querySelector("[data-nenhuma]");
+    function contar() {
+      const n = caixas.filter(c => c.checked).length;
+      conta.textContent = n; nenhuma.hidden = !n; todas.hidden = n === caixas.length;
+    }
+    const marcar = sim => { caixas.forEach(c => { c.checked = sim; }); contar(); };
+    todas.addEventListener("click", () => { marcar(true); nenhuma.focus(); });
+    nenhuma.addEventListener("click", () => { marcar(false); todas.focus(); });
+    form.addEventListener("change", contar);
+    addEventListener("pageshow", contar); // voltar no navegador devolve as marcas
+    barra.hidden = !caixas.length;
+    contar();
+  }
+
   // Vídeo: avisa o servidor da posição a cada 5 segundos e não deixa pular. Quem decide se foi assistido é o servidor.
   function acompanhar(form) {
     const v = form.querySelector("video"), barra = form.querySelector("progress"), pronto = form.querySelector("[data-pronto]"), erro = form.querySelector("[data-erro]");
@@ -168,6 +187,7 @@
     document.querySelectorAll("[data-se]").forEach(depender);
     document.querySelectorAll("[data-sugerir]").forEach(sugerir);
     document.querySelectorAll("[data-pessoas]").forEach(escolher);
+    document.querySelectorAll("[data-lote]").forEach(lote);
     document.querySelectorAll("[data-copiar]").forEach(b => { b.hidden = false; });
     const foco = ler(sessao, "foco");
     if (foco) { gravar(sessao, "foco", ""); document.querySelector(`form[data-auto] [name="${CSS.escape(foco)}"]`)?.focus(); }

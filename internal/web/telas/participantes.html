@@ -1,0 +1,15 @@
+{{define "conteudo"}}{{template "voltar-gestao" .}}
+<h1>{{.T "participantes.titulo"}}</h1>
+<p>{{.T "participantes.explica"}}</p>
+<form class="barra" method="get" data-auto><label class="cresce">{{.T "pessoas.buscar"}}<input type="search" name="busca" value="{{.D.Busca}}"></label>
+<label>{{.T "geral.departamento"}}<select name="area"><option value="">{{.T "geral.todos"}}</option>{{range .D.Areas}}<option value="{{.ID}}"{{if eq .ID $.D.Area}} selected{{end}}>{{.Nome}}</option>{{end}}</select></label>
+<label>{{.T "participantes.regra"}}<select name="regra"><option value="">{{.T "geral.todas"}}</option>{{range .Lista "area" "dentro" "fora"}}<option value="{{.}}"{{if eq . $.D.Regra}} selected{{end}}>{{$.T (print "pessoa.ranking_" .)}}</option>{{end}}</select></label>
+<label>{{.T "participantes.final"}}<select name="final"><option value="">{{.T "geral.todas"}}</option><option value="sim"{{if eq .D.Final "sim"}} selected{{end}}>{{.T "participantes.sim"}}</option><option value="nao"{{if eq .D.Final "nao"}} selected{{end}}>{{.T "participantes.nao"}}</option></select></label>
+<noscript><button>{{.T "geral.filtrar"}}</button></noscript></form>
+{{if .D.Linhas}}<p role="status">{{.T "participantes.resumo_lista" .D.Participam (len .D.Linhas)}}</p>
+<form method="post" data-lote>{{template "csrf" .}}<input type="hidden" name="volta" value="{{.D.Volta}}">
+<div class="barra"><label>{{.T "participantes.nova"}}<select name="nova" required><option value="">{{.T "geral.selecione"}}</option>{{range .Lista "area" "dentro" "fora"}}<option value="{{.}}">{{$.T (print "pessoa.ranking_" .)}}</option>{{end}}</select></label><button>{{.T "participantes.aplicar"}}</button></div>
+<p class="nota" hidden data-marcados><strong data-conta>0</strong> {{.T "escolha.selecionadas"}} <button type="button" class="sec" data-todas>{{.T "participantes.marcar_todos" .D.Marcaveis}}</button> <button type="button" class="sec" data-nenhuma>{{.T "escolha.limpar"}}</button></p>
+<div class="tabela"><table><thead><tr><th>{{.T "geral.nome_campo"}}</th><th>{{.T "geral.departamento"}}</th><th>{{.T "participantes.regra"}}</th><th>{{.T "participantes.final"}}</th></tr></thead><tbody>
+{{range .D.Linhas}}<tr><td>{{if eq .ID $.D.Eu}}{{.Nome}}<small>{{.Email}}</small><small>{{$.T "participantes.propria"}}</small>{{else}}<label class="caixa"><input type="checkbox" name="pessoa" value="{{.ID}}"><span>{{.Nome}}<small>{{.Email}}</small></span></label>{{end}}</td><td>{{with .Area}}{{.}}{{else}}–{{end}}</td><td>{{$.T (print "pessoa.ranking_" .Ranking)}}</td><td><span class="selo {{if .Participa}}ativo{{else}}desligado{{end}}">{{if .Participa}}{{$.T "participantes.sim"}}{{else}}{{$.T "participantes.nao"}}{{end}}</span><small>{{$.T (print "participantes.motivo_" .Motivo)}}</small></td></tr>{{end}}
+</tbody></table></div></form>{{else}}<p class="vazio">{{.T "geral.nada"}}</p>{{end}}{{end}}

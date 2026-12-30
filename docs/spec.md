@@ -123,6 +123,18 @@ Pedido do dono, sem alteração. Desenho, SQL e decisões D1 a D4 em `docs/gover
 >
 > Além disso, tire também essa mensagem da tela de login do PCT
 
+## Ajustes: participação, datas do ciclo e provas (2026-12-30)
+
+Pedido do dono, sem alteração. Desenho, SQL e provas em `docs/governance/plans/participacao-e-datas.md`.
+
+> Ajustes no PCT:
+>
+> 1. Quem não participa do Security Champions não deve receber pontos novos de nenhuma origem, inclusive ajuste manual. Recusar com mensagem clara e manter o registro da conclusão dos treinamentos.
+> 2. Permitir editar as datas de um ciclo reaberto, com justificativa e auditoria, sem alterar as versões já fechadas.
+> 3. Criar a tela Participantes (só Administrador): nome, departamento, regra da pessoa, situação final, filtros e alteração em lote.
+> 4. Testar e mostrar a evidência: UPDATE, DELETE e TRUNCATE na auditoria com o usuário da aplicação; envio com o ClamAV parado, que deve ser recusado; e vídeo próximo de 500 MB.
+> 5. Fazer backup e recriar a base de demonstração.
+
 ## Escopo
 
 Quatro perfis, cada um somando ao anterior o que lhe cabe:
@@ -254,3 +266,8 @@ Quatro perfis, cada um somando ao anterior o que lhe cabe:
 86. **Departamento no painel** é o atual da pessoa, inclusive em campanhas antigas. Há a opção "Sem departamento".
 87. **Phishing no painel:** percentual de quem recebeu. Quem informou dados também conta como quem clicou. Campanha sem resultado não aparece.
 88. **Cada número abre a sua lista com os mesmos filtros:** a de obrigatórios por pessoa é nova; reportes, contestações e campanha ganharam filtro de período e departamento, só para quem administra.
+89. **Quem não participa** não recebe ponto novo. Conclusão, nota, resultado de phishing e decisão de reporte ficam registrados sem pontos, com aviso. Ação da administração, ajuste manual (inclusive negativo) e contestação com pontos são recusados. Estorno continua permitido, e os pontos antigos ficam.
+90. **Vale a participação do momento do registro.** Quem passa a participar depois não recebe pontos pelo que já estava registrado.
+91. **Datas do ciclo reaberto:** só elas mudam; o nome e a exclusão continuam bloqueados. O que ficar fora das novas datas sai do ranking e continua no histórico.
+92. **Ciclo reaberto com o último dia por vir** volta a "Em andamento" e só pode ser fechado depois dele, sem novo prazo preliminar.
+93. **Tela Participantes:** muda só a regra da pessoa; a do departamento continua em Departamentos. A root também usa. Ninguém muda a própria regra, e quem já tinha a regra escolhida não gera registro na auditoria.

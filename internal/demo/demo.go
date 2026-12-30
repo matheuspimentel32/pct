@@ -539,5 +539,9 @@ func (s *semente) champions() error {
 			}
 		}
 	}
+	// Sofia saiu do programa por escolha: não recebe pontos novos, e os antigos ficam no histórico
+	if err := s.exec(`UPDATE pessoas SET ranking='fora' WHERE id=19`); err != nil {
+		return err
+	}
 	return s.exec(`INSERT INTO contestacoes (pessoa_id, lancamento_id, fato, motivo, criada_em) VALUES (5,$1,$2,'Eu reportei esta mensagem pelo botão do e-mail no mesmo dia.',$3)`, daElisa, s.dia(8), s.Agora)
 }

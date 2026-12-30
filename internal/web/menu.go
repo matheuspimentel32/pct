@@ -50,6 +50,7 @@ var gruposGestao = []GrupoMenu{
 		{"/areas", "areas", "pessoas.gerir"},
 	}},
 	{"champions", []ItemMenu{
+		{"/gestao/participantes", "participantes", "champions.gerir"},
 		{"/gestao/acoes", "acoes", "champions.gerir"},
 		{"/gestao/phishing", "campanhas", "champions.gerir"},
 		{"/gestao/ciclos", "ciclos", "champions.gerir"},
