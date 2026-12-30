@@ -6,5 +6,4 @@
 <button>{{.T "entrar.botao"}}</button>
 {{if .D.SSO}}<p class="ou"><span>{{.T "entrar.ou"}}</span></p>
 <a class="botao microsoft" href="/sso/entrar{{with .D.Volta}}?volta={{.}}{{end}}"><img src="/estatico/microsoft.svg" alt="" width="21" height="21">{{.T "entrar.microsoft"}}</a>{{end}}</form>
-{{if .D.Local}}<p class="nota">{{.T "entrar.esqueceu"}}</p>{{end}}
-{{if and .D.SSO .D.Simulado}}<p class="nota">{{.T "entrar.simulado"}}</p>{{end}}{{end}}
+{{if .D.Local}}<p class="nota">{{.T "entrar.esqueceu"}}</p>{{end}}{{end}}

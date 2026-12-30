@@ -27,4 +27,4 @@ E-mail repetido, provisória vencida, pessoa desligada, pessoa sem perfil, algu�
 
 ## Fora do escopo, a oferecer
 
-Importar usuários por planilha, desligar o login corporativo pela tela, segundo fator para usuários locais e envio de e-mail sem Microsoft 365.
+Importar usuários por planilha, desligar o login corporativo pela tela, segundo fator para usuários locais (feito depois, em `segundo-fator.md`) e envio de e-mail sem Microsoft 365.

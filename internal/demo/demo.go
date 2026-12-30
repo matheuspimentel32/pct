@@ -231,7 +231,8 @@ func (s *semente) novo(quer int, sql string, args ...any) error {
 
 func (s *semente) acesso() error {
 	for i, a := range areas {
-		if err := s.novo(i+1, `INSERT INTO areas (nome) VALUES ($1)`, a); err != nil {
+		// quem cuida do programa e a Diretoria não disputam o ranking
+		if err := s.novo(i+1, `INSERT INTO areas (nome, fora_ranking) VALUES ($1,$2)`, a, i+1 == seg || i+1 == dir); err != nil {
 			return err
 		}
 	}

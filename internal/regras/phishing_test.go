@@ -64,8 +64,8 @@ func TestResultadosPhishing(t *testing.T) {
 		for _, p := range r.Pessoas {
 			s = append(s, p.Email[:strings.Index(p.Email, "@")]+":"+p.Situacao())
 		}
-		if v := strings.Join(s, " "); v != "ana:clicou_reportou bia:ignorou caio:clicou duda:clicou_reportou edu:informou gil:informou_reportou" || r.Ruins != 3 || r.SemReceber != 1 {
-			t.Error(n, v, r.Ruins, r.SemReceber)
+		if v := strings.Join(s, " "); v != "ana:clicou_reportou bia:ignorou caio:clicou duda:clicou_reportou edu:informou gil:informou_reportou" || fmt.Sprint(r.Ignoradas) != "[{10 ivo@x.test resposta} {11 lia@x.test resposta} {12  email}]" || r.SemReceber != 1 {
+			t.Error(n, v, r.Ignoradas, r.SemReceber)
 		}
 		if p := r.Pessoas[0]; p.Nome != "Ana" || p.Departamento != "Finanças" || p.Localizacao != "São Paulo" || p.Gestor != "Rui" {
 			t.Errorf("%s: %+v", n, p)
@@ -116,7 +116,7 @@ func TestExcelDeVerdade(t *testing.T) {
 		}
 		return s + `</sheetData></worksheet>`
 	}
-	p, err := PresencasTeams(zipar(t, "xl/worksheets/sheet1.xml", teams("Resumo", "", "Nome,Duração,E-mail", "Ana,40m,ana@x.test", "", "Nome,Duração,E-mail", "Ana,40m,ana@x.test")))
+	p, _, err := PresencasTeams(zipar(t, "xl/worksheets/sheet1.xml", teams("Resumo", "", "Nome,Duração,E-mail", "Ana,40m,ana@x.test", "", "Nome,Duração,E-mail", "Ana,40m,ana@x.test")))
 	if err != nil || len(p) != 1 || p[0].Segundos != 2400 {
 		t.Error(p, err)
 	}
@@ -173,6 +173,6 @@ func TestExcelAdulterado(t *testing.T) {
 			y[g.IntN(len(y))] = byte(g.Int())
 		}
 		_, _ = ResultadosPhishing(y[:g.IntN(len(y)+1)])
-		_, _ = PresencasTeams(y)
+		_, _, _ = PresencasTeams(y)
 	}
 }

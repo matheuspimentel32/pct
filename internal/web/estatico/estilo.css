@@ -119,6 +119,7 @@ nav .grupo{margin:1rem .75rem .25rem;font-size:.78rem;font-weight:600;letter-spa
 @media (min-width:64rem){.trilha.raiz{display:none}}
 label>small{font-weight:400}
 .cartao dl{margin:0}
+.qr{display:block;width:100%;max-width:16rem;height:auto;border-radius:.4rem}.recuperacao{grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));margin:0}.recuperacao code{font-size:1.1rem;user-select:all;overflow-wrap:normal}
 .escolha .nomes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,17rem),1fr));gap:0 1rem}.escolha .caixa span{min-width:0;overflow-wrap:anywhere;padding:.3rem 0}.escolha small{display:block}.escolha .mais{margin:.5rem 0 0}
 
 :root[data-theme=light]{--tinta:#14292b;--fraca:#4c6062;--papel:#f4f7f5;--cartao:#fff;--linha:#cddad6;--marca:#0f5c5a;--marca2:#0a4644;--ouro:#ffc145;--ok:#17653a;--okf:#dff2e6;--al:#7a4b00;--alf:#fff0cc;--ma:#9b1c1c;--maf:#fde5e3;color-scheme:light}

@@ -43,7 +43,10 @@ func (p *Pedido) criarCampanha() error {
 	}
 	var id int64
 	err = p.tx(func(tx pgx.Tx) error {
-		var err error
+		err := p.nomeLivre(tx, `SELECT nome FROM campanhas`, nome)
+		if err != nil {
+			return err
+		}
 		if id, err = valor[int64](p.ctx, tx, `INSERT INTO campanhas (nome, data, conta_id) VALUES ($1,$2,$3) RETURNING id`, nome, data, p.conta.ID); err != nil {
 			return err
 		}
@@ -80,11 +83,15 @@ func (p *Pedido) telaCampanha() error {
 	if err := p.auditar(p.s.Banco, "campanha.ver", alvo("campanha", c.ID), "ok"); err != nil {
 		return err
 	}
+	usada, err := valor[bool](p.ctx, p.s.Banco, sqlCampanhaUsada, c.ID)
+	if err != nil {
+		return err
+	}
 	quantos := map[string]int{}
 	for _, x := range l {
 		quantos[x.Resultado]++
 	}
-	return p.mostrar("campanha", p.T("campanha.titulo"), map[string]any{"C": c, "Quantos": quantos, "Linhas": l, "Pessoas": ps, "Resultados": regras.Situacoes, "Futura": c.Data.After(p.Hoje)})
+	return p.mostrar("campanha", p.T("campanha.titulo"), map[string]any{"C": c, "Quantos": quantos, "Linhas": l, "Pessoas": ps, "Resultados": regras.Situacoes, "Futura": c.Data.After(p.Hoje), "PodeExcluir": !usada})
 }
 
 // resultadoPhishing é o que será gravado para uma pessoa.
@@ -187,9 +194,9 @@ type linhaPhishing struct {
 
 // previaPhishing é o que fica guardado até a confirmação.
 type previaPhishing struct {
-	Ruins      int             `json:"ruins"`
-	SemReceber int             `json:"sem"`
-	Linhas     []linhaPhishing `json:"linhas"`
+	Ignoradas  []regras.Ignorada `json:"ignoradas"`
+	SemReceber int               `json:"sem"`
+	Linhas     []linhaPhishing   `json:"linhas"`
 }
 
 // Vale diz se a linha será registrada.
@@ -233,7 +240,7 @@ func (p *Pedido) importarPhishing() error {
 	for _, x := range ps {
 		por[x.Email] = x
 	}
-	dados := previaPhishing{Ruins: arq.Ruins, SemReceber: arq.SemReceber}
+	dados := previaPhishing{Ignoradas: arq.Ignoradas, SemReceber: arq.SemReceber}
 	for _, x := range arq.Pessoas {
 		q := por[x.Email]
 		n := linhaPhishing{Email: x.Email, PessoaID: q.ID, Nome: q.Nome, Resultado: x.Situacao(), Antes: q.Antes, Propria: q.ID != 0 && q.ID == p.conta.PessoaID,
@@ -289,7 +296,7 @@ func (p *Pedido) telaPreviaPhishing() error {
 			boas++
 		}
 	}
-	return p.mostrar("campanha_previa", p.T("importar.titulo"), map[string]any{"C": c, "P": d, "Boas": boas})
+	return p.mostrar("campanha_previa", p.T("importar.titulo"), map[string]any{"C": c, "P": d, "Boas": boas, "Ignoradas": d.Ignoradas})
 }
 
 func (p *Pedido) confirmarPhishing() error {

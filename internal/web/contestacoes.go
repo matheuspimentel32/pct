@@ -77,7 +77,7 @@ func (p *Pedido) telaContestacaoNova() error {
 	if err != nil {
 		return err
 	}
-	return p.mostrar("contestacao_nova", p.T("contestacao.nova"), map[string]any{"Pontos": l, "Prazo": prazo, "Escolhido": p.qid("lancamento")})
+	return p.mostrar("contestacao_nova", p.T("contestacao.nova"), map[string]any{"Pontos": l, "Prazo": prazo, "Desde": p.Hoje.AddDate(0, 0, -prazo), "Escolhido": p.qid("lancamento")})
 }
 
 func (p *Pedido) criarContestacao() error {
@@ -112,6 +112,13 @@ func (p *Pedido) criarContestacao() error {
 				return err
 			}
 		} else {
+			r, err := p.regras(tx)
+			if err != nil {
+				return err
+			}
+			if fato.Before(p.Hoje.AddDate(0, 0, -r.PrazoContestar)) {
+				return recusar("contestacao.antiga", r.PrazoContestar)
+			}
 			n, err := valor[int](p.ctx, tx, `SELECT count(*) FROM contestacoes WHERE pessoa_id=$1 AND lancamento_id IS NULL AND estado='aberta'`, p.conta.PessoaID)
 			if err != nil {
 				return err

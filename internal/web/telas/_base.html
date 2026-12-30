@@ -30,5 +30,6 @@
 <template id="mostrar-mais"><div class="mais"><span data-de="{{.T "geral.de"}}" role="status"></span><button type="button" class="sec">{{.T "geral.mostrar_mais"}}</button><label>{{.T "geral.quantidade"}}<select><option>15</option><option>30</option><option>50</option><option>100</option></select></label></div></template>
 </body>
 </html>{{end}}
+{{define "sair"}}{{if .Pendente}}<form method="post" action="/sair">{{template "csrf" .}}<button class="sec">{{.T "menu.sair"}}</button></form>{{end}}{{end}}
 {{define "csrf"}}<input type="hidden" name="csrf" value="{{.Csrf}}">{{end}}
 {{define "voltar-gestao"}}<p class="trilha raiz"><a href="/gestao">← {{.T "gestao.titulo"}}</a></p>{{end}}

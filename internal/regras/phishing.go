@@ -36,8 +36,8 @@ func (x Phishing) Situacao() string {
 // ArquivoPhishing é o resultado da leitura.
 type ArquivoPhishing struct {
 	Pessoas    []Phishing
-	Ruins      int // linhas não entendidas
-	SemReceber int // linhas de quem não recebeu a mensagem
+	Ignoradas  []Ignorada // linhas não entendidas
+	SemReceber int        // linhas de quem não recebeu a mensagem
 }
 
 var colunasPhishing = leitura{
@@ -89,7 +89,8 @@ func ResultadosPhishing(b []byte) (ArquivoPhishing, error) {
 		return r, err
 	}
 	pos := map[string]int{}
-	for _, x := range l {
+	for _, reg := range l {
+		x := reg.C
 		n := Phishing{Email: strings.ToLower(x[0]), Nome: curto(x[5]), Departamento: curto(x[6]), Localizacao: curto(x[7]), Gestor: curto(x[8])}
 		var ok [4]bool
 		n.Clicou, ok[0] = simNao(x[1])
@@ -101,8 +102,12 @@ func ResultadosPhishing(b []byte) (ArquivoPhishing, error) {
 		}
 		// quem não recebeu não pode ter feito nada com a mensagem
 		ok[3] = certo && (recebeu || !n.Clicou && !n.Informou && !n.Reportou)
-		if !emailOK.MatchString(n.Email) || len(n.Email) > 254 || ok != [4]bool{true, true, true, true} {
-			r.Ruins++
+		if !EmailValido(n.Email) {
+			r.Ignoradas = append(r.Ignoradas, ignorar(reg, SemEmail))
+			continue
+		}
+		if ok != [4]bool{true, true, true, true} {
+			r.Ignoradas = append(r.Ignoradas, ignorar(reg, SemResposta))
 			continue
 		}
 		if !recebeu {

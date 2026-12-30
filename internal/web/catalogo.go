@@ -83,7 +83,13 @@ func (p *Pedido) mostrarCadastro(t Treino, novo bool) error {
 	if err != nil {
 		return err
 	}
-	return p.mostrar("cadastro", p.T("cadastro.titulo"), map[string]any{"T": t, "Novo": novo, "Temas": ot, "Departamentos": areas, "Para": para, "Pessoas": pessoas, "Aba": "editar"})
+	usado := true
+	if !novo {
+		if usado, err = valor[bool](p.ctx, p.s.Banco, sqlTreinoUsado, t.ID); err != nil {
+			return err
+		}
+	}
+	return p.mostrar("cadastro", p.T("cadastro.titulo"), map[string]any{"T": t, "Novo": novo, "PodeExcluir": !usado, "Temas": ot, "Departamentos": areas, "Para": para, "Pessoas": pessoas, "Aba": "editar"})
 }
 
 func (p *Pedido) telaTreinoNovo() error {
@@ -177,6 +183,8 @@ func selecao(err error) error {
 	return err
 }
 
+const sqlTitulos = `SELECT titulo FROM treinos`
+
 func (p *Pedido) criarTreino() (err error) {
 	rec, err := p.receber("arquivo", limitesMaterial)
 	if err != nil {
@@ -193,6 +201,9 @@ func (p *Pedido) criarTreino() (err error) {
 	}
 	var id int64
 	err = p.tx(func(tx pgx.Tx) error {
+		if err := p.nomeLivre(tx, sqlTitulos, c.t.Titulo); err != nil {
+			return err
+		}
 		var video, pdf *int64
 		if rec != nil {
 			a, err := p.registrarArquivo(tx, rec)
@@ -245,6 +256,11 @@ func (p *Pedido) salvarTreino() error {
 		antes, err := lerTreino(p.ctx, tx, id)
 		if err != nil {
 			return err
+		}
+		if simples(antes.Titulo) != simples(t.Titulo) { // corrigir só acento ou maiúscula do próprio título é livre
+			if err := p.nomeLivre(tx, sqlTitulos, t.Titulo); err != nil {
+				return err
+			}
 		}
 		if _, err := tx.Exec(p.ctx, `UPDATE treinos SET titulo=$2, descricao=$3, tema_id=$4, nivel=$5, prazo=$6, validade=$7, data=$8, duracao=$9, area_id=$10, publico=$11,
 			champions=CASE WHEN $12 THEN $13 ELSE champions END, so_presenca=$14, ativo=$15, versao=versao+1 WHERE id=$1`, id, t.Titulo, t.Descricao, t.TemaID, t.Nivel, t.Prazo, t.Validade, t.Data,

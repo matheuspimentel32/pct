@@ -52,17 +52,36 @@ O script agora roda nos dois modos: **882 ataques com login corporativo e 894 se
 - Com login corporativo ativo, cadastro, perfis e senha são recusados, e o e-mail não entra com senha.
 - 19 travas desligadas uma a uma: 18 derrubam algum teste. A que recusa o perfil da root no cadastro é redundante com a lista fixa de perfis.
 
+## Repetição em 2026-12-28, funcionalidade 14
+
+`scripts/ataque-web.py --banco-fora` nos dois modos: **890 ataques com login corporativo e 1.136 sem ele, nenhum passou**.
+
+- Sessão que só passou pela senha: tentada em todas as rotas; só abre o código ou o cadastro.
+- Código: repetido, errado, em envios simultâneos e por força bruta. Tudo recusado.
+- Troca de aparelho com senha errada e redefinição sobre si mesmo: recusadas nos testes em Go (`segundo_fator_test.go`).
+- 29 travas desligadas uma a uma: 26 derrubam algum teste e 3 são redundantes com outra trava (`plans/segundo-fator.md`).
+
+## Repetição em 2026-12-29, correções do primeiro teste
+
+`scripts/ataque-web.py --banco-fora`, com login corporativo: **890 ataques, nenhum passou**. O modo sem login corporativo não foi repetido, porque o acesso não mudou.
+
+## Repetição em 2026-12-29, exclusão sem registros
+
+`scripts/ataque-web.py --banco-fora` nos dois modos: **904 ataques com login corporativo e 1.158 sem ele, nenhum passou**. As quatro rotas novas entram na conta. Risco novo: o usuário do banco passa a poder apagar treinamentos, questões, prévias e campanhas; conclusões, andamentos, resultados, avisos e pontos continuam sem essa permissão.
+
 ## Riscos abertos
 
 - **Conta root:** acesso total só com senha, sem MFA, por decisão do dono. Um administrador pode redefinir essa senha e usá-la para decidir sobre si mesmo; fica na auditoria.
 - **Senha inicial `root`:** quem alcançar o endereço antes do dono define a senha. Até a troca, só a tela de troca funciona. Decisão do dono.
 - **Vídeo:** o sistema confere tempo e posição, não atenção. Alguém pode deixar tocando ou simular os avisos no tempo certo. A declaração assinada compensa.
-- **Usuários locais:** só senha, sem segundo fator. Quem administra pode gerar a senha provisória de outra pessoa e entrar no lugar dela; fica na auditoria.
+- **Usuários locais:** o código do aplicativo não resiste a um site falso que o use na hora. Até o cadastro, no primeiro acesso, a conta só tem a senha. Quem administra pode redefinir a senha e o segundo fator de outra pessoa e entrar no lugar dela; são dois registros na auditoria.
+- **Bloqueio de propósito:** quem souber a senha de alguém pode travar o login dela por 15 minutos, errando códigos.
 - **Limite de login:** 10 erros por usuário e origem, 50 por origem. Numa empresa sem SSO, pessoas atrás do mesmo endereço dividem os 50. O login corporativo não é afetado.
 - **Resultado de phishing no ranking:** quem conhece os valores pode deduzir algo pelos pontos. Por isso o colaborador vê só as dez primeiras posições.
 
 ## Não testado
 
+- Segundo fator com um celular e um aplicativo autenticador reais.
 - SIEM real, Entra ID e Microsoft 365 reais, HTTPS com certificado público, balanceador e AWS.
 - Negação de serviço por volume.
 - Antivírus nos anexos: o arquivo é conferido por tipo e baixado como anexo, mas não é analisado.

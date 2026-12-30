@@ -316,6 +316,8 @@ func TestPessoasEDepartamentos(t *testing.T) {
 	n.seguir("/pessoas/2", append(base, "versao", "1")...).tem(t, "Alterações salvas", "01/03/2024", "Não participa")
 	n.seguir("/pessoas/2", append(base, "versao", "1")...).tem(t, "Outra pessoa alterou")
 	n.enviar("/pessoas/999", append(base, "versao", "1")...).deu(t, 404)
+	// sem o campo oculto, a culpa é do formulário, e a mensagem não mostra limites técnicos
+	n.seguir("/pessoas/2", base...).tem(t, "O formulário expirou ou é inválido").naoTem(t, "Informe um número")
 	// ninguém altera a própria ficha
 	n.seguir("/pessoas/1", append(base, "versao", "1")...).tem(t, "ninguém decide sobre si mesmo")
 	n.seguir("/areas", "nome", " Novo ", "ativa", "sim", "participa", "sim").tem(t, "Novo", "Alterações salvas")
@@ -331,4 +333,9 @@ func TestPessoasEDepartamentos(t *testing.T) {
 	outro.ver("/").deu(t, 200)
 	n.seguir("/pessoas/2", "admissao", "", "situacao", "desligado", "ranking", "dentro", "versao", "2").tem(t, "Desligado", "Não participa")
 	outro.ver("/").deu(t, 303)
+	// admissão futura digitada é recusada; a que veio do Entra não impede salvar o resto
+	futura := []string{"admissao", "2030-01-01", "situacao", "ativo", "ranking", "fora", "versao", "3"}
+	n.seguir("/pessoas/2", futura...).tem(t, "não pode ser futura")
+	a.exec(`UPDATE pessoas SET admissao='2030-01-01' WHERE id=2`)
+	n.seguir("/pessoas/2", futura...).tem(t, "Alterações salvas")
 }

@@ -202,7 +202,7 @@ func TestPhishing(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ana.subirEVer(u+"/importar", "r.xlsx", string(arq)).tem(t, "3 de 5 resultados", "1 linha não foi entendida", "1 pessoa não recebeu", "Zé Ninguém", "Sem cadastro", "Outro administrador registra", "Informou dados", "Comercial &lt;x&gt;", "Recife", "Rui Gestor")
+	ana.subirEVer(u+"/importar", "r.xlsx", string(arq)).tem(t, "3 de 5 resultados", "1 linha do arquivo não foi entendida", "1 pessoa não recebeu", "Zé Ninguém", "Sem cadastro", "Outro administrador registra", "Informou dados", "Comercial &lt;x&gt;", "Recife", "Rui Gestor")
 	prev := fmt.Sprintf("%s/importacoes/%d", u, a.conta(`SELECT max(id) FROM importacoes`))
 	a.entrarComo(2, "administrador").ver(prev).deu(t, 404) // só quem enviou
 	a.espera(3, "0/0", "prévia")
@@ -475,12 +475,21 @@ func TestPontosAoMesmoTempo(t *testing.T) {
 				}
 				return
 			}
-			copia(ana).enviar(fmt.Sprintf("/gestao/pessoas/%d/pontos", 3+i%2), "valor", "1", "data", "2026-12-30", "motivo", "x").deu(t, 303)
+			copia(ana).enviar(fmt.Sprintf("/gestao/pessoas/%d/pontos", 3+i%2), "valor", "1", "data", "2026-12-30", "motivo", fmt.Sprint("x", i)).deu(t, 303)
 		})
 	}
 	g.Wait()
 	if n := a.conta(`SELECT count(*) FROM lancamentos WHERE origem='ajuste'`); n != 11 {
 		t.Error("ajustes:", n)
+	}
+	for range 6 { // o mesmo ajuste, enviado várias vezes ao mesmo tempo
+		g.Go(func() {
+			copia(ana).enviar("/gestao/pessoas/3/pontos", "valor", "3", "data", "2027-01-10", "motivo", "repetido").deu(t, 303)
+		})
+	}
+	g.Wait()
+	if n := a.conta(`SELECT count(*) FROM lancamentos WHERE motivo='repetido'`); n != 1 {
+		t.Error("ajuste repetido:", n)
 	}
 	if n := a.conta(`SELECT count(*) FROM auditoria WHERE acao='ciclo.encerrar'`); n != 1 {
 		t.Fatal("o ciclo deveria encerrar uma vez:", n)
@@ -548,6 +557,16 @@ func TestAcoes(t *testing.T) {
 	}
 	lancar(id, "2026-12-20", "x", "3", "999").tem(t, "opção válida")
 	a.espera(3, "50/2", "recusas")
+	// data sem ciclo: registra e avisa que não entra no ranking
+	a.exec(`INSERT INTO ciclos (nome, inicio, fim) VALUES ('2026','2026-01-01','2026-12-31')`)
+	const avisa = "A data está fora dos ciclos"
+	lancar(id, "2026-12-19", "no ciclo", "6").tem(t, "Registros novos: 1").naoTem(t, avisa)
+	lancar(id, "2020-01-15", "antiga", "6").tem(t, "Registros novos: 1", avisa)
+	lancar(id, "2020-01-15", "antiga", "6").tem(t, "Registros novos: 0").naoTem(t, avisa)
+	ajuste := []string{"valor", "3", "data", "2019-01-01", "motivo", "x"}
+	ana.seguir("/gestao/pessoas/6/pontos", ajuste...).tem(t, "Ajuste registrado. "+avisa)
+	ana.seguir("/gestao/pessoas/6/pontos", ajuste...).tem(t, "Já existe um ajuste com os mesmos pontos")
+	ana.seguir("/gestao/pessoas/6/pontos", "valor", "3", "data", "2026-12-01", "motivo", "x").tem(t, "Ajuste registrado.").naoTem(t, avisa)
 	// ação que tira pontos
 	ana.seguir("/gestao/acoes", "uso", "administracao", "nome", "Compartilhou a senha", "pontos", "-20", "teto", "5", "ativo", "sim")
 	lancar(fmt.Sprint(a.conta(`SELECT max(id) FROM tipos_reporte`)), "2026-12-20", "x", "3")

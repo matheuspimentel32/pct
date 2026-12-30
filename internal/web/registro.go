@@ -99,11 +99,13 @@ func gravidade(acao, resultado string) int {
 		return 9
 	case acao == "sso.ativar", acao == "siem.salvar", strings.HasPrefix(acao, "senha."), strings.HasPrefix(acao, "usuario."), acao == "sessao.salvar":
 		return 8
+	case strings.HasPrefix(acao, "fator.") && acao != "fator.conferir":
+		return 8
 	case acao == "acesso.csrf":
 		return 7
 	case resultado == "negado":
 		return 6
-	case strings.HasPrefix(acao, "login.") && resultado != "ok":
+	case (strings.HasPrefix(acao, "login.") || acao == "fator.conferir") && resultado != "ok":
 		return 6
 	case resultado == "falha", strings.HasPrefix(acao, "sso."), acao == "pessoa.alterar", acao == "relatorio.exportar", acao == "sistema.parar":
 		return 5

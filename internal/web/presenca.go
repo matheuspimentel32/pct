@@ -80,6 +80,14 @@ func (p *Pedido) telaPresenca() error {
 	return p.mostrar("presenca", p.T("presenca.titulo"), map[string]any{"T": t, "Linhas": l, "Pessoas": ps, "Quando": quando, "Eu": p.conta.PessoaID, "Aba": "presenca"})
 }
 
+// desdeATurma recusa presença de antes da turma. Sem isto, a mesma pessoa pontuaria também por uma data que não existiu.
+func (p *Pedido) desdeATurma(t Treino, dia time.Time) error {
+	if dia.Before(t.Data) {
+		return recusar("presenca.antes", p.Data(t.Data))
+	}
+	return nil
+}
+
 func (p *Pedido) registrarPresenca() error {
 	id, err := p.id("id")
 	if err != nil {
@@ -105,6 +113,9 @@ func (p *Pedido) registrarPresenca() error {
 	err = p.tx(func(tx pgx.Tx) error {
 		t, err := lerTreino(p.ctx, tx, id)
 		if err != nil {
+			return err
+		}
+		if err := p.desdeATurma(t, dia); err != nil {
 			return err
 		}
 		for _, x := range ids {
@@ -182,6 +193,8 @@ type linhaImportada struct {
 	Valida   bool   `json:"v"`
 	Fora     bool   `json:"f,omitempty"`
 	Propria  bool   `json:"x,omitempty"`
+	// Ignorada só vem numa linha que não pôde ser lida; os outros campos ficam vazios.
+	Ignorada *regras.Ignorada `json:"i,omitempty"`
 }
 
 // Minutos arredonda para baixo.
@@ -217,20 +230,23 @@ func (p *Pedido) importar(tipo, aba string) error {
 		return voltaPara(recusar("erro.sem_arquivo"), base+aba)
 	}
 	var linhas []linhaImportada
+	var fora []regras.Ignorada
 	if tipo == "teams" {
-		l, err := regras.PresencasTeams(rec.bytes)
+		l, ig, err := regras.PresencasTeams(rec.bytes)
 		if err != nil {
 			return voltaPara(erroCSV(err), base+aba)
 		}
+		fora = ig
 		for _, x := range l {
 			// vale quem ficou pelo menos metade da duração do treinamento
 			linhas = append(linhas, linhaImportada{Email: x.Email, Segundos: x.Segundos, Valida: x.Segundos*2 >= t.Duracao*60})
 		}
 	} else {
-		l, err := regras.Notas(rec.bytes)
+		l, ig, err := regras.Notas(rec.bytes)
 		if err != nil {
 			return voltaPara(erroCSV(err), base+aba)
 		}
+		fora = ig
 		for _, x := range l {
 			linhas = append(linhas, linhaImportada{Email: x.Email, Acertos: x.Acertos, Total: x.Total, Valida: x.Acertos*100 >= t.QMinimo*x.Total})
 		}
@@ -259,6 +275,9 @@ func (p *Pedido) importar(tipo, aba string) error {
 			linhas[i].PessoaID, linhas[i].Nome, linhas[i].Fora, linhas[i].Propria = x.ID, x.Nome, x.Fora, x.ID == p.conta.PessoaID
 		}
 	}
+	for _, x := range fora {
+		linhas = append(linhas, linhaImportada{Ignorada: &x})
+	}
 	b, err := json.Marshal(linhas)
 	if err != nil {
 		return err
@@ -284,23 +303,34 @@ type importacao struct {
 	Linhas []byte
 }
 
-// lerImportacao só devolve a prévia a quem enviou, uma vez e por tempo limitado.
-func (p *Pedido) lerImportacao(c Consultor, trava string) (importacao, []linhaImportada, error) {
+// lerImportacao só devolve a prévia a quem enviou, uma vez e por tempo limitado. As linhas ignoradas vêm separadas.
+func (p *Pedido) lerImportacao(c Consultor, trava string) (importacao, []linhaImportada, []regras.Ignorada, error) {
 	treino, err := p.id("id")
 	if err != nil {
-		return importacao{}, nil, err
+		return importacao{}, nil, nil, err
 	}
 	id, err := p.id("importacao")
 	if err != nil {
-		return importacao{}, nil, err
+		return importacao{}, nil, nil, err
 	}
 	x, err := um[importacao](p.ctx, c, `SELECT id, tipo, linhas FROM importacoes WHERE id=$1 AND treino_id=$2 AND conta_id=$3 AND linhas IS NOT NULL AND confirmada_em IS NULL AND criada_em > $4 `+trava,
 		id, treino, p.conta.ID, p.Agora.Add(-prazoImportacao))
 	if err != nil {
-		return x, nil, err
+		return x, nil, nil, err
 	}
-	var l []linhaImportada
-	return x, l, json.Unmarshal(x.Linhas, &l)
+	var todas, l []linhaImportada
+	var fora []regras.Ignorada
+	if err := json.Unmarshal(x.Linhas, &todas); err != nil {
+		return x, nil, nil, err
+	}
+	for _, i := range todas {
+		if i.Ignorada != nil {
+			fora = append(fora, *i.Ignorada)
+		} else {
+			l = append(l, i)
+		}
+	}
+	return x, l, fora, nil
 }
 
 func (p *Pedido) telaImportacao() error {
@@ -308,7 +338,7 @@ func (p *Pedido) telaImportacao() error {
 	if err != nil {
 		return err
 	}
-	x, l, err := p.lerImportacao(p.s.Banco, "")
+	x, l, fora, err := p.lerImportacao(p.s.Banco, "")
 	if err != nil {
 		return err
 	}
@@ -326,7 +356,7 @@ func (p *Pedido) telaImportacao() error {
 	if x.Tipo == "notas" {
 		aba = "questionario"
 	}
-	return p.mostrar("importacao", p.T("importar.titulo"), map[string]any{"T": t, "I": x, "Linhas": l, "Boas": boas, "Quando": quando, "Aba": aba})
+	return p.mostrar("importacao", p.T("importar.titulo"), map[string]any{"T": t, "I": x, "Linhas": l, "Ignoradas": fora, "Boas": boas, "Quando": quando, "Aba": aba})
 }
 
 func (p *Pedido) confirmarImportacao() error {
@@ -338,7 +368,7 @@ func (p *Pedido) confirmarImportacao() error {
 	novas, repetidas := 0, 0
 	volta := base + "/presenca"
 	err = p.tx(func(tx pgx.Tx) error {
-		x, l, err := p.lerImportacao(tx, "FOR UPDATE")
+		x, l, fora, err := p.lerImportacao(tx, "FOR UPDATE")
 		if err != nil {
 			return err
 		}
@@ -346,6 +376,11 @@ func (p *Pedido) confirmarImportacao() error {
 		t, err := lerTreino(p.ctx, tx, tid)
 		if err != nil {
 			return err
+		}
+		if x.Tipo == "teams" { // notas são resultados antigos e podem ser de antes da turma
+			if err := p.desdeATurma(t, dia); err != nil {
+				return voltaPara(err, base+"/importacoes/"+p.r.PathValue("importacao"))
+			}
 		}
 		slices.SortFunc(l, func(a, b linhaImportada) int { return cmp.Compare(a.PessoaID, b.PessoaID) })
 		for _, i := range l {
@@ -373,7 +408,7 @@ func (p *Pedido) confirmarImportacao() error {
 		if _, err := tx.Exec(p.ctx, `UPDATE importacoes SET confirmada_em=$2, linhas=NULL WHERE id=$1`, x.ID, p.Agora); err != nil {
 			return err
 		}
-		return p.auditar(tx, "importacao.confirmar", fmt.Sprintf("treino:%d importacao:%d", tid, x.ID), "ok", fmt.Sprintf("tipo: %s; registros novos: %d; repetidos: %d", x.Tipo, novas, repetidas))
+		return p.auditar(tx, "importacao.confirmar", fmt.Sprintf("treino:%d importacao:%d", tid, x.ID), "ok", fmt.Sprintf("tipo: %s; registros novos: %d; repetidos: %d; linhas ignoradas: %d", x.Tipo, novas, repetidas, len(fora)))
 	})
 	return p.seguido(voltaPara(err, volta), volta, "presenca.registradas", novas, repetidas)
 }

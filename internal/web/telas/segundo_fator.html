@@ -1,0 +1,22 @@
+{{define "conteudo"}}<h1>{{.Titulo}}</h1>
+{{if .D.Chave}}<p>{{if .D.Obrigatorio}}{{.T "fator.obrigatoria"}}{{else}}{{.T "fator.trocando"}}{{end}}</p>
+<div class="cartao estreito">
+<h2>{{.T "fator.passo1"}}</h2><p>{{.T "fator.passo1_explica"}}</p>
+<h2>{{.T "fator.passo2"}}</h2>
+{{with .D.QR}}<p>{{$.T "fator.leia"}}</p><svg class="qr" viewBox="0 0 {{.Tela}} {{.Tela}}" role="img" aria-label="{{$.T "fator.qr"}}" shape-rendering="crispEdges"><path fill="#fff" d="M0 0h{{.Tela}}v{{.Tela}}H0z"/><path fill="#000" d="{{.Tracado}}"/></svg>{{end}}
+<p>{{.T "fator.no_celular"}} <a href="{{.D.Endereco}}">{{.T "fator.abrir"}}</a></p>
+<label for="chave">{{.T "fator.chave"}}</label>
+<div class="copiar"><input id="chave" readonly value="{{.D.Chave}}" spellcheck="false"><button type="button" class="sec" data-copiar="chave" data-feito="{{.T "geral.copiado"}}" hidden>{{.T "geral.copiar"}}</button></div>
+<h2>{{.T "fator.passo3"}}</h2>
+<form method="post">{{template "csrf" .}}<input type="hidden" name="acao" value="confirmar">
+<label>{{.T "fator.codigo_app"}}<input name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required></label>
+<button>{{.T "geral.confirmar"}}</button></form></div>
+{{if not .D.Obrigatorio}}<form method="post" class="acoes">{{template "csrf" .}}<input type="hidden" name="acao" value="cancelar"><button class="sec">{{.T "fator.cancelar"}}</button></form>{{end}}
+{{else}}<p>{{.T "fator.ativa"}}</p><p class="nota">{{.T "fator.restam" .D.Restam}}</p>
+<div class="dobras">
+<details><summary>{{.T "fator.trocar"}}</summary><form method="post">{{template "csrf" .}}<input type="hidden" name="acao" value="trocar"><p class="nota">{{.T "fator.trocar_explica"}}</p>{{template "prova" .}}<button>{{.T "geral.confirmar"}}</button></form></details>
+<details><summary>{{.T "fator.renovar"}}</summary><form method="post">{{template "csrf" .}}<input type="hidden" name="acao" value="codigos"><p class="nota">{{.T "fator.renovar_explica"}}</p>{{template "prova" .}}<button>{{.T "geral.confirmar"}}</button></form></details>
+</div>{{end}}
+{{template "sair" .}}{{end}}
+{{define "prova"}}<label>{{.T "senha.atual"}}<input name="senha" type="password" autocomplete="current-password" maxlength="128" required></label>
+<label>{{.T "fator.codigo"}}<input name="codigo" autocomplete="one-time-code" maxlength="20" required spellcheck="false" autocapitalize="characters"></label>{{end}}

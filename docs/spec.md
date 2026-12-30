@@ -78,6 +78,7 @@ Quatro perfis, cada um somando ao anterior o que lhe cabe:
 - Só o Administrador define se o treinamento vale para o Security Champions.
 - O relatório de cada treinamento pode ser visto e exportado por ano.
 - Categoria pode ser excluída, digitando "confirmar". Os treinamentos dela passam para outra, escolhida na hora.
+- Treinamento sem conclusão, andamento nem aviso pode ser excluído, digitando "confirmar". Com registros, só desativado. A mesma regra vale para campanha de phishing sem resultados.
 
 **Security Champions**
 - Lançamentos nunca são apagados: correção é estorno e novo lançamento. Mudar o valor de uma regra não altera pontos já registrados.
@@ -85,7 +86,8 @@ Quatro perfis, cada um somando ao anterior o que lhe cabe:
 - Reporte: entra em análise e termina validado, recusado ou duplicado. Recusado e duplicado exigem resposta. Sair de validado estorna. Cada tipo tem pontos e limite mensal.
 - Só a primeira tentativa do questionário, com 100% de acertos, dá pontos.
 - Ranking: dez primeiras posições e a própria. Empate divide a posição. Participação por departamento, com exceção por pessoa.
-- Contestação em até 15 dias do registro (configurável), uma por lançamento.
+- Contestação em até 15 dias do registro (configurável), uma por lançamento. Sem registro de pontos, o prazo conta da data da ocorrência.
+- Quem está fora do público-alvo pode ter a participação registrada, mas não pontua.
 - Ciclos têm nome e datas livres e não se sobrepõem. Na data final o ciclo para de contar e o ranking fica preliminar; depois de 15 dias (configurável) fecha sozinho e fica fixo. Pontos decididos depois disso entram na data da decisão.
 - Campanha de phishing: planilha Excel ou CSV com nome, e-mail, departamento, localização, gestor, recebeu, clicou, submeteu dados e reportou. O sistema fornece o modelo.
 
@@ -153,3 +155,18 @@ Quatro perfis, cada um somando ao anterior o que lhe cabe:
 55. **Mesma pessoa, mesmo e-mail:** quem entrar pela Microsoft com o mesmo e-mail continua com o cadastro, os treinamentos e os pontos. Quem não estiver no Entra fica como "não encontrado", com o histórico guardado. E-mail diferente vira cadastro novo.
 56. **Limite de tentativas:** 10 erros por usuário e origem e 50 por origem, em 15 minutos. Assim ninguém bloqueia outra pessoa de outro endereço de propósito.
 57. **Administração e senha dos outros:** quem administra pode gerar a senha provisória de outra pessoa e entrar no lugar dela. Fica na auditoria, e a pessoa percebe, porque a senha dela para de funcionar.
+58. **Segundo fator dos usuários locais (pedido do dono):** código de aplicativo autenticador, obrigatório e pedido em todo login, sem "confiar neste aparelho". A **root fica de fora**, por decisão do dono. Quem entra pela Microsoft usa o segundo fator do Entra.
+59. **Cadastro:** no primeiro acesso, depois de trocar a senha provisória. Sem ele, nenhuma outra tela abre.
+60. **Dez códigos de recuperação**, de uso único, mostrados uma vez. Gerar novos cancela os anteriores.
+61. **Trocar de celular** exige a senha e um código. O aparelho antigo vale até o novo ser confirmado.
+62. **Perdeu o celular e os códigos:** a administração redefine, nunca o próprio. Gerar nova senha não apaga o segundo fator: são dois botões e dois registros na auditoria.
+63. **Limite de códigos:** 10 errados por conta em 15 minutos, de qualquer origem. Só chega ao código quem acertou a senha.
+64. **Ranking (pedido do dono):** Segurança da Informação e Diretoria não participam. Os pontos delas ficam no histórico. Departamento novo participa até a administração desmarcar.
+65. **Data da presença** não pode ser anterior à data da turma. Vale para o registro manual e para o Teams, não para notas antigas.
+66. **Pontos fora dos ciclos** são aceitos, com aviso: ficam no histórico e não entram no ranking.
+67. **Ajuste repetido:** mesma pessoa, pontos, data e motivo é recusado. Para lançar outro igual de propósito, basta mudar o motivo.
+68. **Fora do público-alvo (regra do dono):** vale o público do dia em que a participação é registrada. Pontos lançados antes da regra ficam.
+69. **Nome repetido (regra do dono):** recusado em campanhas e em treinamentos, disponíveis ou não. Acento, maiúscula e espaço não diferenciam. Os que já repetiam ficam e podem ser editados. Nome de pessoa pode repetir.
+70. **Treinamento desativado (regra do dono):** continua no total de concluídos de quem concluiu e está no público-alvo, mesmo depois da validade. Não aparece na lista nem nos relatórios.
+71. **Registro que impede a exclusão:** presença excluída e resultado substituído também contam. Abrir o PDF ou assistir ao vídeo conta como andamento, inclusive para quem criou o treinamento, se estiver no público-alvo.
+72. **Importação sem nenhum registro gravado** não impede a exclusão. A confirmação dela continua na auditoria.

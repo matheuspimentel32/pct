@@ -22,7 +22,7 @@ Especificação: docs/spec.md (se não existir, pergunte o que construir antes d
 
 ## Acesso
 - SSO com RBAC: usuário em grupo, grupo com papel, papel com permissões. Nada direto ao usuário
-- Exceção do dono: sem SSO ativo, usuários locais com senha. Ativar o SSO desativa todos (docs/governance/plans/usuarios-locais.md)
+- Exceção do dono: sem SSO ativo, usuários locais com senha e segundo fator obrigatório; a root, só senha. Ativar o SSO desativa todos (docs/governance/plans/usuarios-locais.md e segundo-fator.md)
 - Conta break glass local, fora do SSO. No teste individual, a root local cumpre o papel
 
 ## Interface web (baseline 7.1, em toda tela)

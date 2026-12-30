@@ -34,23 +34,24 @@ func (a *ambiente) novoUsuario(adm *navegador, nome, email string, perfis ...str
 	return a.conta(`SELECT id FROM pessoas WHERE email=lower($1)`, email), senha
 }
 
-// comSenha entra pela tela, com e-mail e senha.
+// comSenha faz só a primeira parte do login: e-mail e senha.
 func (a *ambiente) comSenha(email, senha string) (*navegador, resposta) {
 	a.t.Helper()
 	n := a.anonimo()
 	r := n.enviar("/entrar", "login", email, "senha", senha)
 	if r.status == 303 {
-		n.csrf = a.txt(`SELECT csrf FROM sessoes s JOIN contas c ON c.id=s.conta_id JOIN pessoas p ON p.id=c.pessoa_id WHERE p.email=lower(trim($1)) ORDER BY s.criada_em DESC LIMIT 1`, email)
+		n.renovar()
 	}
 	return n, r
 }
 
-// primeiroAcesso entra com a provisória e define a senha.
+// primeiroAcesso entra com a provisória, define a senha e cadastra o segundo fator.
 func (a *ambiente) primeiroAcesso(email, senha string) *navegador {
 	a.t.Helper()
 	n, r := a.comSenha(email, senha)
 	r.deu(a.t, 303)
 	n.seguir("/senha", "atual", senha, "nova", senhaBoa, "repetir", senhaBoa).deu(a.t, 200).tem(a.t, "Senha alterada")
+	n.cadastrarFator()
 	return n
 }
 
@@ -70,7 +71,7 @@ func TestUsuarioLocal(t *testing.T) {
 		}
 		return l
 	}
-	for _, x := range [][3]string{{"nome", "", "Preencha"}, {"email", "sem-arroba", "e-mail válido"}, {"email", "a@b\r\nBcc: x@y.test", ""}, {"area", "999", "inválid"}, {"admissao", "2025-02-31", ""},
+	for _, x := range [][3]string{{"nome", "", "Preencha"}, {"email", "sem-arroba", "e-mail válido"}, {"email", "a@b\r\nBcc: x@y.test", ""}, {"area", "999", "inválid"}, {"admissao", "2025-02-31", ""}, {"admissao", "2030-01-01", "não pode ser futura"},
 		{"perfil", "emergencia", "inválid"}, {"perfil", "", "inválid"}} {
 		r := root.seguir("/pessoas", trocar(x[0], x[1])...).deu(t, 200)
 		if a.conta(`SELECT count(*) FROM pessoas`) != 0 {
@@ -98,9 +99,10 @@ func TestUsuarioLocal(t *testing.T) {
 			t.Errorf("%s deveria levar à troca, foi para %s", c, l)
 		}
 	}
-	bia.csrf = a.txt(`SELECT csrf FROM sessoes s JOIN contas c ON c.id=s.conta_id WHERE c.pessoa_id=$1`, id)
 	bia.seguir("/senha", "atual", senha, "nova", "curta", "repetir", "curta").tem(t, "não atende à regra")
-	bia.seguir("/senha", "atual", senha, "nova", senhaBoa, "repetir", senhaBoa).deu(t, 200).tem(t, "Senha alterada", `href="/senha"`)
+	bia.seguir("/senha", "atual", senha, "nova", senhaBoa, "repetir", senhaBoa).deu(t, 200).tem(t, "Senha alterada").naoTem(t, `href="/senha"`, "Bia")
+	bia.cadastrarFator()
+	bia.ver("/").tem(t, `href="/senha"`, `href="/segundo-fator"`)
 	bia.ver("/treinos").deu(t, 200)
 	bia.ver("/pessoas").deu(t, 404)
 	_, r = a.comSenha("bia@exemplo.test", senha)
@@ -124,7 +126,15 @@ func TestUsuarioLocal(t *testing.T) {
 	bia.ver("/treinos").deu(t, 303)
 	_, r = a.comSenha("bia@exemplo.test", senhaBoa)
 	r.deu(t, 401)
-	bia = a.primeiroAcesso("bia@exemplo.test", outra)
+	// a senha nova não dispensa o código: ele vem antes de tudo
+	bia, _ = a.comSenha("bia@exemplo.test", outra)
+	if l := bia.ver("/senha").deu(t, 303).cab.Get("Location"); l != "/entrar/codigo" {
+		t.Error("com a provisória, o código deveria vir primeiro:", l)
+	}
+	if l := bia.provarFator("bia@exemplo.test").deu(t, 303).cab.Get("Location"); l != "/senha" {
+		t.Error("depois do código, falta trocar a senha:", l)
+	}
+	bia.seguir("/senha", "atual", outra, "nova", senhaBoa, "repetir", senhaBoa).deu(t, 200).tem(t, "Senha alterada")
 
 	// dados mantidos aqui: o e-mail novo é o usuário novo
 	base := []string{"versao", "1", "nome", "Bia Silva", "email", "bia.silva@exemplo.test", "area", "", "admissao", "2025-02-03", "situacao", "ativo", "ranking", "area"}
@@ -236,8 +246,9 @@ func TestAtivarSSODesativaUsuarios(t *testing.T) {
 	n.ver("/").deu(t, 303)
 	if a.conta(`SELECT count(*) FROM contas WHERE pessoa_id IS NOT NULL AND (senha IS NOT NULL OR senha_estado IS NOT NULL OR provisoria_ate IS NOT NULL)`) != 0 ||
 		a.conta(`SELECT count(*) FROM conta_grupos g JOIN contas c ON c.id=g.conta_id WHERE c.pessoa_id IS NOT NULL`) != 0 ||
-		a.conta(`SELECT count(*) FROM sessoes s JOIN contas c ON c.id=s.conta_id WHERE c.pessoa_id IS NOT NULL`) != 0 {
-		t.Error("sobrou senha, perfil ou sessão de usuário local")
+		a.conta(`SELECT count(*) FROM sessoes s JOIN contas c ON c.id=s.conta_id WHERE c.pessoa_id IS NOT NULL`) != 0 ||
+		a.conta(`SELECT (SELECT count(*) FROM segundo_fator) + (SELECT count(*) FROM codigos_recuperacao)`) != 0 {
+		t.Error("sobrou senha, segundo fator, perfil ou sessão de usuário local")
 	}
 	if d := a.txt(`SELECT detalhe FROM auditoria WHERE acao='sso.ativar'`); d != "usuários com senha desativados: 2" {
 		t.Error(d)
@@ -258,7 +269,7 @@ func TestAtivarSSODesativaUsuarios(t *testing.T) {
 	root.ver(ficha).naoTem(t, ficha+"/senha", ficha+"/perfis", `name="email"`)
 	root.ver("/pessoas/nova").deu(t, 303)
 	root.ver("/pessoas").tem(t, "mantidos no Microsoft Entra ID")
-	for _, x := range [][]string{{"/pessoas", "nome", "X", "email", "x@exemplo.test", "perfil", "colaboradores"}, {ficha + "/senha"}, {ficha + "/perfis", "perfil", "administrador"},
+	for _, x := range [][]string{{"/pessoas", "nome", "X", "email", "x@exemplo.test", "perfil", "colaboradores"}, {ficha + "/senha"}, {ficha + "/segundo-fator"}, {ficha + "/perfis", "perfil", "administrador"},
 		{ficha, "versao", "1", "nome", "X", "email", "x@exemplo.test", "situacao", "ativo", "ranking", "area"}} {
 		root.seguir(x[0], x[1:]...).deu(t, 200).tem(t, "mantidos no Microsoft Entra ID")
 	}
@@ -271,7 +282,8 @@ func TestAtivarSSODesativaUsuarios(t *testing.T) {
 	r.deu(t, 303)
 	novo.ver("/").deu(t, 200).naoTem(t, `href="/senha"`)
 	novo.ver("/senha").deu(t, 404)
-	novo.ver("/pessoas").deu(t, 404) // o perfil de administrador dado no PCT não sobrevive
+	novo.ver("/segundo-fator").deu(t, 404) // o segundo fator é o do Entra
+	novo.ver("/pessoas").deu(t, 404)       // o perfil de administrador dado no PCT não sobrevive
 	if a.conta(`SELECT id FROM pessoas WHERE entra_id=$1`, oid(2)) != beto || a.conta(`SELECT id FROM contas WHERE pessoa_id=$1`, beto) != conta {
 		t.Error("o cadastro deveria ser o mesmo")
 	}

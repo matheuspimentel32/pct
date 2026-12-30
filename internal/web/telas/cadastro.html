@@ -18,4 +18,4 @@
 {{if .Pode "champions.gerir"}}<label class="caixa"><input type="checkbox" name="champions" value="sim"{{if $t.Champions}} checked{{end}}>{{.T "cadastro.champions"}}</label>{{end}}
 <label class="caixa"><input type="checkbox" name="so_presenca" value="sim"{{if $t.SoPresenca}} checked{{end}}>{{.T "cadastro.so_presenca"}}</label>
 <label class="caixa"><input type="checkbox" name="ativo" value="sim"{{if $t.Ativo}} checked{{end}}>{{.T "cadastro.ativo"}}</label>
-<button>{{.T "geral.salvar"}}</button></form>{{end}}
+<p class="acoes"><button>{{.T "geral.salvar"}}</button>{{if .D.PodeExcluir}}<a class="botao perigo" href="/gestao/treinos/{{$t.ID}}/excluir">{{.T "geral.excluir"}}</a>{{end}}</p></form>{{end}}

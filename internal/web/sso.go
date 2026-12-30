@@ -244,7 +244,8 @@ func (p *Pedido) ssoRetorno() error {
 		if err := p.auditarComo(tx, &conta, "login.sso", alvo("conta", conta), "ok"); err != nil {
 			return err
 		}
-		return p.abrirSessao(tx, conta, 0)
+		_, err = p.abrirSessao(tx, conta, false) // o segundo fator é o do Entra
+		return err
 	})
 	if err != nil {
 		return err

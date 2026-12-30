@@ -14,5 +14,6 @@
 {{end}}
 <p>{{.Conta.Rotulo}}</p>
 {{if .Conta.TemSenha}}<a href="/senha"{{if .Ativo "/senha"}} aria-current="page"{{end}}>{{.T "senha.titulo"}}</a>{{end}}
+{{if .Conta.Local}}<a href="/segundo-fator"{{if .Ativo "/segundo-fator"}} aria-current="page"{{end}}>{{.T "fator.titulo"}}</a>{{end}}
 <form method="post" action="/sair">{{template "csrf" .}}<button class="link">{{.T "menu.sair"}}</button></form>
 </nav>{{end}}

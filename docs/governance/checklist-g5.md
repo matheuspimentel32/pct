@@ -3,9 +3,9 @@
 Lista viva. Tudo que for aceito só para o teste, ou adiado, entra aqui na hora, com o arquivo ou o plano de origem. Item só é marcado com evidência.
 
 **Revisão humana**
-- [ ] Revisão por outra pessoa do código de autenticação, autorização e SQL: `internal/web/{sso,sessao,acesso,usuarios,rotas,rotas_lista}.go`, `internal/entra`, `internal/seguranca`, `internal/banco/sql`
+- [ ] Revisão por outra pessoa do código de autenticação, autorização e SQL: `internal/web/{sso,sessao,acesso,usuarios,segundo_fator,rotas,rotas_lista}.go`, `internal/entra`, `internal/seguranca`, `internal/banco/sql`
 - [ ] Exceção dos Gates 1 a 4 pré-aprovados (`gate-log.md`) revista no pull request
-- [ ] Suposições 1 a 57 de `spec.md` confirmadas. Já respondidas pelo dono: 1, 2, 11, 30 e 34
+- [ ] Suposições 1 a 70 de `spec.md` confirmadas. Já respondidas pelo dono: 1, 2, 11, 30 e 34
 - [ ] Dependências G2 confirmadas (`dependency-register.md`)
 
 **Microsoft**
@@ -14,8 +14,9 @@ Lista viva. Tudo que for aceito só para o teste, ou adiado, entra aqui na hora,
 - [ ] Relatório de presença real exportado do Teams. O leitor foi feito pela documentação e por exemplos sintéticos
 - [ ] Conta root com cofre, MFA ou controle equivalente, alerta de uso e teste periódico. **Mais importante agora:** ela tem todas as permissões e só tem senha
 - [ ] Alerta quando a senha da root for redefinida em Configurações: um administrador pode usá-la para decidir sobre si mesmo. O PCT já envia o registro; falta criar o alerta no SIEM
-- [ ] Empresa sem SSO: segundo fator para os usuários locais, ou acesso só pela rede interna. Hoje é só senha
-- [ ] Empresa sem SSO: alerta no SIEM para `senha.redefinir` e `usuario.perfis`, porque quem administra pode entrar no lugar de outra pessoa
+- [ ] Empresa sem SSO: segundo fator conferido com celular e aplicativo reais (`plans/segundo-fator.md`). O controle existe; o QR code só foi lido por programa
+- [ ] Relógio do servidor sincronizado: com mais de 30 segundos de diferença, os códigos podem falhar
+- [ ] Empresa sem SSO: alerta no SIEM para `senha.redefinir`, `fator.redefinir` e `usuario.perfis`, porque quem administra pode entrar no lugar de outra pessoa
 - [ ] Antes de ativar o SSO: conferir se os e-mails do PCT são iguais aos do Entra. E-mail diferente vira cadastro novo, sem o histórico
 
 **Infraestrutura** (roteiro em `docs/aws.md`)

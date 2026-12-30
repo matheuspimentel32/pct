@@ -23,8 +23,8 @@ func (p *Pedido) inicio() error {
 		return err
 	}
 	d := struct {
-		Concluidos, Pendentes, Atrasados, Refazer int
-		Obrigatorios, Recomendados, Renovacoes    []Meu
+		Concluidos, Pendentes, Atrasados, Refazer, Encerrados int
+		Obrigatorios, Recomendados, Renovacoes                []Meu
 	}{}
 	for _, m := range l {
 		if m.Estado == "concluido" {
@@ -50,6 +50,12 @@ func (p *Pedido) inicio() error {
 			d.Recomendados = append(d.Recomendados, m)
 		}
 	}
+	// treinamento desativado some da lista, mas continua no total de quem concluiu
+	if d.Encerrados, err = valor[int](p.ctx, p.s.Banco, `SELECT count(*) FROM treinos t JOIN publico b ON b.treino_id=t.id AND b.pessoa_id=$1
+		WHERE NOT t.ativo AND EXISTS (SELECT 1 FROM conclusoes c WHERE c.treino_id=t.id AND c.pessoa_id=$1 AND c.valida AND c.excluida_em IS NULL)`, p.conta.PessoaID); err != nil {
+		return err
+	}
+	d.Concluidos += d.Encerrados
 	return p.mostrar("inicio", p.T("inicio.titulo"), d)
 }
 

@@ -15,6 +15,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 var errNaoExiste = errors.New("não existe")
@@ -69,11 +70,21 @@ func (t *Tela) Csrf() string {
 	return t.conta.csrf
 }
 
-// Conta devolve quem está usando, ou nil.
-func (t *Tela) Conta() *Conta { return t.conta }
+// Conta devolve quem está usando, ou nil. Quem ainda não provou o segundo fator aparece como quem está de fora.
+func (t *Tela) Conta() *Conta {
+	if t.conta == nil || t.conta.Pendente() {
+		return nil
+	}
+	return t.conta
+}
+
+// Pendente diz se é preciso oferecer a saída na própria tela, por falta do menu.
+func (t *Tela) Pendente() bool { return t.conta != nil && t.conta.Pendente() }
 
 // Pode diz se a conta tem a permissão.
-func (p *Pedido) Pode(perm string) bool { return p.conta != nil && p.conta.permissoes[perm] }
+func (p *Pedido) Pode(perm string) bool {
+	return p.conta != nil && !p.conta.Pendente() && p.conta.permissoes[perm]
+}
 
 // Lista monta argumentos para um modelo auxiliar.
 func (p *Pedido) Lista(v ...any) []any { return v }
@@ -136,7 +147,16 @@ func (p *Pedido) tx(f func(tx pgx.Tx) error) error {
 	if codigoSQL(err) == "PCT01" {
 		return recusar("erro.proprio")
 	}
+	if paiExcluido(err) {
+		return errNaoExiste
+	}
 	return err
+}
+
+// paiExcluido reconhece a gravação que perdeu a vez: o treinamento ou a campanha foi excluído enquanto ela esperava.
+func paiExcluido(err error) bool {
+	var e *pgconn.PgError
+	return errors.As(err, &e) && e.Code == "23503" && (strings.HasSuffix(e.ConstraintName, "_treino_id_fkey") || strings.HasSuffix(e.ConstraintName, "_campanha_id_fkey"))
 }
 
 // id lê um número do caminho. Número inválido é tratado como registro inexistente.
@@ -176,8 +196,12 @@ func limparTexto(v string, max int, obrigatorio bool) (string, error) {
 	return v, nil
 }
 
+// numero lê um campo com faixa. A versão é um campo oculto: quando falta, o problema é o formulário, não o que a pessoa digitou.
 func (p *Pedido) numero(campo string, min, max int) (int, error) {
 	n, err := strconv.Atoi(strings.TrimSpace(p.form.Get(campo)))
+	if (err != nil || n < min || n > max) && campo == "versao" {
+		return 0, recusar("erro.formulario")
+	}
 	if err != nil || n < min || n > max {
 		return 0, recusar("erro.numero", min, max)
 	}
@@ -213,6 +237,18 @@ func (p *Pedido) data(campo string) (time.Time, error) {
 }
 
 // dataPassada recusa dia futuro.
+// nomeLivre recusa um nome já usado na tabela, sem diferenciar acento, maiúscula nem espaço repetido. A trava segura envios simultâneos.
+func (p *Pedido) nomeLivre(tx pgx.Tx, sqlNomes, nome string) error {
+	if _, err := tx.Exec(p.ctx, `SELECT pg_advisory_xact_lock(727007)`); err != nil {
+		return err
+	}
+	usado, err := valor[bool](p.ctx, tx, `SELECT EXISTS (SELECT 1 FROM (`+sqlNomes+`) x(nome) WHERE regexp_replace(simples(x.nome), '\s+', ' ', 'g') = regexp_replace(simples($1), '\s+', ' ', 'g'))`, nome)
+	if err == nil && usado {
+		err = recusar("erro.nome_repetido")
+	}
+	return err
+}
+
 func (p *Pedido) dataPassada(campo string) (time.Time, error) {
 	d, err := p.data(campo)
 	if err == nil && d.After(p.Hoje) {

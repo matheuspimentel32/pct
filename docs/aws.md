@@ -86,4 +86,4 @@ Ensaiada localmente com `scripts/local.sh ensaio`: restaura em outro banco e com
 
 1. Restaurar o banco no RDS e a pasta de arquivos do mesmo momento ou de um posterior.
 2. Apontar `PCT_DB_URL` para o banco restaurado.
-3. `pct encerrar-sessoes` e `pct root`, porque sessões e senha do backup não podem voltar a valer. Se o backup for de quando ainda não havia SSO, os usuários locais voltam com as senhas daquele dia: ative o SSO de novo, ou gere novas provisórias.
+3. `pct encerrar-sessoes` e `pct root`, porque sessões e senha do backup não podem voltar a valer. Se o backup for de quando ainda não havia SSO, os usuários locais voltam com as senhas daquele dia: ative o SSO de novo, ou gere novas provisórias. O segundo fator deles só funciona com a mesma `PCT_CHAVE`; sem ela, redefina o de cada um.

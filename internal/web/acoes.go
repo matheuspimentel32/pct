@@ -240,7 +240,7 @@ func (p *Pedido) lancarAcao() error {
 	if slices.Contains(pessoas, p.conta.PessoaID) {
 		return recusar("erro.proprio")
 	}
-	novas, iguais := 0, 0
+	novas, iguais, aviso := 0, 0, "presenca.registradas"
 	err = p.tx(func(tx pgx.Tx) error {
 		a, err := um[Acao](p.ctx, tx, `SELECT * FROM tipos_reporte WHERE id=$1 AND ativo AND uso='administracao'`, id)
 		if err == errNaoExiste {
@@ -274,7 +274,11 @@ func (p *Pedido) lancarAcao() error {
 			}
 			novas++
 		}
-		return nil
+		fora, err := p.foraDosCiclos(tx, fato)
+		if fora && novas > 0 {
+			aviso = "acoes.registradas_fora"
+		}
+		return err
 	})
-	return p.seguido(err, "/gestao/acoes", "presenca.registradas", novas, iguais)
+	return p.seguido(err, "/gestao/acoes", aviso, novas, iguais)
 }
