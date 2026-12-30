@@ -75,8 +75,8 @@ type Pessoa struct {
 	TemFator    bool
 }
 
-// sqlParticipa deixa de fora quem saiu: marcado como desligado ou não encontrado no Entra. Os pontos continuam guardados.
-const sqlParticipa = `(p.situacao = 'ativo' AND CASE p.ranking WHEN 'fora' THEN false WHEN 'dentro' THEN true ELSE NOT coalesce(a.fora_ranking, false) END)`
+// sqlParticipa é a regra do banco, a mesma que recusa pontos novos. Deixa de fora quem saiu: desligado ou não encontrado no Entra.
+const sqlParticipa = `participa(p.id)`
 
 func (p *Pedido) pessoa(id int64) (Pessoa, error) { return lerPessoa(p.ctx, p.s.Banco, id) }
 

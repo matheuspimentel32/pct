@@ -73,6 +73,11 @@ func (p *Pedido) lancar(tx pgx.Tx, l lancamento) error {
 	if err := p.travarPontos(tx, l.pessoa); err != nil {
 		return err
 	}
+	if ok, err := valor[bool](p.ctx, tx, `SELECT participa($1)`, l.pessoa); err != nil {
+		return err
+	} else if !ok {
+		return p.semParticipar(l)
+	}
 	conta := &p.conta.ID
 	if l.online {
 		conta = nil
@@ -85,6 +90,22 @@ func (p *Pedido) lancar(tx pgx.Tx, l lancamento) error {
 	}
 	p.tardio = p.tardio || n.Tardio
 	return p.auditar(tx, "pontos.lancar", fmt.Sprintf("lancamento:%d pessoa:%d", n.ID, l.pessoa), "ok")
+}
+
+// semParticipar trata o ponto de quem está fora do Security Champions: ele nunca é gravado.
+// O que tem registro próprio (conclusão, nota, resultado, decisão) fica guardado sem pontos, com aviso. O que só existe para dar pontos é recusado.
+func (p *Pedido) semParticipar(l lancamento) error {
+	switch l.origem {
+	case "treino", "questionario", "phishing", "reporte":
+		p.semPontos = true
+		return nil
+	case "contestacao":
+		if l.valor == 0 {
+			return nil
+		}
+		return recusar("pontos.contestacao_nao_participa")
+	}
+	return recusar("pontos.nao_participa")
 }
 
 const sqlVigente = `l.estorno_de IS NULL AND NOT EXISTS (SELECT 1 FROM lancamentos e WHERE e.estorno_de=l.id)`
@@ -252,7 +273,7 @@ func (p *Pedido) telaPontosPessoa() error {
 	if err := p.auditar(p.s.Banco, "pontos.ver", alvo("pessoa", id), "ok"); err != nil {
 		return err
 	}
-	return p.mostrar("pontos", p.T("pontos.de"), map[string]any{"Periodo": x, "Linhas": l, "Total": total, "Pessoa": pes, "Propria": id == p.conta.PessoaID})
+	return p.mostrar("pontos", p.T("pontos.de"), map[string]any{"Periodo": x, "Linhas": l, "Total": total, "Pessoa": pes, "Propria": id == p.conta.PessoaID, "Participa": pes.Participa})
 }
 
 // foraDosCiclos diz se os pontos lançados nesta data ficam sem ranking: nenhum ciclo tem o dia em que eles contam.

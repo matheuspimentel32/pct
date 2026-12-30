@@ -208,11 +208,20 @@ func (p *Pedido) telaLancarAcao() error {
 	}
 	// a própria pessoa não aparece: ninguém lança pontos para si
 	ps, err := lista[Escolhida](p.ctx, p.s.Banco, `SELECT p.id, p.nome, p.email, a.nome AS area, p.id=$2 AS marcada, false AS fora FROM pessoas p LEFT JOIN areas a ON a.id=p.area_id
-		WHERE p.situacao<>'desligado' AND p.id<>$1 ORDER BY simples(p.nome), p.id`, p.conta.PessoaID, p.qid("pessoa"))
+		WHERE `+sqlParticipa+` AND p.id<>$1 ORDER BY simples(p.nome), p.id`, p.conta.PessoaID, p.qid("pessoa"))
 	if err != nil {
 		return err
 	}
 	return p.mostrar("acao_lancar", p.T("acoes.lancar"), map[string]any{"Acoes": slices.DeleteFunc(l, func(a Acao) bool { return !a.Ativo }), "Pessoas": ps})
+}
+
+// nomes junta nomes para uma mensagem curta.
+func (p *Pedido) nomes(l []string) string {
+	const cabem = 5
+	if len(l) > cabem {
+		return p.T("geral.e_mais", strings.Join(l[:cabem], ", "), len(l)-cabem)
+	}
+	return strings.Join(l, ", ")
 }
 
 // lancarAcao registra a mesma ação para várias pessoas. Repetir ação, pessoa, data e descrição não soma: protege do clique duplo.
@@ -257,6 +266,13 @@ func (p *Pedido) lancarAcao() error {
 		if n != len(pessoas) {
 			return recusar("erro.selecao")
 		}
+		fora, err := valor[[]string](p.ctx, tx, `SELECT coalesce(array_agg(p.nome ORDER BY simples(p.nome), p.id), '{}') FROM pessoas p WHERE p.id = ANY($1) AND NOT `+sqlParticipa, pessoas)
+		if err != nil {
+			return err
+		}
+		if len(fora) > 0 {
+			return recusar("acoes.nao_participam", p.nomes(fora))
+		}
 		for _, x := range pessoas {
 			v, err := p.valorDaAcao(tx, a, x, fato)
 			if err != nil {
@@ -275,8 +291,8 @@ func (p *Pedido) lancarAcao() error {
 			}
 			novas++
 		}
-		fora, err := p.foraDosCiclos(tx, fato)
-		if fora && novas > 0 {
+		semCiclo, err := p.foraDosCiclos(tx, fato)
+		if semCiclo && novas > 0 {
 			aviso = "acoes.registradas_fora"
 		}
 		return err

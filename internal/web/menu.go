@@ -139,6 +139,11 @@ func (p *Pedido) prepararTela(t *Tela) error {
 					t.Aviso += " " + p.T("pontos.tardio_aviso")
 				}
 			}
+			if a.Sem && a.Falha {
+				t.Falha += " " + p.T("pontos.sem_pontos")
+			} else if a.Sem {
+				t.Aviso += " " + p.T("pontos.sem_pontos")
+			}
 		}
 	}
 	c := t.Caminho
