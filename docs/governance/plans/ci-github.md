@@ -1,6 +1,6 @@
 # Plano: verificação em CI no GitHub
 
-Origem: `checklist-g5.md`, Processo. **Situação: Gates 1 e 2 aprovados pelo dono em 2026-12-30 e Gate 4 em 2026-12-31.** Não toca em zona proibida: sem migração (não há Gate 3), sem mudança de acesso e sem segredo.
+Origem: `checklist-g5.md`, Processo. **Situação: Gates 1 e 2 aprovados pelo dono em 2026-12-30 e Gate 4 em 2026-12-31. Fechado.** Não toca em zona proibida: sem migração (não há Gate 3), sem mudança de acesso e sem segredo.
 
 ## Desenho
 
@@ -51,6 +51,8 @@ Risco baixo: não toca no programa, no banco nem no acesso. A volta é apagar o 
 - Commit f9e0ba3: **falhou**. PostgreSQL, ClamAV e o resto da verificação funcionaram no runner; só `TestTrilhaVerificar` caiu.
 - Causa: o teste gravava `2026-12-01` sem fuso. O banco do runner usa UTC, e a tela, que mostra sempre o horário de Brasília, exibiu 30/11 às 21:00. O erro era do teste, não do PCT.
 - Correção: o teste grava a hora com o fuso. Reproduzido com o banco em UTC (falha antes, passa depois) e conferido em Brasília; `TZ=UTC scripts/verificar.sh` passou com 139 testes.
+
+- Commit fe19b66: **passou**, 139 testes em 3 min 15 s.
 
 ## Não verificado
 

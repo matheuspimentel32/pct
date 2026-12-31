@@ -37,7 +37,7 @@ Lista viva. Tudo que for aceito só para o teste, ou adiado, entra aqui na hora,
 - [ ] Uso do resultado de phishing e aviso aos colaboradores
 
 **Processo**
-- [ ] Testes e verificador de vulnerabilidades rodando a cada mudança, em CI. Workflow pronto em `.github/workflows/verificar.yml`; a primeira execução falhou por um teste que dependia do fuso, já corrigido; falta a execução verde no GitHub (`plans/ci-github.md`)
+- [x] Testes e verificador de vulnerabilidades rodando a cada mudança, em CI (`.github/workflows/verificar.yml`). Execução verde em 2026-12-31, commit fe19b66, 139 testes em 3 min 15 s (`plans/ci-github.md`)
 - [ ] `main` protegida no GitHub. Hoje só há trava local contra push direto. Repositório privado em conta gratuita não aceita a proteção: exige o GitHub Pro. Até lá, o CI mostra a falha, mas não impede o merge
 - [ ] `owasp-web.md` repetido no ambiente final
 - [x] `owasp-checklist.md` conferido nas páginas oficiais em 2026-12-31: nomes iguais, e a lista de LLM ganhou uma edição 2026, já relacionada no arquivo. A coluna "Conferido no G5" continua para o dono
