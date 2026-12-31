@@ -31,7 +31,7 @@ Certificado do servidor: baixar https://truststore.pki.rds.amazonaws.com/global/
 
 ## Programa
 
-Um binário só, sem dependência do sistema: `CGO_ENABLED=0 go build -trimpath -o pct ./cmd/pct`. Não gere nem leve o `cmd/simulador`.
+Um binário só, sem dependência do sistema: `CGO_ENABLED=0 go build -trimpath -o pct ./cmd/pct`. O banco nasce só com a conta root.
 
 | Variável | Conteúdo |
 | --- | --- |

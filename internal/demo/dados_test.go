@@ -1,5 +1,5 @@
-// Package demo tem as pessoas, os treinamentos e os registros fictícios da demonstração local.
-// Não entra no programa pct: quem o usa são os testes e o comando cmd/simulador.
+// Package demo tem pessoas, treinamentos e registros fictícios, só para os testes automatizados.
+// Só existe em arquivos _test.go: nenhum programa compilado consegue incluir estas pessoas.
 package demo
 
 import (
