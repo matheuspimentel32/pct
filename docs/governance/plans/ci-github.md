@@ -46,6 +46,12 @@ Risco baixo: não toca no programa, no banco nem no acesso. A volta é apagar o 
 - Clone limpo, antes da mudança: 139 testes passaram em 4 min 19 s; lint, vulnerabilidades e segredos sem achado.
 - Com o teste quebrado: `FALHA teste-regras` e saída 1.
 
+## Primeira execução no GitHub (2026-12-31)
+
+- Commit f9e0ba3: **falhou**. PostgreSQL, ClamAV e o resto da verificação funcionaram no runner; só `TestTrilhaVerificar` caiu.
+- Causa: o teste gravava `2026-12-01` sem fuso. O banco do runner usa UTC, e a tela, que mostra sempre o horário de Brasília, exibiu 30/11 às 21:00. O erro era do teste, não do PCT.
+- Correção: o teste grava a hora com o fuso. Reproduzido com o banco em UTC (falha antes, passa depois) e conferido em Brasília; `TZ=UTC scripts/verificar.sh` passou com 139 testes.
+
 ## Não verificado
 
-- A execução no runner do GitHub, incluindo as bibliotecas do ClamAV, e se o Actions está ativo no repositório.
+- O disparo por pull request.
