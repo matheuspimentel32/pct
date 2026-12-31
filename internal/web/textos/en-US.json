@@ -250,6 +250,7 @@
  "cadastro.so_presenca": "Completion by attendance only",
  "cadastro.titulo": "Training details",
  "cadastro.validade": "Completion validity (days)",
+ "cadastro.validade_explica": "A change in validity applies only to future completions. Those already recorded keep the validity they had.",
  "campanha.clicou": "Clicked",
  "campanha.colunas": "Excel or CSV file with the columns of the template. Required: email, clicked, submitted data and reported. Fill in Yes or No.",
  "campanha.data": "Date",

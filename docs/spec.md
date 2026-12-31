@@ -35,6 +35,19 @@ Data: 2026-12-27. Dono: matheuspimentel32.
 | 2. A root cuida só de identidade, avisos, logo e auditoria? | "O root pode fazer absolutamente tudo" |
 | 30. Administrador decide reporte que ele registrou em nome de outra pessoa? | "Sim" |
 
+## Respostas sobre as suposições (2026-12-30)
+
+| Assunto | Resposta do dono |
+| --- | --- |
+| Dependências do Gate 2 (Go, pgx, go-oidc, oauth2) | "Confirmo" |
+| Usuários locais, suposições 51 a 57 | "Confirmo" |
+| 9. Mudar a validade no cadastro vale para conclusões já feitas? | "Ok, siga a recomendação": cada conclusão guarda a sua validade. Plano em `docs/governance/plans/validade-da-conclusao.md` |
+| 82. Verificar de novo arquivo já verificado? | "Desnecessário, apenas analise o arquivo durante seu primeiro upload" |
+| 11 e 58. Segundo fator da root | "Ok, mas reforçando que não terá MFA no root" |
+| 42. SIEM | "O SIEM vai ter os logs integrados com ele e não por email. Não sei qual o método de conexão, se é sysmom, syslog, etc, mas será assim" |
+| 42. Endereço de quem fez a ação em cada registro do SIEM | "Sim, pode" |
+| As outras 77 suposições | "Aceito todas" |
+
 ## Feedback do primeiro teste (2026-12-27)
 
 | Assunto | Resposta do dono |
@@ -176,7 +189,7 @@ Quatro perfis, cada um somando ao anterior o que lhe cabe:
 - Conta `root` local, com senha inicial `root` e troca obrigatória no primeiro acesso. O login corporativo fica bloqueado até essa troca.
 - Avisos por e-mail de segunda a sexta, das 8h às 18h, uma vez por renovação.
 
-## Suposições (a confirmar)
+## Suposições (todas respondidas ou aceitas pelo dono em 2026-12-30)
 
 1. **Desligado (respondida):** quem é desativado no Entra não consegue mais entrar. Se estiver com o PCT aberto, perde o acesso na sincronização seguinte, em até uma hora. Os pontos continuam guardados e visíveis aos administradores. A pessoa sai dos rankings, inclusive dos já encerrados.
 2. **Root (respondida):** tem todas as permissões, inclusive decidir reportes, contestações e pontos de qualquer pessoa. Não é colaboradora: não tem treinamentos, pontos nem contestações próprias, e registra reporte sempre em nome de alguém.
@@ -186,9 +199,9 @@ Quatro perfis, cada um somando ao anterior o que lhe cabe:
 6. **Selo "novo" no ranking:** pessoa admitida há menos de 90 dias.
 7. **Vídeo e PDF juntos:** o vídeo é exigido e o PDF é complementar, como diz a tela. Só com PDF, é preciso abri-lo.
 8. **Treinamento sem material e sem questionário:** só conclui por presença.
-9. **Mudar a validade no cadastro** vale também para conclusões já feitas.
+9. **Mudar a validade no cadastro (respondida):** vale só para as próximas conclusões. Cada conclusão guarda a validade do dia em que foi registrada (migração 018).
 10. **Arquivos** (vídeo, PDF, anexos) ficam em disco, fora do git; o banco guarda nome, tamanho e hash.
-11. **Senha inicial da `root` (respondida):** `root`, em toda instalação, com troca obrigatória. Senha perdida se recupera no servidor (`pct root`), com provisória aleatória, porque aí já pode haver dados. Segundo fator fica para o Gate 5.
+11. **Senha inicial da `root` (respondida):** `root`, em toda instalação, com troca obrigatória. Senha perdida se recupera no servidor (`pct root`), com provisória aleatória, porque aí já pode haver dados. Não terá segundo fator, nem no uso real (resposta de 2026-12-30).
 12. **Fuso:** America/Sao_Paulo.
 13. **Sincronização** que faria sumir mais da metade dos colaboradores ativos é recusada.
 14. **Perfil no login:** lido sempre pelo Graph, e não pelo token. Por isso a permissão pedida é `GroupMember.Read.All`, e não `GroupMember.ReadBasic.All` como na demonstração: a consulta de grupos de uma pessoa exige a primeira.
@@ -219,7 +232,7 @@ Quatro perfis, cada um somando ao anterior o que lhe cabe:
 39. **Sair do Entra tira do ranking sem ação do administrador:** basta a sincronização não encontrar a pessoa. Se ela voltar ao Entra, volta ao ranking com os mesmos pontos.
 40. **Sessão:** o tempo parado vai de 5 a 120 minutos e vale para todos, inclusive a root. Mesmo em uso, a sessão termina em 8 horas.
 41. **Auditoria:** guarda nome da conta, IP, navegador, rota, identificador do pedido e o antes e depois das alterações. Senha, chave, token e texto digitado no login nunca são gravados. Textos livres (justificativa, motivo, descrição) aparecem só como "alterado".
-42. **SIEM recebe o e-mail de quem fez a ação**, porque sem isso o alerta não identifica a pessoa. Os registros anteriores à ativação não são enviados.
+42. **SIEM:** os registros vão por integração direta, nunca por mensagem de e-mail (respondida). O PCT envia por syslog com TLS ou por HTTPS; qual usar, o dono ainda não sabe. Cada registro traz o endereço de e-mail de quem fez a ação, porque sem isso o alerta não identifica a pessoa (respondida: "Sim, pode"). Os registros anteriores à ativação não são enviados.
 43. **Relatório por ano:** mostra quem concluiu naquele ano, inclusive quem já saiu, e não cobra quem foi admitido depois. O ano é o da conclusão.
 44. **Férias e licenças:** removidas a pedido. A migração 008 apaga os períodos já cadastrados, e a volta não os recupera.
 45. **Situações novas de phishing:** "clicou e reportou" e "informou dados e reportou" começam em 5 pontos. Todas as seis são configuráveis.
@@ -228,7 +241,7 @@ Quatro perfis, cada um somando ao anterior o que lhe cabe:
 48. **Reduzir os dias de ranking preliminar** pode levar um ciclo já terminado a "Aguardando fechamento" na hora. Não fecha nada.
 49. **Ciclo:** até cerca de três anos. Pode ser cadastrado depois de terminado, porque só aguarda o fechamento. O que já foi fechado uma vez não muda nome nem datas e não é excluído, mesmo reaberto.
 50. **Voltar as migrações 009 e 010** é recusado quando há dados que a versão anterior não saberia guardar.
-51. **Usuário local entra com o e-mail** e uma senha com a mesma regra da root (14 caracteres, com maiúsculas, minúsculas, números e especiais). Só a administração e a root cadastram, definem perfis e geram senha. Não há cadastro pela própria pessoa.
+51. (51 a 57 confirmadas em 2026-12-30) **Usuário local entra com o e-mail** e uma senha com a mesma regra da root (14 caracteres, com maiúsculas, minúsculas, números e especiais). Só a administração e a root cadastram, definem perfis e geram senha. Não há cadastro pela própria pessoa.
 52. **Senha provisória:** gerada pelo sistema, aparece uma única vez na tela de quem cadastrou, vale 7 dias e só serve para definir a senha. Não vai por e-mail, porque sem o login corporativo o PCT não envia e-mail.
 53. **Esqueceu a senha:** a administração gera outra provisória. A senha antiga deixa de valer e as sessões são encerradas.
 54. **Ativar o login corporativo** apaga as senhas, os perfis e as sessões de todos os usuários locais, depois de digitar "confirmar". Só a root continua com senha. Não há botão para voltar atrás.
@@ -259,7 +272,7 @@ Quatro perfis, cada um somando ao anterior o que lhe cabe:
 79. **Arquivo com senha** é recusado, com orientação para enviar sem senha, porque não dá para verificar.
 80. **Alertas do antivírus na tela inicial:** serviço indisponível, assinaturas com mais de três dias ou sem data, arquivos recusados sem verificação nas últimas 24 horas e arquivos guardados apagados ou bloqueados nos últimos sete dias. O serviço é conferido a cada cinco minutos.
 81. **Ameaça em arquivo já guardado:** ele é apagado; ficam nome, hash e ameaça. O treinamento fica sem o material, e quem não concluiu recomeça. O que não dá para verificar fica guardado e bloqueado.
-82. **Arquivo verificado não é verificado de novo** quando saem assinaturas novas.
+82. **Arquivo verificado não é verificado de novo** quando saem assinaturas novas (respondida: só no primeiro envio).
 83. **Painel na tela inicial** só para quem tem as permissões "Colaboradores" e "Security Champions", que hoje são do Administrador e da root. A root, que antes ia direto para Configurações, agora vê o painel em Início.
 84. **Conclusão dos obrigatórios:** a unidade é a pessoa em cada treinamento obrigatório disponível em que ela está no público-alvo. Sem período, conta quem está em dia hoje. Com período, conta quem concluiu dentro dele, e quem entrou depois do fim do período só entra se concluiu. Atrasados e situação do ciclo são sempre os de hoje.
 85. **Percentuais do painel:** inteiros, sem mostrar 100% a quem não chegou lá nem 0% a quem começou. Sem ninguém na conta, a tela diz "Sem dados", e não 0%.

@@ -155,17 +155,20 @@ func (p *Pedido) pontuarTreino(tx pgx.Tx, id int64, c conclusao) error {
 	if err != nil {
 		return err
 	}
-	type outra struct{ Dia time.Time }
-	ja, err := lista[outra](p.ctx, tx, `SELECT c.dia FROM conclusoes c JOIN lancamentos l ON l.conclusao_id=c.id AND l.origem='treino' WHERE c.treino_id=$1 AND c.pessoa_id=$2 AND `+sqlVigente, c.treino.ID, c.pessoa)
+	type outra struct {
+		Dia      time.Time
+		Validade int
+	}
+	ja, err := lista[outra](p.ctx, tx, `SELECT c.dia, c.validade FROM conclusoes c JOIN lancamentos l ON l.conclusao_id=c.id AND l.origem='treino' WHERE c.treino_id=$1 AND c.pessoa_id=$2 AND `+sqlVigente, c.treino.ID, c.pessoa)
 	if err != nil {
 		return err
 	}
 	for _, x := range ja {
-		antes, depois := x.Dia, c.dia
+		antes, depois, validade := x.Dia, c.dia, x.Validade // vale a validade guardada na mais antiga das duas
 		if antes.After(depois) {
-			antes, depois = depois, antes
+			antes, depois, validade = depois, antes, c.treino.Validade
 		}
-		if depois.Before(regras.InicioRenovacao(antes.Add(time.Duration(c.treino.Validade)*dia), c.treino.Validade, r.JanelaRenovacao)) {
+		if depois.Before(regras.InicioRenovacao(antes.Add(time.Duration(validade)*dia), validade, r.JanelaRenovacao)) {
 			return nil
 		}
 	}

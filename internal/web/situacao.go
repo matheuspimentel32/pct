@@ -194,10 +194,10 @@ func (s *Servidor) casos(ctx context.Context, c Consultor, treino, pessoa int64,
 		UltimaID           *int64
 		Origem             *string
 	}
-	l, err := lista[linha](ctx, c, `SELECT b.treino_id, b.pessoa_id, p.nome, p.area_id, a.nome AS area, t.nivel, t.prazo, t.validade, t.data,
+	l, err := lista[linha](ctx, c, `SELECT b.treino_id, b.pessoa_id, p.nome, p.area_id, a.nome AS area, t.nivel, t.prazo, coalesce(u.validade, t.validade) AS validade, t.data,
 		coalesce(p.admissao, (p.criada_em AT TIME ZONE 'America/Sao_Paulo')::date) AS admissao, u.dia, u.id AS ultima_id, u.origem
 		FROM publico b JOIN treinos t ON t.id=b.treino_id JOIN pessoas p ON p.id=b.pessoa_id LEFT JOIN areas a ON a.id=p.area_id
-		LEFT JOIN LATERAL (SELECT id, dia, origem FROM conclusoes c WHERE c.treino_id=t.id AND c.pessoa_id=p.id AND c.valida AND c.excluida_em IS NULL ORDER BY dia DESC, id DESC LIMIT 1) u ON true
+		LEFT JOIN LATERAL (SELECT id, dia, origem, validade FROM conclusoes c WHERE c.treino_id=t.id AND c.pessoa_id=p.id AND c.valida AND c.excluida_em IS NULL ORDER BY dia DESC, id DESC LIMIT 1) u ON true
 		WHERE ($1::bigint=0 OR t.id=$1) AND ($2::bigint=0 OR p.id=$2) AND (t.ativo OR $3) ORDER BY simples(p.nome), p.id`, treino, pessoa, inativos)
 	if err != nil {
 		return nil, err
