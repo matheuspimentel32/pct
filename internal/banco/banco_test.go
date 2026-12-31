@@ -138,6 +138,24 @@ func TestExigeTLS(t *testing.T) {
 	}
 }
 
+// O programa desliga o JIT na conexão, sem depender do servidor nem do endereço.
+func TestJITDesligado(t *testing.T) {
+	app, _ := urls(t)
+	ctx := context.Background()
+	b, err := Abrir(ctx, app+"&jit=on")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer b.Close()
+	var valor, origem string
+	if err := b.QueryRow(ctx, `SELECT setting, source FROM pg_settings WHERE name='jit'`).Scan(&valor, &origem); err != nil {
+		t.Fatal(err)
+	}
+	if valor != "off" || origem != "client" {
+		t.Errorf("jit=%s, definido por %s", valor, origem)
+	}
+}
+
 func TestBuscaSimples(t *testing.T) {
 	_, url := urls(t)
 	ctx := context.Background()

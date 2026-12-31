@@ -4,10 +4,10 @@
 
 Reescrever ao fechar cada funcionalidade. A sessão nova lê esta seção e o plano da funcionalidade; as tabelas abaixo são histórico.
 
-- **Desenvolvimento encerrado** em 2026-12-30, por decisão do dono. Nada em andamento e nada aberto nos Gates 0 a 4
-- **Gate:** G0 aprovado; funcionalidades 1 a 14, correções, regras, exclusão, seis itens, cinco ajustes e validade guardada em cada conclusão entregues nos pull requests 1 a 4. O Gate 5 **não** está liberado
+- **Desenvolvimento encerrado** em 2026-12-30, por decisão do dono. Depois disso, só o ajuste do JIT (`plans/jit-desligado.md`), com G1 e G4 aprovados. Nada em andamento e nada aberto nos Gates 0 a 4
+- **Gate:** G0 aprovado; funcionalidades 1 a 14, correções, regras, exclusão, seis itens, cinco ajustes e validade guardada em cada conclusão entregues nos pull requests 1 a 4. O ajuste do JIT está na `desenvolvimento`, sem pull request. O Gate 5 **não** está liberado
 - **Uso real:** depende de `checklist-g5.md`, a começar pela revisão humana do código de acesso. Até lá, só teste com dados sintéticos
-- **Se houver mudança nova:** pede aprovação desde o Gate 1. O primeiro ajuste sugerido é o do JIT, em `checklist-g5.md`, Infraestrutura
+- **Se houver mudança nova:** pede aprovação desde o Gate 1.
 - **Ambiente:** ramo `desenvolvimento`, Go 1.26.12 fixado em `go.mod`; verificação completa em `scripts/verificar.sh`
 
 ## Decisões
@@ -49,6 +49,7 @@ Uma linha curta por decisão (até uns 300 caracteres; o detalhe fica no plano).
 | 2026-12-30 | G4 | Validade guardada em cada conclusão, migração 018; push, pull request 4 e merge na `main`; fim do desenvolvimento | Aprovado, sem teste pelo dono: "Se tudo passar, aprovo o Gate 4 dessa funcionalidade, sem teste meu. Isso não libera o Gate 5." Tudo passou | `plans/validade-da-conclusao.md`; pull request 4 | matheuspimentel32 |
 | 2026-12-28 | G1, G3 | Segundo fator obrigatório para usuários locais, migração 012 | Aprovado, com ajuste: "Aprovo sem a root". Risco aceito: a root continua só com senha | `plans/segundo-fator.md` | matheuspimentel32 |
 | 2026-12-27 | G4 | Merge do pull request 1 na `main` | Aprovado, sem teste nem revisão de diff pelo dono ("Vou confiar em você"). Vale para projeto de teste com dados sintéticos; não libera o Gate 5. Encerra a pré-aprovação dos Gates 1 a 4 | Pull request 1 | matheuspimentel32 |
+| 2026-12-30 | G1, G4 | JIT do PostgreSQL desligado na conexão do PCT; commit e push na `desenvolvimento` | Aprovado, com a opção 1 (no programa): "Aprovo", nos dois gates | `plans/jit-desligado.md` | matheuspimentel32 |
 
 ## Funcionalidades fechadas
 
@@ -74,3 +75,4 @@ Uma linha curta por decisão (até uns 300 caracteres; o detalhe fica no plano).
 | 2026-12-30 | Seis itens: ranking, ciclo, trilha, evidências, antivírus e painel | Migrações 014 a 016. Visto pela IA: verificação completa sem falha; atualização da versão da `main` com dados, sem perda; 1.174 ataques com SSO e 1.448 sem SSO, nenhum passou; EICAR bloqueado com ClamAV 1.5.5 e assinaturas oficiais; telas em 7 tamanhos e 2 idiomas sem problema | Suposições 73 a 88 | **Não verificado:** celular e TV reais, vídeo de 500 MB enviado por uma pessoa, ClamAV em servidor à parte, SIEM real. **Confirmado pelo dono:** nada ainda |
 | 2026-12-30 | Cinco ajustes: participação, datas do ciclo, Participantes, provas e demonstração | Migração 017. Visto pela IA: 134 testes; 28 travas desligadas, todas pegas pelos testes; 1.199 ataques com SSO e 1.479 sem SSO, nenhum passou; 8 telas em 7 tamanhos e 2 idiomas sem problema; migração ensaiada com os dados da demonstração, sem mudar nenhum; backup restaurado e idêntico (48 tabelas); base recriada em `localhost:8090` | Suposições 89 a 93 | **Confirmado pelo dono:** nada ainda. **Não verificado:** gravação real perto de 500 MB enviada pelo navegador |
 | 2026-12-30 | Validade guardada em cada conclusão | Migração 018. Visto pela IA: 138 testes, sem falha nem teste pulado; 10 travas desligadas, todas pegas; 1.199 ataques com SSO e 1.479 sem SSO, nenhum passou; tela de cadastro em 7 tamanhos e 2 idiomas sem problema; backup da demonstração restaurado e idêntico; demonstração atualizada sem mudar pessoas, conclusões nem pontos | Suposição 9 e as três do plano | **Confirmado pelo dono:** nada ainda. **Não verificado:** a mudança de validade feita por uma pessoa no navegador; celular e TV reais; ataque com as assinaturas oficiais do ClamAV (as cópias usaram a base mínima). Tela Ciclos lenta sem CPU: `checklist-g5.md` |
+| 2026-12-30 | JIT desligado na conexão | Sem migração. Visto pela IA: 139 testes, sem falha nem teste pulado; teste novo falha sem a linha; com a CPU disputada, a tela Ciclos foi de erro 500 para 200 em 0,24 s | As três do plano | **Confirmado pelo dono:** nada ainda. **Não verificado:** RDS da AWS; `ataque-web.py` não repetido |

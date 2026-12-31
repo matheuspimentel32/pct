@@ -23,7 +23,7 @@ Lista viva. Tudo que for aceito só para o teste, ou adiado, entra aqui na hora,
 - [ ] HTTPS no servidor e criptografia em repouso no banco e nos arquivos
 - [ ] Backup real e teste de restauração. Local: ensaiado com `scripts/local.sh ensaio`
 - [ ] Monitoramento da rota de saúde
-- [ ] JIT do PostgreSQL desligado para o PCT (`jit=off` no banco ou na conexão). Com ele, a tela Ciclos gasta cerca de 0,3 s compilando a consulta e, com a CPU ocupada, passa de 15 segundos e dá erro 500 (`plans/validade-da-conclusao.md`)
+- [x] JIT do PostgreSQL desligado pelo próprio PCT na conexão (`internal/banco/banco.go`), sem ajuste no servidor. Com a CPU disputada, a tela Ciclos passou de erro 500 para 200 em 0,24 s (`plans/jit-desligado.md`)
 - [ ] Envio ao SIEM real (QRadar) e alerta para `login.root`. Testado só com um SIEM fictício. Definir com quem cuida do SIEM o método: syslog com TLS ou HTTPS
 - [ ] Primeiro acesso da root feito com o endereço fechado para os demais, porque a senha inicial é conhecida
 - [ ] Guarda e rotação da `PCT_CHAVE`
