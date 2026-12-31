@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Sobe o PCT neste computador, com PostgreSQL próprio, simulador do Entra ID e dados fictícios. Só para teste.
+# Sobe o PCT neste computador, com PostgreSQL próprio. O banco nasce só com a conta root.
 # Tudo fica em .dados/, fora do repositório. Não usa sudo e não toca em outro PostgreSQL.
 #
 #   scripts/local.sh             compila e sobe (ou atualiza e sobe de novo); abra http://localhost:8090
@@ -9,7 +9,7 @@
 #   scripts/local.sh apagar      desliga e apaga os dados locais
 #
 # O ClamAV sobe junto, com as assinaturas oficiais: usa cerca de 1 GB de memória. PCT_LOCAL_ANTIVIRUS=minima usa uma base que só reconhece o EICAR.
-# PCT_LOCAL_SEM_SSO=1, na primeira vez, cria a demonstração de uma empresa sem login corporativo.
+# PCT_LOCAL_ATAQUE=1 é só para scripts/ataque-web.py: cria pessoas fictícias e um Entra ID de mentira numa cópia descartável, nunca em .dados/.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 D="${PCT_LOCAL_DADOS:-$PWD/.dados}"
@@ -18,6 +18,11 @@ NOME="${PCT_LOCAL_NOME:-localhost}" # o cookie vale por nome, não por porta: du
 bin=$(ls -d /usr/lib/postgresql/*/bin 2>/dev/null | sort -V | tail -1 || true)
 [ -x "$bin/initdb" ] || { echo "PostgreSQL não encontrado (falta o initdb)" >&2; exit 1; }
 umask 077
+ATAQUE=""; if [ -n "${PCT_LOCAL_ATAQUE:-}" ] || [ -f "$D/semeado" ]; then ATAQUE=1; fi
+sem_ficticios() { # pessoa fictícia só entra em cópia descartável
+  [ -n "$ATAQUE" ] || return 0
+  if [ "$(realpath -m "$D")" = "$(realpath -m "$PWD/.dados")" ] || [ "$PORTA" = 8090 ]; then echo "pessoas fictícias só em cópia descartável, com PCT_LOCAL_DADOS e portas próprias. Se .dados/ é de uma versão antiga: scripts/local.sh apagar" >&2; exit 1; fi
+}
 
 sql() { PGPASSFILE="$D/pgpass" "$bin/psql" -X -q -w -v ON_ERROR_STOP=1 "host=localhost port=$(cat "$D/pg/porta") user=pct_local dbname=$1 sslmode=verify-full sslrootcert=$D/tls/root.crt" "${@:2}"; }
 aleatoria() { openssl rand -hex 24; }
@@ -88,8 +93,10 @@ C
 
 esperar() { for _ in $(seq 60); do curl -fsS -o /dev/null "http://127.0.0.1:$1" 2>/dev/null && return; sleep 0.25; done; }
 subir() {
+  sem_ficticios
   mkdir -p "$D/bin" "$D/arquivos"
-  echo "compilando..."; CGO_ENABLED=0 go build -trimpath -o "$D/bin/novo/" ./cmd/pct ./cmd/simulador
+  echo "compilando..."; CGO_ENABLED=0 go build -trimpath -o "$D/bin/novo/" ./cmd/pct
+  [ -z "$ATAQUE" ] || CGO_ENABLED=0 go test -c -trimpath -o "$D/bin/novo/simulador" ./internal/demo
   parar
   mv "$D/bin/novo/"* "$D/bin/"; rmdir "$D/bin/novo"
   certificado
@@ -98,25 +105,23 @@ subir() {
   else criar_banco; fi
   # shellcheck disable=SC1091
   . "$D/local.env"
-  export PCT_ENDERECO="127.0.0.1:$PORTA" PCT_URL="http://$NOME:$PORTA" PCT_SIMULADOR_ENDERECO="127.0.0.1:$PORTA_SIM" PCT_ENTRA_URL="http://localhost:$PORTA_SIM" PCT_GRAPH_URL="http://localhost:$PORTA_SIM"
+  export PCT_ENDERECO="127.0.0.1:$PORTA" PCT_URL="http://$NOME:$PORTA"
+  [ -z "$ATAQUE" ] || export PCT_SIMULADOR_ENDERECO="127.0.0.1:$PORTA_SIM" PCT_ENTRA_URL="http://localhost:$PORTA_SIM" PCT_GRAPH_URL="http://localhost:$PORTA_SIM"
   "$D/bin/pct" migrar
   # sem o antivírus o PCT funciona, mas recusa todo arquivo
   echo "preparando o antivírus (na primeira vez, baixa cerca de 110 MB: pode levar alguns minutos)..."; if scripts/governanca/clamav.sh start "$D/clamav" "${PCT_LOCAL_ANTIVIRUS:-oficial}"; then . "$D/clamav/env.sh"; else echo "sem antivírus: os envios de arquivo serão recusados" >&2; fi
-  [ -f "$D/semeado" ] || { PCT_SIMULADOR_SEM_SSO="${PCT_LOCAL_SEM_SSO:-}" "$D/bin/simulador" semear; echo "${PCT_LOCAL_SEM_SSO:+sem-sso}" > "$D/semeado"; echo "dados fictícios gravados"; }
-  # cada programa recebe só o que usa
-  env -u PCT_MIGRAR_DB_URL -u PCT_DB_URL -u PCT_CHAVE -u PCT_ANTIVIRUS setsid "$D/bin/simulador" servir >"$D/simulador.txt" 2>&1 < /dev/null & echo $! > "$D/simulador.pid"
-  esperar "$PORTA_SIM/"
+  if [ -n "$ATAQUE" ]; then
+    [ -f "$D/semeado" ] || { PCT_SIMULADOR_SEM_SSO="${PCT_LOCAL_SEM_SSO:-}" "$D/bin/simulador" semear; echo "${PCT_LOCAL_SEM_SSO:+sem-sso}" > "$D/semeado"; echo "dados fictícios gravados"; }
+    # cada programa recebe só o que usa
+    env -u PCT_MIGRAR_DB_URL -u PCT_DB_URL -u PCT_CHAVE -u PCT_ANTIVIRUS setsid "$D/bin/simulador" servir >"$D/simulador.txt" 2>&1 < /dev/null & echo $! > "$D/simulador.pid"
+    esperar "$PORTA_SIM/"
+  fi
   env -u PCT_MIGRAR_DB_URL -u PCT_SIMULADOR_SEGREDO setsid "$D/bin/pct" servir >"$D/pct.txt" 2>&1 < /dev/null & echo $! > "$D/pct.pid"
   esperar "$PORTA/saude"
   curl -fsS -o /dev/null "http://127.0.0.1:$PORTA/saude" || { echo "não subiu:" >&2; tail -5 "$D/pct.txt" >&2; exit 1; }
-  local como="Entrar com o login corporativo e escolher uma pessoa fictícia:
-    Ana Exemplo (administradora), Fábio Simulado (conteúdo), Carla Modelo (visualizadora), Elisa Fictícia (colaboradora)"
-  [ "$(cat "$D/semeado")" != sem-sso ] || como="Sem login corporativo: entre com a root e gere a senha provisória de cada pessoa em Colaboradores"
   cat <<C
 
 PCT no ar: http://$NOME:$PORTA
-  $como
-  E-mails enviados pelo sistema: http://localhost:$PORTA_SIM
   Conta root: usuário root e senha root, com troca obrigatória no primeiro acesso
   Perdeu a senha da root: scripts/local.sh root     Desligar: scripts/local.sh parar
 C
@@ -156,5 +161,5 @@ apagar)
   [ -d "$D/pg" ] || { echo "nada a apagar"; exit 0; }
   read -rp "Apagar os dados locais em $D? Digite apagar: " r; [ "$r" = apagar ] || { echo "nada foi apagado"; exit 1; }
   parar; rm -rf "$D/pg" "$D/tls" "$D/bin" "$D/arquivos" "$D/clamav" "$D/local.env" "$D/pgpass" "$D/semeado" "$D/pct.txt" "$D/simulador.txt"; echo "apagado" ;;
-*) sed -n '2,12p' "$0" >&2; exit 2 ;;
+*) sed -n '2,13p' "$0" >&2; exit 2 ;;
 esac

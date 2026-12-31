@@ -1,10 +1,4 @@
-// Comando simulador: dados fictícios e um Entra ID de mentira, para ver o PCT funcionando neste computador.
-//
-//	simulador semear   grava as pessoas e os treinamentos fictícios em um banco vazio
-//	simulador servir   atende o login e o Graph fictícios, só em endereço local
-//
-// Não faz parte do programa de produção e só funciona com PCT_AMBIENTE=teste.
-package main
+package demo
 
 import (
 	"context"
@@ -15,23 +9,31 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"testing"
 	"time"
 
 	"pct/internal/banco"
-	"pct/internal/demo"
 	"pct/internal/seguranca"
 )
 
-func main() {
+// TestMain também atende ao ataque web (scripts/ataque-web.py), que precisa de pessoas numa cópia descartável:
+//
+//	simulador semear   grava as pessoas fictícias em um banco vazio
+//	simulador servir   atende o login e o Graph fictícios, só em endereço local
+func TestMain(m *testing.M) {
+	if len(os.Args) != 2 || os.Args[1] != "semear" && os.Args[1] != "servir" {
+		os.Exit(m.Run())
+	}
 	ctx, fim := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer fim()
-	if err := rodar(ctx, os.Args[1:]); err != nil {
+	err := rodar(ctx, os.Args[1])
+	fim()
+	if err != nil {
 		fmt.Fprintln(os.Stderr, "simulador:", err)
 		os.Exit(1)
 	}
 }
 
-func rodar(ctx context.Context, args []string) error {
+func rodar(ctx context.Context, comando string) error {
 	if os.Getenv("PCT_AMBIENTE") != "teste" {
 		return errors.New("só funciona com PCT_AMBIENTE=teste")
 	}
@@ -39,13 +41,10 @@ func rodar(ctx context.Context, args []string) error {
 	if len(segredo) < 16 {
 		return errors.New("defina PCT_SIMULADOR_SEGREDO com pelo menos 16 caracteres")
 	}
-	if len(args) == 1 && args[0] == "semear" {
+	if comando == "semear" {
 		return semear(ctx, segredo)
 	}
-	if len(args) == 1 && args[0] == "servir" {
-		return servir(ctx, segredo)
-	}
-	return errors.New("uso: simulador semear | servir")
+	return servir(ctx, segredo)
 }
 
 func semear(ctx context.Context, segredo string) error {
@@ -62,7 +61,7 @@ func semear(ctx context.Context, segredo string) error {
 		return err
 	}
 	defer b.Close()
-	return demo.Semear(ctx, b, demo.Config{Cofre: cofre, Arquivos: os.Getenv("PCT_ARQUIVOS"), Segredo: segredo, Agora: time.Now(), Localizacao: fuso, SemSSO: os.Getenv("PCT_SIMULADOR_SEM_SSO") == "1"})
+	return Semear(ctx, b, Config{Cofre: cofre, Arquivos: os.Getenv("PCT_ARQUIVOS"), Segredo: segredo, Agora: time.Now(), Localizacao: fuso, SemSSO: os.Getenv("PCT_SIMULADOR_SEM_SSO") == "1"})
 }
 
 // soLocal recusa qualquer endereço que outra máquina alcance: o simulador deixa entrar como qualquer pessoa.
@@ -85,7 +84,7 @@ func servir(ctx context.Context, segredo string) error {
 	if err := soLocal(end); err != nil {
 		return err
 	}
-	s := demo.Diretorio(time.Now(), segredo)
+	s := Diretorio(time.Now(), segredo)
 	s.URL = os.Getenv("PCT_ENTRA_URL")
 	h := &http.Server{Addr: end, Handler: s, ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: 30 * time.Second}
 	falhou := make(chan error, 1)
@@ -97,5 +96,17 @@ func servir(ctx context.Context, segredo string) error {
 		c, fim := context.WithTimeout(context.Background(), 5*time.Second)
 		defer fim()
 		return h.Shutdown(c)
+	}
+}
+
+func TestSoLocal(t *testing.T) {
+	for e, quer := range map[string]bool{"127.0.0.1:8091": true, "[::1]:8091": true, "0.0.0.0:8091": false, ":8091": false, "192.168.0.10:8091": false, "exemplo.test:80": false, "x": false} {
+		if (soLocal(e) == nil) != quer {
+			t.Error(e)
+		}
+	}
+	t.Setenv("PCT_AMBIENTE", "producao")
+	if rodar(context.Background(), "servir") == nil {
+		t.Error("fora do ambiente de teste, o simulador não pode subir")
 	}
 }

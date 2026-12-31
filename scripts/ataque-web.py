@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Ataque ao PCT de teste, na ordem do OWASP Top 10 web. Só contra uma cópia local, porque deixa registros falsos nela.
 
-  export PCT_LOCAL_DADOS=/tmp/pct-copia PCT_LOCAL_PORTA=8095 PCT_LOCAL_PORTA_SIM=8096 PCT_LOCAL_PORTA_PG=55496
-  scripts/local.sh                   sobe a cópia
+  export PCT_LOCAL_ATAQUE=1 PCT_LOCAL_DADOS=/tmp/pct-copia PCT_LOCAL_PORTA=8095 PCT_LOCAL_PORTA_SIM=8096 PCT_LOCAL_PORTA_PG=55496
+  scripts/local.sh                   sobe a cópia, com pessoas fictícias só nela
   scripts/ataque-web.py              testa a cópia; termina em cerca de um minuto
   scripts/ataque-web.py --banco-fora também desliga e religa o PostgreSQL da cópia
   scripts/local.sh apagar            apaga a cópia
@@ -492,7 +492,7 @@ def a10(ck, fora):
 
 def main():
     if not (DADOS and PORTA and PORTA_SIM) or PORTA == 8090:
-        sys.exit("rode numa cópia, não na demonstração: veja os comandos no começo deste arquivo")
+        sys.exit("rode numa cópia, não na instalação local: veja os comandos no começo deste arquivo")
     if pedir("GET", "/saude").st != 200:
         sys.exit("suba antes a cópia: scripts/local.sh")
     if not root():  # antes da força bruta, que bloqueia a conta por um tempo

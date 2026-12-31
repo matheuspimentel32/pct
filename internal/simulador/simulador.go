@@ -1,5 +1,5 @@
 // Package simulador imita o Microsoft Entra ID e o Microsoft Graph, só para teste com pessoas fictícias.
-// Não entra no programa pct: quem o usa são os testes e o comando cmd/simulador.
+// Não entra no programa pct: quem o usa são os testes.
 package simulador
 
 import (
