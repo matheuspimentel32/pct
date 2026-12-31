@@ -17,7 +17,6 @@ const (
 	loginRoot      = "root"
 	limiteFalhas   = 10 // por usuário e origem
 	limiteOrigem   = 50 // por origem, para quem tenta vários usuários
-	limiteTroca    = 10 // senha atual errada na troca de senha, por conta
 	janelaDeFalhas = 15 * time.Minute
 )
 
@@ -190,17 +189,20 @@ func (p *Pedido) telaSenha() error {
 
 // provarSenhaAtual confere a senha de quem quer trocá-la, com limite de erros: uma sessão aberta não pode servir para adivinhar a senha.
 // A conta fica travada, para envios simultâneos não passarem do limite. A contagem é da senha em vigor: com senha nova, recomeça.
-func (p *Pedido) provarSenhaAtual() (resumo string, r resultado, err error) {
+func (p *Pedido) provarSenhaAtual() (resumo string, r resultado, l limiteSenha, err error) {
 	err = p.tx(func(tx pgx.Tx) error {
+		if l, err = p.lerLimiteSenha(tx, ""); err != nil {
+			return err
+		}
 		if resumo, err = p.travarConta(tx); err != nil {
 			return err
 		}
 		marca := p.s.Cofre.Marca(fmt.Sprintf("troca:%d|%s", p.conta.ID, resumo))
-		erros, err := valor[int](p.ctx, tx, `SELECT count(*) FROM falhas_login WHERE origem=$1 AND quando > $2`, marca, p.Agora.Add(-janelaDeFalhas))
+		erros, err := valor[int](p.ctx, tx, `SELECT count(*) FROM falhas_login WHERE origem=$1 AND quando > $2`, marca, p.Agora.Add(-time.Duration(l.SenhaMinutos)*time.Minute))
 		if err != nil {
 			return err
 		}
-		if erros >= limiteTroca {
+		if erros >= l.SenhaErros {
 			r = bloqueado
 			return p.auditar(tx, "senha.trocar", alvo("conta", p.conta.ID), r.situacao(), "limite de tentativas")
 		}
@@ -213,7 +215,7 @@ func (p *Pedido) provarSenhaAtual() (resumo string, r resultado, err error) {
 		}
 		return p.auditar(tx, "senha.trocar", alvo("conta", p.conta.ID), r.situacao(), "senha incorreta")
 	})
-	return resumo, r, err
+	return resumo, r, l, err
 }
 
 func (p *Pedido) trocarSenha() error {
@@ -221,12 +223,12 @@ func (p *Pedido) trocarSenha() error {
 		return errNaoExiste
 	}
 	nova := p.form.Get("nova")
-	resumo, r, err := p.provarSenhaAtual()
+	resumo, r, limite, err := p.provarSenhaAtual()
 	switch {
 	case err != nil:
 		return p.semSessao(err)
 	case r == bloqueado:
-		return recusar("senha.muitas", int(janelaDeFalhas.Minutes()))
+		return recusar("senha.muitas", limite.SenhaMinutos)
 	case r == recusado:
 		return recusar("senha.atual_errada")
 	}

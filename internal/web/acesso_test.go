@@ -103,6 +103,7 @@ func TestLimiteNaTrocaDeSenha(t *testing.T) {
 
 	// envios simultâneos, por duas sessões, também não passam do limite
 	var g sync.WaitGroup
+	const limiteTroca = 10 // o padrão
 	for i := range limiteTroca + 6 {
 		g.Go(func() {
 			[]*navegador{n, irma}[i%2].enviar("/senha", "atual", "errada", "nova", outra, "repetir", outra)
@@ -136,6 +137,40 @@ func TestLimiteNaTrocaDeSenha(t *testing.T) {
 	trocar(entrar(nova), nova, senhaBoa).tem(t, "Senha alterada")
 	if a.conta(`SELECT count(*) FROM auditoria a WHERE a::text LIKE '%errada%'`) != 0 {
 		t.Error("o que foi digitado não pode ir para a auditoria")
+	}
+}
+
+// Os dois números mudam no painel, valem na hora e ficam na auditoria.
+func TestLimiteDaTrocaConfiguravel(t *testing.T) {
+	a := novoAmbiente(t)
+	if _, err := CriarRoot(context.Background(), a.b); err != nil {
+		t.Fatal(err)
+	}
+	n, _ := a.comSenha("root", "root")
+	n.seguir("/senha", "atual", "root", "nova", senhaBoa, "repetir", senhaBoa).tem(t, "Senha alterada")
+	n.ver("/gestao/sessao").tem(t, `name="erros" min="3" max="50" value="10"`, `max="1440" value="15"`)
+	for _, x := range [][3]string{{"2", "15", "entre 3 e 50"}, {"51", "15", "entre 3 e 50"}, {"", "15", "entre 3 e 50"}, {"5", "4", "entre 5 e 1440"}, {"5", "1441", "entre 5 e 1440"}, {"5", "x", "entre 5 e 1440"}} {
+		n.seguir("/gestao/sessao/senha", "erros", x[0], "minutos", x[1]).tem(t, x[2], `value="10"`)
+	}
+	errar := func(vezes int) {
+		for range vezes {
+			n.seguir("/senha", "atual", "errada", "nova", senhaBoa, "repetir", senhaBoa).tem(t, "atual está incorreta")
+		}
+	}
+	mudar := func(erros, minutos string) {
+		n.seguir("/gestao/sessao/senha", "erros", erros, "minutos", minutos).tem(t, "Alterações salvas", `value="`+erros+`"`, `value="`+minutos+`"`)
+	}
+	mudar("3", "20")
+	errar(3)
+	n.seguir("/senha", "atual", senhaBoa, "nova", "x", "repetir", "x").tem(t, "Aguarde 20 minutos")
+	mudar("4", "20") // aumentar o limite libera na hora
+	errar(1)
+	a.andar(16 * time.Minute)
+	n.seguir("/senha", "atual", "errada", "nova", "x", "repetir", "x").tem(t, "Aguarde 20 minutos")
+	a.andar(5 * time.Minute)
+	errar(1)
+	if d := a.txt(`SELECT string_agg(detalhe, ' | ' ORDER BY id) FROM auditoria WHERE acao='senha.limite'`); d != "erros: 10 > 3; minutos: 15 > 20 | erros: 3 > 4" {
+		t.Error("a auditoria precisa mostrar o antes e o depois:", d)
 	}
 }
 

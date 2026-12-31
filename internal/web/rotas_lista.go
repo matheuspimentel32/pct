@@ -18,6 +18,7 @@ func Rotas() []Rota {
 		{Metodo: "GET", Caminho: "/gestao", Perm: logada, fn: (*Pedido).telaGestao},
 		{Metodo: "GET", Caminho: "/gestao/sessao", Perm: "acesso.gerir", fn: (*Pedido).telaSessao},
 		{Metodo: "POST", Caminho: "/gestao/sessao", Perm: "acesso.gerir", fn: (*Pedido).salvarSessao},
+		{Metodo: "POST", Caminho: "/gestao/sessao/senha", Perm: "acesso.gerir", fn: (*Pedido).salvarLimiteSenha},
 		{Metodo: "GET", Caminho: "/sso/entrar", Perm: publica, fn: (*Pedido).ssoEntrar},
 		{Metodo: "GET", Caminho: "/sso/retorno", Perm: publica, fn: (*Pedido).ssoRetorno},
 		{Metodo: "GET", Caminho: "/gestao/sso", Perm: "acesso.gerir", fn: (*Pedido).telaSSO},
