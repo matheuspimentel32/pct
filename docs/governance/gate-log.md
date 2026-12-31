@@ -4,11 +4,11 @@
 
 Reescrever ao fechar cada funcionalidade. A sessão nova lê esta seção e o plano da funcionalidade; as tabelas abaixo são histórico.
 
-- **Desenvolvimento encerrado** em 2026-12-30, por decisão do dono. Depois disso, só o ajuste do JIT (`plans/jit-desligado.md`), com G1 e G4 aprovados, e a verificação em CI
-- **Em andamento:** nada. O limite na troca de senha, configurável no painel, migração 019 (`plans/limite-troca-senha.md`), foi fechado em 2026-12-31 e está na `desenvolvimento`, sem pull request
-- **CI:** verificação a cada push e pull request (`plans/ci-github.md`), fechada, na `desenvolvimento`, sem pull request
-- **Gate:** G0 aprovado; funcionalidades 1 a 14, correções, regras, exclusão, seis itens, cinco ajustes e validade guardada em cada conclusão entregues nos pull requests 1 a 4. O ajuste do JIT está na `desenvolvimento`, sem pull request. O Gate 5 **não** está liberado
-- **Uso real:** depende de `checklist-g5.md`, a começar pela revisão humana do código de acesso. Até lá, só teste com dados sintéticos
+- **Desenvolvimento encerrado** em 2026-12-30, por decisão do dono. Depois disso, só o ajuste do JIT (`plans/jit-desligado.md`), a verificação em CI e o limite na troca de senha, no pull request 5
+- **Em andamento:** nada. O limite na troca de senha, configurável no painel, migração 019 (`plans/limite-troca-senha.md`), foi fechado em 2026-12-31
+- **CI:** verificação a cada push e pull request (`plans/ci-github.md`), fechada
+- **Gate:** G0 aprovado; funcionalidades 1 a 14, correções, regras, exclusão, seis itens, cinco ajustes e validade guardada em cada conclusão entregues nos pull requests 1 a 4; JIT, CI e limite na troca de senha, no 5. O Gate 5 **não** está liberado
+- **Uso real:** depende de `checklist-g5.md`, a começar pela revisão humana do código de acesso. Até lá, só teste com dados sintéticos. Por decisão do dono em 2026-12-31, esses itens ficam com a empresa que for implantar o PCT
 - **Se houver mudança nova:** pede aprovação desde o Gate 1.
 - **Ambiente:** ramo `desenvolvimento`, Go 1.26.12 fixado em `go.mod`; verificação completa em `scripts/verificar.sh`
 
@@ -58,6 +58,7 @@ Uma linha curta por decisão (até uns 300 caracteres; o detalhe fica no plano).
 | 2026-12-31 | G1 | Limite de tentativas na troca de senha, configurável no painel; commit e push em seguida | Aprovado, com ajuste: "pode implementar. E isso tem que ser parametrizável também no painel de administração. [...] Execute e atualize o Git logo em seguida". Sem revisão do diff pelo dono. A migração não estava no plano e espera o Gate 3 | `plans/limite-troca-senha.md` | matheuspimentel32 |
 | 2026-12-31 | G1 | Validade para a senha provisória da root | Recusado: "Sobre validade da senha provisória do root, não." Risco: a provisória não usada continua valendo | `checklist-g5.md` | matheuspimentel32 |
 | 2026-12-31 | G3, G4 | Limite na troca de senha configurável, migração 019; commit e push na `desenvolvimento` | Aprovado: "Eu aprovo tudo o que precisar para finalizar o projeto." Sem teste pelo dono. Não libera o Gate 5, que depende de itens fora do código | `plans/limite-troca-senha.md`, `checklist-g5.md` | matheuspimentel32 |
+| 2026-12-31 | G4 | Pull request 5 e merge na `main`, se a verificação passar; itens do Gate 5 ficam com a empresa que for implantar | Aprovado: "Se ainda falta jogar para o Git, pode jogar e me avise." Sem teste pelo dono. Não libera o Gate 5 | Pull request 5; `checklist-g5.md` | matheuspimentel32 |
 
 ## Funcionalidades fechadas
 

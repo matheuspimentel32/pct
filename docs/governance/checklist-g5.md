@@ -1,6 +1,6 @@
 # O que falta para o Gate 5: pct
 
-Lista viva. Tudo que for aceito só para o teste, ou adiado, entra aqui na hora, com o arquivo ou o plano de origem. Item só é marcado com evidência.
+Lista viva. Tudo que for aceito só para o teste, ou adiado, entra aqui na hora, com o arquivo ou o plano de origem. Por decisão do dono em 2026-12-31, os itens abertos ficam com a empresa que for implantar o PCT. Item só é marcado com evidência.
 
 **Revisão humana**
 - [ ] Revisão por outra pessoa do código de autenticação, autorização e SQL: `internal/web/{sso,sessao,acesso,usuarios,segundo_fator,rotas,rotas_lista}.go`, `internal/entra`, `internal/seguranca`, `internal/banco/sql`. A IA releu esses arquivos em 2026-12-31, sem achar falha grave; isso não substitui a revisão. Dois pontos achados, já decididos:
