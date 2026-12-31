@@ -85,11 +85,15 @@ O script agora roda nos dois modos: **882 ataques com login corporativo e 894 se
 - Ponto para quem não participa, pela tela e direto no banco com o usuário da aplicação: recusado.
 - UPDATE, DELETE e TRUNCATE no histórico de datas do ciclo: recusado.
 
+## Repetição em 2026-12-31, versão com a validade guardada e o JIT desligado
+
+`scripts/ataque-web.py --banco-fora` nos dois modos, em cópias novas: **1.199 ataques com login corporativo e 1.479 sem ele, nenhum passou**. `scripts/local.sh ensaio` nas mesmas cópias: 48 tabelas e 31 arquivos restaurados, iguais aos originais. Lista do OWASP conferida em https://top10.owasp.org/2025/: a edição 2025 continua a atual.
+
 ## Riscos abertos
 
 - **Superusuário do banco:** pode desligar os bloqueios da trilha. A verificação por hash acusa alteração, mas não quem reescreve a cadeia inteira. A cópia no SIEM é a proteção complementar.
 - **Antivírus:** reconhece o que está nas assinaturas. Arquivo verificado não é analisado de novo quando saem assinaturas novas.
-- **Conta root:** acesso total só com senha, sem MFA, por decisão do dono. Um administrador pode redefinir essa senha e usá-la para decidir sobre si mesmo; fica na auditoria.
+- **Conta root:** acesso total só com senha, sem MFA, por decisão do dono. Quem tem acesso ao servidor pode redefinir essa senha com `pct root` e usá-la para decidir sobre si mesmo; fica na auditoria. Pela tela não é possível.
 - **Senha inicial `root`:** quem alcançar o endereço antes do dono define a senha. Até a troca, só a tela de troca funciona. Decisão do dono.
 - **Vídeo:** o sistema confere tempo e posição, não atenção. Alguém pode deixar tocando ou simular os avisos no tempo certo. A declaração assinada compensa.
 - **Usuários locais:** o código do aplicativo não resiste a um site falso que o use na hora. Até o cadastro, no primeiro acesso, a conta só tem a senha. Quem administra pode redefinir a senha e o segundo fator de outra pessoa e entrar no lugar dela; são dois registros na auditoria.

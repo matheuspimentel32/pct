@@ -95,7 +95,7 @@ func TestTrilhaVerificar(t *testing.T) {
 	}
 	// parada por dias: também avisa
 	a.mexer(fmt.Sprintf(`UPDATE auditoria SET acao='login.sso' WHERE id=%d`, id))
-	a.exec(`INSERT INTO auditoria_verificacoes (quando, conferidos, posicao, hash) VALUES ('2026-12-01', 0, 0, '')`)
+	a.exec(`INSERT INTO auditoria_verificacoes (quando, conferidos, posicao, hash) VALUES ('2026-12-01 12:00-03', 0, 0, '')`)
 	a.entrarComo(1, "administrador").ver("/").tem(t, "não acontece desde 01/12/2026")
 }
 

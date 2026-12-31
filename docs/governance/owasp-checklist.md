@@ -19,9 +19,24 @@ Lista conforme conhecimento do autor do baseline. Confira nomes e descrições n
 | LLM09 | Desinformação | Sim, na construção | Evidência separada em visto, confirmado e não verificado | [ ] |
 | LLM10 | Consumo ilimitado | Sim, na construção | Sessão única, sem tarefas agendadas; subagente só para ler páginas públicas | [ ] |
 
+Nomes conferidos em https://genai.owasp.org/llm-top-10/ em 2026-12-31. Existe também a edição 2026 (https://genai.owasp.org/top-10-for-llm-applications-2026/), que a página não diz se é a versão final. Os controles acima valem para ela:
+
+| Edição 2026 | Edição 2025 |
+| --- | --- |
+| LLM01 Prompt Injection | LLM01 |
+| LLM02 Sensitive Information Disclosure | LLM02 |
+| LLM03 Excessive Agency | LLM06 |
+| LLM04 Supply Chain | LLM03 |
+| LLM05 Data and Model Poisoning | LLM04 |
+| LLM06 Unbounded Consumption | LLM10 |
+| LLM07 Misinformation | LLM09 |
+| LLM08 Hidden Context Exposure | Sem equivalente exato; o mais próximo é LLM07. Não se aplica: o sistema não usa modelo de IA em execução |
+| LLM09 Vector and Embedding Weaknesses | LLM08 |
+| LLM10 Improper Output Handling | LLM05 |
+
 ## OWASP Top 10 para aplicações agênticas (2026)
 
-Aplicar quando o assistente ou o próprio sistema executa comandos, edita arquivos ou chama ferramentas. Nomes copiados de https://genai.owasp.org/top-10-for-agentic-applications-2026/ em 2026-12-20. Confira se mudaram no G5.
+Aplicar quando o assistente ou o próprio sistema executa comandos, edita arquivos ou chama ferramentas. Nomes copiados de https://genai.owasp.org/top-10-for-agentic-applications-2026/ em 2026-12-20 e conferidos de novo em 2026-12-31, sem mudança.
 
 | ID | Risco | Se aplica? | Controle no projeto | Conferido no G5 |
 | --- | --- | --- | --- | --- |

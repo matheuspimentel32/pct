@@ -1,0 +1,24 @@
+# Roda scripts/verificar.sh a cada push e pull request. Plano: docs/governance/plans/ci-github.md
+name: verificar
+on:
+  push:
+    branches: ['**']
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-26.04 # já traz o PostgreSQL 18
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # o gitleaks lê todo o histórico
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      # libclamav12 traz as bibliotecas; o programa é baixado por scripts/governanca/clamav.sh
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gitleaks libclamav12
+      - run: scripts/verificar.sh

@@ -152,7 +152,11 @@ func (p *Pedido) telaSessao() error {
 	if err != nil {
 		return err
 	}
-	return p.mostrar("sessao", p.T("sessao.titulo"), map[string]any{"Minutos": n, "Horas": int(prazoSessao.Hours())})
+	l, err := p.lerLimiteSenha(p.s.Banco, "")
+	if err != nil {
+		return err
+	}
+	return p.mostrar("sessao", p.T("sessao.titulo"), map[string]any{"Minutos": n, "Horas": int(prazoSessao.Hours()), "Limite": l})
 }
 
 func (p *Pedido) salvarSessao() error {
@@ -172,4 +176,36 @@ func (p *Pedido) salvarSessao() error {
 		m.campo("minutos", antes, n)
 		return p.auditar(tx, "sessao.salvar", "", "ok", m.texto())
 	}), "/gestao/sessao", "geral.salvo")
+}
+
+// limiteSenha diz quantos erros na senha atual bloqueiam a troca de senha, e por quanto tempo.
+type limiteSenha struct{ SenhaErros, SenhaMinutos int }
+
+func (p *Pedido) lerLimiteSenha(c Consultor, trava string) (limiteSenha, error) {
+	return um[limiteSenha](p.ctx, c, `SELECT senha_erros, senha_minutos FROM configuracao `+trava)
+}
+
+func (p *Pedido) salvarLimiteSenha() error {
+	const volta = "/gestao/sessao"
+	erros, err := p.numero("erros", 3, 50)
+	if err != nil {
+		return voltaPara(err, volta)
+	}
+	minutos, err := p.numero("minutos", 5, 1440) // as falhas são apagadas depois de um dia
+	if err != nil {
+		return voltaPara(err, volta)
+	}
+	return p.seguido(p.tx(func(tx pgx.Tx) error {
+		antes, err := p.lerLimiteSenha(tx, "FOR UPDATE")
+		if err != nil {
+			return err
+		}
+		if _, err := tx.Exec(p.ctx, `UPDATE configuracao SET senha_erros=$1, senha_minutos=$2`, erros, minutos); err != nil {
+			return err
+		}
+		var m mudancas
+		m.campo("erros", antes.SenhaErros, erros)
+		m.campo("minutos", antes.SenhaMinutos, minutos)
+		return p.auditar(tx, "senha.limite", "", "ok", m.texto())
+	}), volta, "geral.salvo")
 }

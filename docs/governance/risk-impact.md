@@ -33,7 +33,7 @@ As suposições estão numeradas em `docs/spec.md`.
 | Colaborador vê dado de outra pessoa | OWASP A01 | Média | Alto | Regra no servidor, "sem acesso" igual a "não existe", teste de todas as rotas |
 | Resultado de phishing vaza pelo ranking | Privacidade | Média | Alto | O servidor envia só dez posições e a própria a quem não tem a permissão do ranking completo; a opção que liberava para todos saiu |
 | Administrador se favorece | Fraude | Média | Médio | Bloqueio no servidor e no banco |
-| Administrador redefine a senha da root e decide sobre si mesmo por ela | Fraude | Baixa | Médio | Aceito pelo dono; redefinição, entrada e decisões na auditoria; alerta no G5 |
+| Quem tem acesso ao servidor redefine a senha da root (`pct root`) e decide sobre si mesmo por ela. Pela tela não é possível (corrigido em 2026-12-31) | Fraude | Baixa | Médio | Aceito pelo dono; redefinição, entrada e decisões na auditoria; alerta no G5 |
 | Senha da root vaza e dá acesso total | OWASP A07 | Baixa | Alto | Limite de tentativas, sessão que expira (30 min parada, configurável), auditoria. Sem segundo fator, aceito pelo dono em 2026-12-30; cofre e alerta de uso no G5 |
 | Alguém chega antes do dono e define a senha da root | Senha inicial conhecida | Baixa | Alto | Aceito pelo dono; primeiro acesso com o endereço fechado; sem dados antes disso |
 | Senha de usuário local vaza ou é adivinhada (empresa sem SSO) | OWASP A07 | Média | Médio | Senha de 14 caracteres, provisória de 7 dias, limite de tentativas, segundo fator obrigatório, auditoria |

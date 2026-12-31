@@ -31,6 +31,7 @@ func Abrir(ctx context.Context, url string) (*pgxpool.Pool, error) {
 	cfg.ConnConfig.RuntimeParams["search_path"] = "pct"
 	cfg.ConnConfig.RuntimeParams["statement_timeout"] = "15000"
 	cfg.ConnConfig.RuntimeParams["idle_in_transaction_session_timeout"] = "30000"
+	cfg.ConnConfig.RuntimeParams["jit"] = "off" // compilar a consulta da tela Ciclos demora mais que rodá-la e, sem CPU, estoura o limite acima
 	return pgxpool.NewWithConfig(ctx, cfg)
 }
 
