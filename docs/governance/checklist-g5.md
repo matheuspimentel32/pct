@@ -35,8 +35,8 @@ Lista viva. Tudo que for aceito só para o teste, ou adiado, entra aqui na hora,
 - [ ] Uso do resultado de phishing e aviso aos colaboradores
 
 **Processo**
-- [ ] Testes e verificador de vulnerabilidades rodando a cada mudança, em CI. Hoje rodam só por `scripts/verificar.sh`
-- [ ] `main` protegida no GitHub. Hoje só há trava local contra push direto
+- [ ] Testes e verificador de vulnerabilidades rodando a cada mudança, em CI. Workflow pronto em `.github/workflows/verificar.yml`; falta a primeira execução verde no GitHub (`plans/ci-github.md`)
+- [ ] `main` protegida no GitHub. Hoje só há trava local contra push direto. Repositório privado em conta gratuita não aceita a proteção: exige o GitHub Pro. Até lá, o CI mostra a falha, mas não impede o merge
 - [ ] `owasp-web.md` repetido no ambiente final
 - [ ] `owasp-checklist.md` conferido na página oficial
 - [ ] Telas conferidas num celular e numa TV reais. Medidas só no Chrome, em 7 tamanhos

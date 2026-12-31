@@ -4,7 +4,8 @@
 
 Reescrever ao fechar cada funcionalidade. A sessão nova lê esta seção e o plano da funcionalidade; as tabelas abaixo são histórico.
 
-- **Desenvolvimento encerrado** em 2026-12-30, por decisão do dono. Depois disso, só o ajuste do JIT (`plans/jit-desligado.md`), com G1 e G4 aprovados. Nada em andamento e nada aberto nos Gates 0 a 4
+- **Desenvolvimento encerrado** em 2026-12-30, por decisão do dono. Depois disso, só o ajuste do JIT (`plans/jit-desligado.md`), com G1 e G4 aprovados, e a verificação em CI
+- **Em andamento:** verificação em CI (`plans/ci-github.md`), com G1, G2 e G4 aprovados. Falta conferir a primeira execução no GitHub
 - **Gate:** G0 aprovado; funcionalidades 1 a 14, correções, regras, exclusão, seis itens, cinco ajustes e validade guardada em cada conclusão entregues nos pull requests 1 a 4. O ajuste do JIT está na `desenvolvimento`, sem pull request. O Gate 5 **não** está liberado
 - **Uso real:** depende de `checklist-g5.md`, a começar pela revisão humana do código de acesso. Até lá, só teste com dados sintéticos
 - **Se houver mudança nova:** pede aprovação desde o Gate 1.
@@ -50,6 +51,8 @@ Uma linha curta por decisão (até uns 300 caracteres; o detalhe fica no plano).
 | 2026-12-28 | G1, G3 | Segundo fator obrigatório para usuários locais, migração 012 | Aprovado, com ajuste: "Aprovo sem a root". Risco aceito: a root continua só com senha | `plans/segundo-fator.md` | matheuspimentel32 |
 | 2026-12-27 | G4 | Merge do pull request 1 na `main` | Aprovado, sem teste nem revisão de diff pelo dono ("Vou confiar em você"). Vale para projeto de teste com dados sintéticos; não libera o Gate 5. Encerra a pré-aprovação dos Gates 1 a 4 | Pull request 1 | matheuspimentel32 |
 | 2026-12-30 | G1, G4 | JIT do PostgreSQL desligado na conexão do PCT; commit e push na `desenvolvimento` | Aprovado, com a opção 1 (no programa): "Aprovo", nos dois gates | `plans/jit-desligado.md` | matheuspimentel32 |
+| 2026-12-30 | G1, G2 | `scripts/verificar.sh` em CI no GitHub, a cada push e pull request; `actions/checkout`, `actions/setup-go` e `gitleaks` | Aprovado: "Aprovo". Commit e push só depois do Gate 4 | `plans/ci-github.md`, `dependency-register.md` | matheuspimentel32 |
+| 2026-12-31 | G4 | Verificação em CI: commit e push na `desenvolvimento`, sem pull request | Aprovado: "aprovo o Gate 4". Não libera o Gate 5 | `plans/ci-github.md` | matheuspimentel32 |
 
 ## Funcionalidades fechadas
 
