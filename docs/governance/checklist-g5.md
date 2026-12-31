@@ -3,9 +3,9 @@
 Lista viva. Tudo que for aceito só para o teste, ou adiado, entra aqui na hora, com o arquivo ou o plano de origem. Item só é marcado com evidência.
 
 **Revisão humana**
-- [ ] Revisão por outra pessoa do código de autenticação, autorização e SQL: `internal/web/{sso,sessao,acesso,usuarios,segundo_fator,rotas,rotas_lista}.go`, `internal/entra`, `internal/seguranca`, `internal/banco/sql`. A IA releu esses arquivos em 2026-12-31, sem achar falha grave; isso não substitui a revisão. Dois ajustes a decidir:
-  - [ ] `POST /senha` não limita tentativas da senha atual: quem pegar uma sessão aberta pode tentar sem parar (`trocarSenha`, em `acesso.go`)
-  - [ ] A senha provisória da root, gerada por `pct root`, não vence; a dos usuários vence em 7 dias (`definirRoot`, em `acesso.go`)
+- [ ] Revisão por outra pessoa do código de autenticação, autorização e SQL: `internal/web/{sso,sessao,acesso,usuarios,segundo_fator,rotas,rotas_lista}.go`, `internal/entra`, `internal/seguranca`, `internal/banco/sql`. A IA releu esses arquivos em 2026-12-31, sem achar falha grave; isso não substitui a revisão. Dois pontos achados, já decididos:
+  - [x] Limite de tentativas na troca de senha: 10 erros, 15 minutos (`plans/limite-troca-senha.md`)
+  - [x] A senha provisória da root, gerada por `pct root`, continua sem vencer, por decisão do dono em 2026-12-31. Risco aceito: provisória não usada vale até ser trocada
 - [ ] Exceção dos Gates 1 a 4 pré-aprovados (`gate-log.md`) revista no pull request
 - [x] Suposições 1 a 93 de `spec.md` respondidas ou aceitas pelo dono em 2026-12-30 (`gate-log.md`)
 - [x] Dependências G2 confirmadas pelo dono em 2026-12-30 (`gate-log.md`)

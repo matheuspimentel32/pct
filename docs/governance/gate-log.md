@@ -5,8 +5,8 @@
 Reescrever ao fechar cada funcionalidade. A sessão nova lê esta seção e o plano da funcionalidade; as tabelas abaixo são histórico.
 
 - **Desenvolvimento encerrado** em 2026-12-30, por decisão do dono. Depois disso, só o ajuste do JIT (`plans/jit-desligado.md`), com G1 e G4 aprovados, e a verificação em CI
-- **Em andamento:** nada. A verificação em CI (`plans/ci-github.md`) está fechada e na `desenvolvimento`, sem pull request; primeira execução verde no commit fe19b66
-- **A decidir:** dois ajustes de autenticação achados na releitura do código (`checklist-g5.md`, Revisão humana)
+- **Em andamento:** limite na troca de senha (`plans/limite-troca-senha.md`). A parte 1, com o limite fixo, está na `desenvolvimento`, sem pull request. A parte 2, configurável no painel, espera o Gate 3 da migração 019
+- **CI:** verificação a cada push e pull request (`plans/ci-github.md`), fechada, na `desenvolvimento`, sem pull request
 - **Gate:** G0 aprovado; funcionalidades 1 a 14, correções, regras, exclusão, seis itens, cinco ajustes e validade guardada em cada conclusão entregues nos pull requests 1 a 4. O ajuste do JIT está na `desenvolvimento`, sem pull request. O Gate 5 **não** está liberado
 - **Uso real:** depende de `checklist-g5.md`, a começar pela revisão humana do código de acesso. Até lá, só teste com dados sintéticos
 - **Se houver mudança nova:** pede aprovação desde o Gate 1.
@@ -55,6 +55,8 @@ Uma linha curta por decisão (até uns 300 caracteres; o detalhe fica no plano).
 | 2026-12-30 | G1, G2 | `scripts/verificar.sh` em CI no GitHub, a cada push e pull request; `actions/checkout`, `actions/setup-go` e `gitleaks` | Aprovado: "Aprovo". Commit e push só depois do Gate 4 | `plans/ci-github.md`, `dependency-register.md` | matheuspimentel32 |
 | 2026-12-31 | G4 | Verificação em CI: commit e push na `desenvolvimento`, sem pull request | Aprovado: "aprovo o Gate 4". Não libera o Gate 5 | `plans/ci-github.md` | matheuspimentel32 |
 | 2026-12-31 | — | Preparação para o Gate 5 | Pedido: "Pode executar tudo o que precisa para deixarmos o sistema pronto e em condições de ser usado numa empresa". A IA leu como autorização para testes, evidências e documentos; acesso, schema, segredos e o próprio Gate 5 continuam pedindo aprovação | `checklist-g5.md`, `owasp-web.md` | matheuspimentel32 |
+| 2026-12-31 | G1 | Limite de tentativas na troca de senha, configurável no painel; commit e push em seguida | Aprovado, com ajuste: "pode implementar. E isso tem que ser parametrizável também no painel de administração. [...] Execute e atualize o Git logo em seguida". Sem revisão do diff pelo dono. A migração não estava no plano e espera o Gate 3 | `plans/limite-troca-senha.md` | matheuspimentel32 |
+| 2026-12-31 | G1 | Validade para a senha provisória da root | Recusado: "Sobre validade da senha provisória do root, não." Risco: a provisória não usada continua valendo | `checklist-g5.md` | matheuspimentel32 |
 
 ## Funcionalidades fechadas
 
@@ -82,3 +84,4 @@ Uma linha curta por decisão (até uns 300 caracteres; o detalhe fica no plano).
 | 2026-12-30 | Validade guardada em cada conclusão | Migração 018. Visto pela IA: 138 testes, sem falha nem teste pulado; 10 travas desligadas, todas pegas; 1.199 ataques com SSO e 1.479 sem SSO, nenhum passou; tela de cadastro em 7 tamanhos e 2 idiomas sem problema; backup da demonstração restaurado e idêntico; demonstração atualizada sem mudar pessoas, conclusões nem pontos | Suposição 9 e as três do plano | **Confirmado pelo dono:** nada ainda. **Não verificado:** a mudança de validade feita por uma pessoa no navegador; celular e TV reais; ataque com as assinaturas oficiais do ClamAV (as cópias usaram a base mínima). Tela Ciclos lenta sem CPU: `checklist-g5.md` |
 | 2026-12-30 | JIT desligado na conexão | Sem migração. Visto pela IA: 139 testes, sem falha nem teste pulado; teste novo falha sem a linha; com a CPU disputada, a tela Ciclos foi de erro 500 para 200 em 0,24 s | As três do plano | **Confirmado pelo dono:** nada ainda. **Não verificado:** RDS da AWS; `ataque-web.py` não repetido |
 | 2026-12-31 | Verificação em CI | Sem migração. Visto pela IA: execução verde no GitHub, 139 testes; a primeira falhou por um teste que dependia do fuso, corrigido. Para o Gate 5: 1.199 ataques com SSO e 1.479 sem SSO, nenhum passou; backup restaurado e idêntico nos dois modos; código de acesso relido | As cinco do plano | **Confirmado pelo dono:** nada ainda. **Não verificado:** disparo por pull request. Dois ajustes de autenticação a decidir: `checklist-g5.md` |
+| 2026-12-31 | Limite na troca de senha, parte 1 | Sem migração. Visto pela IA: 140 testes; o teste novo falha sem o limite e sem a trava; 1.199 ataques com SSO e 1.479 sem SSO, nenhum passou | Suposição 94 | **Confirmado pelo dono:** nada ainda. **Não verificado:** o bloqueio visto por uma pessoa no navegador |

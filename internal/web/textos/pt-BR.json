@@ -922,6 +922,7 @@
  "senha.atual_errada": "A senha atual está incorreta.",
  "senha.diferentes": "As duas senhas novas não são iguais.",
  "senha.fraca": "A nova senha não atende à regra ou é igual à atual. Use no mínimo {0} caracteres, com maiúsculas, minúsculas, números e caracteres especiais.",
+ "senha.muitas": "Muitas tentativas com a senha atual errada. Aguarde {0} minutos.",
  "senha.nova": "Nova senha",
  "senha.obrigatoria": "Este é o primeiro acesso com esta senha. Defina uma nova senha para continuar.",
  "senha.regra": "A senha deve ter no mínimo {0} caracteres, com letras maiúsculas, letras minúsculas, números e caracteres especiais.",

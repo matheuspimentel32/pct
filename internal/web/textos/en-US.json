@@ -922,6 +922,7 @@
  "senha.atual_errada": "The current password is incorrect.",
  "senha.diferentes": "The two new passwords do not match.",
  "senha.fraca": "The new password does not meet the rule or matches the current one. Use at least {0} characters, with uppercase, lowercase, numbers and special characters.",
+ "senha.muitas": "Too many attempts with the wrong current password. Wait {0} minutes.",
  "senha.nova": "New password",
  "senha.obrigatoria": "This is the first sign-in with this password. Set a new password to continue.",
  "senha.regra": "The password must have at least {0} characters, with uppercase letters, lowercase letters, numbers and special characters.",

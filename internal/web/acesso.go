@@ -2,6 +2,7 @@ package web
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"strings"
 	"time"
@@ -16,6 +17,7 @@ const (
 	loginRoot      = "root"
 	limiteFalhas   = 10 // por usuário e origem
 	limiteOrigem   = 50 // por origem, para quem tenta vários usuários
+	limiteTroca    = 10 // senha atual errada na troca de senha, por conta
 	janelaDeFalhas = 15 * time.Minute
 )
 
@@ -186,19 +188,46 @@ func (p *Pedido) telaSenha() error {
 	return p.mostrar("senha", p.T("senha.titulo"), map[string]any{"Obrigatoria": p.conta.TrocarSenha, "Minimo": seguranca.SenhaMinima})
 }
 
+// provarSenhaAtual confere a senha de quem quer trocá-la, com limite de erros: uma sessão aberta não pode servir para adivinhar a senha.
+// A conta fica travada, para envios simultâneos não passarem do limite. A contagem é da senha em vigor: com senha nova, recomeça.
+func (p *Pedido) provarSenhaAtual() (resumo string, r resultado, err error) {
+	err = p.tx(func(tx pgx.Tx) error {
+		if resumo, err = p.travarConta(tx); err != nil {
+			return err
+		}
+		marca := p.s.Cofre.Marca(fmt.Sprintf("troca:%d|%s", p.conta.ID, resumo))
+		erros, err := valor[int](p.ctx, tx, `SELECT count(*) FROM falhas_login WHERE origem=$1 AND quando > $2`, marca, p.Agora.Add(-janelaDeFalhas))
+		if err != nil {
+			return err
+		}
+		if erros >= limiteTroca {
+			r = bloqueado
+			return p.auditar(tx, "senha.trocar", alvo("conta", p.conta.ID), r.situacao(), "limite de tentativas")
+		}
+		if seguranca.ConferirSenha(resumo, p.form.Get("atual")) {
+			r = aceito
+			return nil
+		}
+		if _, err := tx.Exec(p.ctx, `INSERT INTO falhas_login (origem, quando) VALUES ($1,$2)`, marca, p.Agora); err != nil {
+			return err
+		}
+		return p.auditar(tx, "senha.trocar", alvo("conta", p.conta.ID), r.situacao(), "senha incorreta")
+	})
+	return resumo, r, err
+}
+
 func (p *Pedido) trocarSenha() error {
 	if !p.conta.TemSenha {
 		return errNaoExiste
 	}
 	nova := p.form.Get("nova")
-	resumo, err := valor[string](p.ctx, p.s.Banco, `SELECT senha FROM contas WHERE id=$1`, p.conta.ID)
-	if err != nil {
-		return err
-	}
-	if !seguranca.ConferirSenha(resumo, p.form.Get("atual")) {
-		if err := p.auditar(p.s.Banco, "senha.trocar", alvo("conta", p.conta.ID), "falha"); err != nil {
-			return err
-		}
+	resumo, r, err := p.provarSenhaAtual()
+	switch {
+	case err != nil:
+		return p.semSessao(err)
+	case r == bloqueado:
+		return recusar("senha.muitas", int(janelaDeFalhas.Minutes()))
+	case r == recusado:
 		return recusar("senha.atual_errada")
 	}
 	switch {

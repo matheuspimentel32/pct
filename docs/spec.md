@@ -284,3 +284,4 @@ Quatro perfis, cada um somando ao anterior o que lhe cabe:
 91. **Datas do ciclo reaberto:** só elas mudam; o nome e a exclusão continuam bloqueados. O que ficar fora das novas datas sai do ranking e continua no histórico.
 92. **Ciclo reaberto com o último dia por vir** volta a "Em andamento" e só pode ser fechado depois dele, sem novo prazo preliminar.
 93. **Tela Participantes:** muda só a regra da pessoa; a do departamento continua em Departamentos. A root também usa. Ninguém muda a própria regra, e quem já tinha a regra escolhida não gera registro na auditoria.
+94. **Limite na troca de senha** (aprovado em 2026-12-31): 10 erros na senha atual, por conta, bloqueiam a troca por 15 minutos. O login não é afetado, e uma senha nova gerada pela administração zera a contagem.
