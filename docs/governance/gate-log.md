@@ -4,10 +4,10 @@
 
 Reescrever ao fechar cada funcionalidade. A sessão nova lê esta seção e o plano da funcionalidade; as tabelas abaixo são histórico.
 
-- **Gate:** G0 aprovado; funcionalidades 1 a 14, correções, regras, exclusão, seis itens e cinco ajustes na `main` pelos pull requests 1, 2 e 3. Cada mudança pede aprovação
-- **Em andamento:** nada
-- **Aberto com o dono:** as suposições de `spec.md` ainda sem resposta
-- **Próximo passo:** o que o dono pedir. Para uso real, `checklist-g5.md`, a começar pela revisão humana do código de acesso
+- **Desenvolvimento encerrado** em 2026-12-30, por decisão do dono. Nada em andamento e nada aberto nos Gates 0 a 4
+- **Gate:** G0 aprovado; funcionalidades 1 a 14, correções, regras, exclusão, seis itens, cinco ajustes e validade guardada em cada conclusão entregues nos pull requests 1 a 4. O Gate 5 **não** está liberado
+- **Uso real:** depende de `checklist-g5.md`, a começar pela revisão humana do código de acesso. Até lá, só teste com dados sintéticos
+- **Se houver mudança nova:** pede aprovação desde o Gate 1. O primeiro ajuste sugerido é o do JIT, em `checklist-g5.md`, Infraestrutura
 - **Ambiente:** ramo `desenvolvimento`, Go 1.26.12 fixado em `go.mod`; verificação completa em `scripts/verificar.sh`
 
 ## Decisões
@@ -38,6 +38,15 @@ Uma linha curta por decisão (até uns 300 caracteres; o detalhe fica no plano).
 | 2026-12-30 | G4 | Seis itens: ranking, ciclo, trilha, evidências, antivírus e painel | Aprovado, sem teste pelo dono: "Sim", com push na `desenvolvimento` e pull request novo, sem merge. Não libera o Gate 5 | Commits 1fa4d8b a 08751ee e fcabca1; `plans/ciclo-trilha-evidencias-antivirus-painel.md` | matheuspimentel32 |
 | 2026-12-30 | G1, G3 | Pontos só de quem participa, datas do ciclo reaberto, tela Participantes, migração 017, apagar e recriar a base da demonstração depois do backup | Aprovado: "Aprovo", com o desenho e o SQL do plano | `plans/participacao-e-datas.md` | matheuspimentel32 |
 | 2026-12-30 | G4 | Cinco ajustes (participação, datas do ciclo, Participantes, provas, demonstração), push e merge do pull request 3 na `main` | Aprovado: "Sim, eu aprovo. Pode fazer e depois faz o merge de tudo." Não libera o Gate 5 | Commits 56f6221 a 8f090c6; pull request 3 | matheuspimentel32 |
+| 2026-12-30 | G2 | Go 1.26.12, pgx, go-oidc e oauth2 | Aprovado: "Confirmo". Encerra a delegação de 2026-12-27 | `dependency-register.md`; `govulncheck` sem achado em 2026-12-30 | matheuspimentel32 |
+| 2026-12-30 | G1 | Desenho dos usuários locais, suposições 51 a 57 | Aprovado: "Confirmo". Encerra a delegação de 2026-12-27. Risco aceito: administrador pode entrar no lugar de outra pessoa | `spec.md`, `plans/usuarios-locais.md` | matheuspimentel32 |
+| 2026-12-30 | G1 | Root sem segundo fator, também no uso real | **Exceção ao baseline**, sem prazo: "não terá MFA no root". Risco: a senha sozinha dá acesso total. Restam cofre e alerta de uso, no G5 | `risk-impact.md`, `checklist-g5.md` | matheuspimentel32 |
+| 2026-12-30 | G1 | Antivírus só no primeiro envio, sem nova verificação | Aprovado: "Desnecessário, apenas analise o arquivo durante seu primeiro upload". Risco: ameaça descoberta depois não é percebida | `spec.md`, suposição 82 | matheuspimentel32 |
+| 2026-12-30 | G1 | SIEM por integração direta, nunca por mensagem de e-mail | Aprovado. Método a definir; o PCT já envia por syslog com TLS e por HTTPS | `spec.md`, suposição 42 | matheuspimentel32 |
+| 2026-12-30 | G1 | Cada conclusão guarda a sua validade | Ideia aprovada: "Ok, siga a recomendação". O desenho e a migração 018 ainda esperam os Gates 1 e 3 | `plans/validade-da-conclusao.md` | matheuspimentel32 |
+| 2026-12-30 | G1, G3 | Validade guardada em cada conclusão, migração 018 | Aprovado: "Sim, aprovo.", com o desenho e o SQL do plano | `plans/validade-da-conclusao.md` | matheuspimentel32 |
+| 2026-12-30 | G1 | Endereço de e-mail de quem fez a ação nos registros do SIEM, e as outras 77 suposições de `spec.md` | Aprovado: "Sim, pode" e "Aceito todas" | `spec.md`, suposições | matheuspimentel32 |
+| 2026-12-30 | G4 | Validade guardada em cada conclusão, migração 018; push, pull request 4 e merge na `main`; fim do desenvolvimento | Aprovado, sem teste pelo dono: "Se tudo passar, aprovo o Gate 4 dessa funcionalidade, sem teste meu. Isso não libera o Gate 5." Tudo passou | `plans/validade-da-conclusao.md`; pull request 4 | matheuspimentel32 |
 | 2026-12-28 | G1, G3 | Segundo fator obrigatório para usuários locais, migração 012 | Aprovado, com ajuste: "Aprovo sem a root". Risco aceito: a root continua só com senha | `plans/segundo-fator.md` | matheuspimentel32 |
 | 2026-12-27 | G4 | Merge do pull request 1 na `main` | Aprovado, sem teste nem revisão de diff pelo dono ("Vou confiar em você"). Vale para projeto de teste com dados sintéticos; não libera o Gate 5. Encerra a pré-aprovação dos Gates 1 a 4 | Pull request 1 | matheuspimentel32 |
 
@@ -64,3 +73,4 @@ Uma linha curta por decisão (até uns 300 caracteres; o detalhe fica no plano).
 | 2026-12-29 | Excluir sem registros | Migração 013, só permissões. Visto pela IA: 103 testes; ida, volta e ida com dados, sem diferença; 904 ataques com SSO e 1.158 sem SSO, nenhum passou; 21 travas desligadas, todas pegas; 6 telas em 7 tamanhos e 2 idiomas, sem problema | Suposições 71 e 72 | **Não verificado:** o funcionamento, pelo dono, que deixou os testes com a IA |
 | 2026-12-30 | Seis itens: ranking, ciclo, trilha, evidências, antivírus e painel | Migrações 014 a 016. Visto pela IA: verificação completa sem falha; atualização da versão da `main` com dados, sem perda; 1.174 ataques com SSO e 1.448 sem SSO, nenhum passou; EICAR bloqueado com ClamAV 1.5.5 e assinaturas oficiais; telas em 7 tamanhos e 2 idiomas sem problema | Suposições 73 a 88 | **Não verificado:** celular e TV reais, vídeo de 500 MB enviado por uma pessoa, ClamAV em servidor à parte, SIEM real. **Confirmado pelo dono:** nada ainda |
 | 2026-12-30 | Cinco ajustes: participação, datas do ciclo, Participantes, provas e demonstração | Migração 017. Visto pela IA: 134 testes; 28 travas desligadas, todas pegas pelos testes; 1.199 ataques com SSO e 1.479 sem SSO, nenhum passou; 8 telas em 7 tamanhos e 2 idiomas sem problema; migração ensaiada com os dados da demonstração, sem mudar nenhum; backup restaurado e idêntico (48 tabelas); base recriada em `localhost:8090` | Suposições 89 a 93 | **Confirmado pelo dono:** nada ainda. **Não verificado:** gravação real perto de 500 MB enviada pelo navegador |
+| 2026-12-30 | Validade guardada em cada conclusão | Migração 018. Visto pela IA: 138 testes, sem falha nem teste pulado; 10 travas desligadas, todas pegas; 1.199 ataques com SSO e 1.479 sem SSO, nenhum passou; tela de cadastro em 7 tamanhos e 2 idiomas sem problema; backup da demonstração restaurado e idêntico; demonstração atualizada sem mudar pessoas, conclusões nem pontos | Suposição 9 e as três do plano | **Confirmado pelo dono:** nada ainda. **Não verificado:** a mudança de validade feita por uma pessoa no navegador; celular e TV reais; ataque com as assinaturas oficiais do ClamAV (as cópias usaram a base mínima). Tela Ciclos lenta sem CPU: `checklist-g5.md` |

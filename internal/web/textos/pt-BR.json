@@ -250,6 +250,7 @@
  "cadastro.so_presenca": "Conclusão somente por presença",
  "cadastro.titulo": "Cadastro do treinamento",
  "cadastro.validade": "Validade da conclusão (dias)",
+ "cadastro.validade_explica": "Uma mudança na validade vale só para as próximas conclusões. As já registradas mantêm a validade que tinham.",
  "campanha.clicou": "Clicaram",
  "campanha.colunas": "Planilha Excel ou CSV com as colunas do modelo. São obrigatórias: e-mail, clicou, submeteu dados e reportou. Preencha com Sim ou Não.",
  "campanha.data": "Data",

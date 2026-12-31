@@ -7,7 +7,7 @@
 <div class="filtro"><label>{{.T "tema.titulo"}}<select name="tema" required>{{if .D.Novo}}<option value="">{{.T "geral.selecione"}}</option>{{end}}{{range .D.Temas}}<option value="{{.ID}}"{{if eq .ID $t.TemaID}} selected{{end}}>{{.Nome}}</option>{{end}}</select></label>
 <label>{{.T "treino.nivel"}}<select name="nivel">{{range .Lista "obrigatorio" "recomendado" "opcional"}}<option value="{{.}}"{{if eq . $t.Nivel}} selected{{end}}>{{$.T (print "nivel." .)}}</option>{{end}}</select></label>
 <label data-se="nivel" data-valor="obrigatorio">{{.T "cadastro.prazo"}}<input type="number" name="prazo" min="1" max="30" value="{{$t.Prazo}}" required></label>
-<label>{{.T "cadastro.validade"}}<input type="number" name="validade" min="1" max="3650" value="{{$t.Validade}}" required></label></div><p class="nota">{{.T "cadastro.nivel_explica"}}</p>
+<label>{{.T "cadastro.validade"}}<input type="number" name="validade" min="1" max="3650" value="{{$t.Validade}}" required></label></div><p class="nota">{{.T "cadastro.nivel_explica"}}{{if not .D.Novo}} {{.T "cadastro.validade_explica"}}{{end}}</p>
 <div class="filtro"><label>{{.T "cadastro.data"}}<input type="date" name="data" value="{{.ISO $t.Data}}" required></label>
 <label>{{.T "cadastro.duracao"}}<input type="number" name="duracao" min="1" max="1440" value="{{$t.Duracao}}" required></label>
 <label>{{.T "cadastro.area"}}<select name="area" required>{{range .D.Departamentos}}<option value="{{.ID}}"{{if eq .ID $t.AreaID}} selected{{end}}>{{.Nome}}</option>{{end}}</select></label></div><p class="nota">{{.T "cadastro.data_explica"}}</p>

@@ -64,7 +64,7 @@ func (s *Servidor) casosEntre(ctx context.Context, c Consultor, treino int64, in
 		Origem             string
 		Validade           int
 	}
-	fs, err := lista[feita](ctx, c, `SELECT DISTINCT ON (c.treino_id, c.pessoa_id) c.treino_id, c.pessoa_id, p.nome, p.area_id, a.nome AS area, c.dia, c.origem, t.validade
+	fs, err := lista[feita](ctx, c, `SELECT DISTINCT ON (c.treino_id, c.pessoa_id) c.treino_id, c.pessoa_id, p.nome, p.area_id, a.nome AS area, c.dia, c.origem, c.validade
 		FROM conclusoes c JOIN treinos t ON t.id=c.treino_id JOIN pessoas p ON p.id=c.pessoa_id LEFT JOIN areas a ON a.id=p.area_id
 		WHERE c.valida AND c.excluida_em IS NULL AND c.dia BETWEEN $2 AND $3 AND ($1::bigint=0 OR c.treino_id=$1) AND (t.ativo OR $4) ORDER BY c.treino_id, c.pessoa_id, c.dia DESC, c.id DESC`, treino, ini, fim, inativos)
 	if err != nil {

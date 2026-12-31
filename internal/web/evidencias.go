@@ -120,7 +120,7 @@ func (p *Pedido) evidencias(tx pgx.Tx, x Pessoa, de, ate time.Time) ([]assunto, 
 		ExcluidaEm                           *time.Time
 		ExcluidaPor                          string
 	}
-	cs, err := lista[conclusaoLida](p.ctx, tx, `SELECT t.titulo, t.nivel, c.origem, c.detalhe, `+sqlQuem("c.conta_id")+` AS quem, c.dia, c.dia + t.validade AS valido_ate, c.valida, `+sqlMaterial+` AS material, c.excluida_em, `+sqlQuem("c.excluida_por")+` AS excluida_por
+	cs, err := lista[conclusaoLida](p.ctx, tx, `SELECT t.titulo, t.nivel, c.origem, c.detalhe, `+sqlQuem("c.conta_id")+` AS quem, c.dia, c.dia + c.validade AS valido_ate, c.valida, `+sqlMaterial+` AS material, c.excluida_em, `+sqlQuem("c.excluida_por")+` AS excluida_por
 		FROM conclusoes c JOIN treinos t ON t.id=c.treino_id WHERE c.pessoa_id=$1 AND c.dia BETWEEN $2 AND $3 ORDER BY c.dia, c.id`, x.ID, de, ate)
 	if err != nil {
 		return nil, err

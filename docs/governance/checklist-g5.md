@@ -5,14 +5,14 @@ Lista viva. Tudo que for aceito só para o teste, ou adiado, entra aqui na hora,
 **Revisão humana**
 - [ ] Revisão por outra pessoa do código de autenticação, autorização e SQL: `internal/web/{sso,sessao,acesso,usuarios,segundo_fator,rotas,rotas_lista}.go`, `internal/entra`, `internal/seguranca`, `internal/banco/sql`
 - [ ] Exceção dos Gates 1 a 4 pré-aprovados (`gate-log.md`) revista no pull request
-- [ ] Suposições 1 a 93 de `spec.md` confirmadas. Já respondidas pelo dono: 1, 2, 11, 30 e 34
-- [ ] Dependências G2 confirmadas (`dependency-register.md`)
+- [x] Suposições 1 a 93 de `spec.md` respondidas ou aceitas pelo dono em 2026-12-30 (`gate-log.md`)
+- [x] Dependências G2 confirmadas pelo dono em 2026-12-30 (`gate-log.md`)
 
 **Microsoft**
 - [ ] Login real pelo SSO, com MFA, em um tenant de teste
 - [ ] Sincronização e e-mail reais; `Mail.Send` restrito à caixa remetente
 - [ ] Relatório de presença real exportado do Teams. O leitor foi feito pela documentação e por exemplos sintéticos
-- [ ] Conta root com cofre, MFA ou controle equivalente, alerta de uso e teste periódico. **Mais importante agora:** ela tem todas as permissões e só tem senha
+- [ ] Conta root com a senha em cofre, alerta de uso e teste periódico. **Sem segundo fator, por decisão do dono (2026-12-30):** ela tem todas as permissões e só tem senha, então esses controles são os que restam
 - [ ] Alerta quando a senha da root for redefinida em Configurações: um administrador pode usá-la para decidir sobre si mesmo. O PCT já envia o registro; falta criar o alerta no SIEM
 - [ ] Empresa sem SSO: segundo fator conferido com celular e aplicativo reais (`plans/segundo-fator.md`). O controle existe; o QR code só foi lido por programa
 - [ ] Relógio do servidor sincronizado: com mais de 30 segundos de diferença, os códigos podem falhar
@@ -23,7 +23,8 @@ Lista viva. Tudo que for aceito só para o teste, ou adiado, entra aqui na hora,
 - [ ] HTTPS no servidor e criptografia em repouso no banco e nos arquivos
 - [ ] Backup real e teste de restauração. Local: ensaiado com `scripts/local.sh ensaio`
 - [ ] Monitoramento da rota de saúde
-- [ ] Envio ao SIEM real (QRadar) e alerta para `login.root`. Testado só com um SIEM fictício
+- [ ] JIT do PostgreSQL desligado para o PCT (`jit=off` no banco ou na conexão). Com ele, a tela Ciclos gasta cerca de 0,3 s compilando a consulta e, com a CPU ocupada, passa de 15 segundos e dá erro 500 (`plans/validade-da-conclusao.md`)
+- [ ] Envio ao SIEM real (QRadar) e alerta para `login.root`. Testado só com um SIEM fictício. Definir com quem cuida do SIEM o método: syslog com TLS ou HTTPS
 - [ ] Primeiro acesso da root feito com o endereço fechado para os demais, porque a senha inicial é conhecida
 - [ ] Guarda e rotação da `PCT_CHAVE`
 - [ ] ClamAV instalado no servidor, com `implantacao/clamd.conf`, assinaturas atualizando e tempo do balanceador ajustado (`docs/aws.md`). Testado só neste computador

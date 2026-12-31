@@ -69,14 +69,17 @@ func novoAmbiente(t *testing.T) *ambiente {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// apaga pontos, ciclos e senhas de pessoas do teste anterior, porque quatro migrações se recusam a voltar com eles
+	// apaga pontos, ciclos e senhas de pessoas do teste anterior e iguala as validades, porque cinco migrações se recusam a voltar com eles
 	if _, err := dono.Exec(ctx, `DO $$ BEGIN IF to_regclass('pct.lancamentos') IS NOT NULL THEN
 		ALTER TABLE lancamentos DISABLE TRIGGER USER; ALTER TABLE contestacoes DISABLE TRIGGER USER; UPDATE contestacoes SET lancamento_id=NULL; DELETE FROM lancamentos; END IF;
 		IF to_regclass('pct.ciclo_datas') IS NOT NULL THEN ALTER TABLE ciclo_datas DISABLE TRIGGER USER; DELETE FROM ciclo_datas; ALTER TABLE ciclo_datas ENABLE TRIGGER USER; END IF;
-		IF to_regclass('pct.ciclos') IS NOT NULL THEN ALTER TABLE ciclos DISABLE TRIGGER USER; ALTER TABLE ciclo_fechamentos DISABLE TRIGGER USER; ALTER TABLE ciclo_reaberturas DISABLE TRIGGER USER; ALTER TABLE ciclo_resultados DISABLE TRIGGER USER;
-		DELETE FROM ciclo_resultados; DELETE FROM ciclo_reaberturas; DELETE FROM ciclo_fechamentos; DELETE FROM ciclos; END IF;
+		IF to_regclass('pct.ciclo_fechamentos') IS NOT NULL THEN ALTER TABLE ciclos DISABLE TRIGGER USER; ALTER TABLE ciclo_fechamentos DISABLE TRIGGER USER; ALTER TABLE ciclo_reaberturas DISABLE TRIGGER USER; ALTER TABLE ciclo_resultados DISABLE TRIGGER USER;
+		DELETE FROM ciclo_resultados; DELETE FROM ciclo_reaberturas; DELETE FROM ciclo_fechamentos; END IF;
+		IF to_regclass('pct.ciclos') IS NOT NULL THEN ALTER TABLE ciclos DISABLE TRIGGER USER; DELETE FROM ciclos; END IF;
 		IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='pct' AND table_name='contas' AND column_name='provisoria_ate') THEN
-		UPDATE contas SET senha=NULL, senha_estado=NULL, provisoria_ate=NULL WHERE pessoa_id IS NOT NULL; END IF; END $$`); err != nil {
+		UPDATE contas SET senha=NULL, senha_estado=NULL, provisoria_ate=NULL WHERE pessoa_id IS NOT NULL; END IF;
+		IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='pct' AND table_name='conclusoes' AND column_name='validade') THEN
+		ALTER TABLE conclusoes DISABLE TRIGGER USER; UPDATE conclusoes c SET validade=t.validade FROM treinos t WHERE t.id=c.treino_id; END IF; END $$`); err != nil {
 		t.Fatal(err)
 	}
 	// volta tudo e refaz: cada teste começa com o banco vazio
